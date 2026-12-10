@@ -117,10 +117,10 @@ NX.addPerson = (p, o) => {
   p.people = p.people || [];
   const top = p.people.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0);
   p.mpSeq = Math.max(+p.mpSeq || 0, top) + 1;
-  const x = { id: NX.mpId(p.mpSeq), name: String(o.name || '').trim(), craft: String(o.craft || '').trim(), rate: +o.rate || 0, added: o.added || today() };
+  const x = { id: NX.mpId(p.mpSeq), name: String(o.name || '').trim(), craft: String(o.craft || '').trim(), rate: +o.rate || 0, crew: String(o.crew || '').trim(), mob: o.mob || '', demob: o.demob || '', added: o.added || today() };
   p.people.push(x); return x;
 };
-NX.manpowerRows = (p) => [['ID', 'Name', 'Craft type', 'Craft rate (per hour)' + (p.currency ? ' ' + p.currency : ''), 'Added'], ...(p.people || []).map(x => [x.id, x.name, x.craft, x.rate, x.added || ''])];
+NX.manpowerRows = (p) => [['ID', 'Name', 'Craft type', 'Crew', 'Craft rate (per hour)' + (p.currency ? ' ' + p.currency : ''), 'Planned mob', 'Planned demob'], ...(p.people || []).map(x => [x.id, x.name, x.craft, x.crew || '', x.rate, x.mob || '', x.demob || ''])];
 
 /* Assign missing activity codes and make them unique. */
 NX.fixCodes = (p) => {
@@ -783,10 +783,12 @@ NX.example = () => {
   p.cals[0].shifts = [NX.dayShift(8)];
   p.cals.push(NX.newCal({ id: 'cal-6x2', name: 'Tie-ins: 6-day, day and night', workdays: [1, 2, 3, 4, 5, 6], holidays: p.cals[0].holidays.map(h => ({ ...h })), shifts: NX.CAL_TEMPLATES.find(t => t.k === '6x2').shifts() }));
   p.cals.push(NX.newCal({ id: 'cal-7d', name: 'Commissioning: 7-day', workdays: [0, 1, 2, 3, 4, 5, 6], shifts: [NX.dayShift(10)] }));
-  [['Ahmed Rahman', 'Foreman', 38], ['Luis Ortega', 'Pipefitter', 31], ['Sanjay Kumar', 'Pipefitter', 30], ['Peter Novak', 'Welder', 34], ['Ravi Menon', 'Welder', 34], ['Tomasz Wilk', 'Welder', 33.5],
-   ['James Okafor', 'Rigger', 28], ['Daniel Silva', 'Steel erector', 29], ['Mohammed Saleh', 'Steel erector', 29], ['Anil Thomas', 'Electrician', 32], ['Grace Mensah', 'Electrician', 32],
-   ['Kevin Walsh', 'Instrument technician', 35], ['Arjun Nair', 'Scaffolder', 24], ['Marco Rossi', 'Crane operator', 36], ['Joseph Mathew', 'Helper', 18], ['Samuel Adeyemi', 'Helper', 18]]
-    .forEach(([name, craft, rate]) => NX.addPerson(p, { name, craft, rate, added: p.start }));
+  const P0 = dn(p.start), PF = S0.finishDate, at = k => ds(P0 + k);
+  const CR = { sup: ['Supervision', 0, PF - P0], p1: ['Piping crew 1', 28, PF - P0 - 30], p2: ['Piping crew 2', 56, PF - P0 - 60], st: ['Steel and lifting crew', 14, 175], ei: ['E&I crew', 120, PF - P0] };
+  [['Ahmed Rahman', 'Foreman', 38, 'sup'], ['Luis Ortega', 'Pipefitter', 31, 'p1'], ['Sanjay Kumar', 'Pipefitter', 30, 'p2'], ['Peter Novak', 'Welder', 34, 'p1'], ['Ravi Menon', 'Welder', 34, 'p1'], ['Tomasz Wilk', 'Welder', 33.5, 'p2'],
+   ['James Okafor', 'Rigger', 28, 'st'], ['Daniel Silva', 'Steel erector', 29, 'st'], ['Mohammed Saleh', 'Steel erector', 29, 'st'], ['Anil Thomas', 'Electrician', 32, 'ei'], ['Grace Mensah', 'Electrician', 32, 'ei'],
+   ['Kevin Walsh', 'Instrument technician', 35, 'ei'], ['Arjun Nair', 'Scaffolder', 24, 'st'], ['Marco Rossi', 'Crane operator', 36, 'st'], ['Joseph Mathew', 'Helper', 18, 'p1'], ['Samuel Adeyemi', 'Helper', 18, 'p2']]
+    .forEach(([name, craft, rate, c]) => NX.addPerson(p, { name, craft, rate, crew: CR[c][0], mob: at(CR[c][1]), demob: at(CR[c][2]), added: p.start }));
   p.deadline = ds(S0.finishDate);
   return p;
 };
