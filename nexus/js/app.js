@@ -1,0 +1,851 @@
+/* Nexus scheduler app: grid + Gantt, progress entry, dashboard, checks, norms, settings, storage. */
+(function(){
+'use strict';
+const NX = window.NX;
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (v, d = 0) => Number.isFinite(+v) ? (+v).toLocaleString('en-GB', { maximumFractionDigits: d }) : '';
+const pct = v => v == null || !Number.isFinite(v) ? 'n/a' : (v * 100).toFixed(1) + '%';
+const D = NX.fmtD;
+
+/* ---------- storage: this browser, plus the viewer's account when available ---------- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const Store = {
+  db: null, uid: null, cloud: 'pending', ready: false,
+  index() { return LS.get('nx.index', []); },
+  load(id) { return LS.get('nx.p.' + id, null); },
+  put(p, local) {
+    p.updated = Date.now();
+    const idx = Store.index().filter(x => x.id !== p.id);
+    idx.unshift({ id: p.id, name: p.name, updated: p.updated, n: p.tasks.length, example: !!p.example });
+    LS.set('nx.index', idx); LS.set('nx.p.' + p.id, p);
+    if (!local) Store.push(p);
+  },
+  remove(id) {
+    LS.set('nx.index', Store.index().filter(x => x.id !== id)); LS.del('nx.p.' + id);
+    if (Store.db && Store.uid) Store.db.collection('data/users/' + Store.uid).doc(id).delete().catch(() => {});
+  },
+  timers: {},
+  push(p) {
+    if (!Store.db || !Store.uid || p.example) return;
+    clearTimeout(Store.timers[p.id]);
+    Store.timers[p.id] = setTimeout(async () => {
+      try {
+        await Store.db.collection('data/users/' + Store.uid).doc(p.id).set({ name: p.name, updated: p.updated, json: JSON.stringify(p) });
+        Store.cloud = 'ok';
+      } catch (e) { Store.cloud = 'error'; }
+      App.status();
+    }, 1500);
+  },
+  async connect() {
+    try {
+      if (!window.claude || !window.claude.use) { Store.cloud = 'off'; App.status(); return; }
+      const t = setTimeout(() => { if (Store.cloud === 'pending') { Store.cloud = 'off'; App.status(); } }, 10000);
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      if (!db || !user) { clearTimeout(t); Store.cloud = 'off'; App.status(); return; }
+      Store.db = db; Store.uid = await user.id();
+      const snap = await db.collection('data/users/' + Store.uid).get();
+      clearTimeout(t);
+      let changed = false;
+      const idx = Store.index();
+      for (const d of snap.docs) {
+        const v = d.data(); if (!v || !v.json) continue;
+        const loc = idx.find(x => x.id === d.id);
+        if (!loc || (v.updated || 0) > (loc.updated || 0)) {
+          try { const p = JSON.parse(v.json); Store.put(p, true); changed = true; } catch (e) {}
+        }
+      }
+      Store.cloud = 'ok'; App.status();
+      if (changed && App.p) { const fresh = Store.load(App.p.id); if (fresh && fresh.updated > App.p.updated) { App.p = fresh; App.recalc(); App.render(); } }
+    } catch (e) { Store.cloud = 'off'; App.status(); }
+  }
+};
+
+/* ---------- downloads ---------- */
+async function saveFile(name, data, textFallback) {
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) {}
+  if (dl) {
+    try { await dl.save({ filename: name, data }); App.toast('Saved ' + name); return; }
+    catch (e) { if (e && e.code === 'declined') { App.toast('Download cancelled'); return; } }
+  }
+  if (textFallback != null) App.dialog('Copy ' + name, `<p>Downloads are not available in this view. Copy the contents and save them as <b>${esc(name)}</b>.</p><textarea class="copybox" readonly>${esc(textFallback)}</textarea>`, [['Copy', async () => { try { await navigator.clipboard.writeText(textFallback); App.toast('Copied'); } catch (e) { App.toast('Copy was blocked; select the text and copy it'); } return false; }]]);
+  else App.toast('Downloads are not available in this view. Try CSV and copy it instead.');
+}
+let XLSXp = null;
+const loadXLSX = () => XLSXp || (XLSXp = new Promise((ok, no) => {
+  if (window.XLSX) return ok(window.XLSX);
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  s.onload = () => ok(window.XLSX); s.onerror = () => { XLSXp = null; no(new Error('Could not load the Excel library')); };
+  document.head.appendChild(s);
+}));
+
+/* ---------- grid columns ---------- */
+const COLS = [
+  { k: 'n', h: '#', w: 38, cls: 'c-n' },
+  { k: 'wbs', h: 'WBS', w: 58, cls: 'c-w' },
+  { k: 'code', h: 'Code', w: 84, ed: 'text' },
+  { k: 'name', h: 'Activity', w: 250, ed: 'text', cls: 'c-name' },
+  { k: 'dur', h: 'Dur', w: 50, ed: 'num', leaf: 1, cls: 'r' },
+  { k: 'start', h: 'Start', w: 84, ed: 'date', leaf: 1 },
+  { k: 'finish', h: 'Finish', w: 84 },
+  { k: 'tf', h: 'Float', w: 50, cls: 'r' },
+  { k: 'preds', h: 'Predecessors', w: 130, ed: 'text', leaf: 1 },
+  { k: 'qty', h: 'Qty', w: 66, ed: 'num', leaf: 1, cls: 'r', est: 1 },
+  { k: 'unit', h: 'Unit', w: 64, ed: 'text', leaf: 1, est: 1 },
+  { k: 'norm', h: 'Norm', w: 56, ed: 'num', leaf: 1, cls: 'r', est: 1 },
+  { k: 'pf', h: 'Factor', w: 54, ed: 'num', leaf: 1, cls: 'r', est: 1 },
+  { k: 'crew', h: 'Crew', w: 48, ed: 'num', leaf: 1, cls: 'r', est: 1 },
+  { k: 'mh', h: 'MH', w: 70, ed: 'num', leaf: 1, cls: 'r' },
+  { k: 'pct', h: '%', w: 52, cls: 'r' }
+];
+const ROW = 28;
+const ZOOM = { day: 22, week: 5, month: 1.4 };
+
+const App = window.NXApp = {
+  p: null, S: null, sel: new Set(), cur: null, col: 3, tab: 'schedule', zoom: 'week', undo: [], redo: [], collapsed: new Set(),
+  critOnly: false, q: '', est: true, root: null, editing: null,
+
+  /* ---------- lifecycle ---------- */
+  mount(root) {
+    App.root = root;
+    root.innerHTML = App.shell();
+    App.bind();
+    const last = LS.get('nx.last', null);
+    const p = last && Store.load(last);
+    if (p) App.open(p); else App.open(App.makeExample());
+    Store.connect();
+  },
+  makeExample() {
+    const old = Store.index().find(x => x.example);
+    if (old) Store.remove(old.id);
+    const p = NX.example(); p.example = true; Store.put(p, true); return p;
+  },
+  open(p) {
+    App.p = p; App.sel.clear(); App.cur = null; App.undo = []; App.redo = []; App.collapsed.clear();
+    LS.set('nx.last', p.id);
+    App.recalc(); App.render();
+  },
+  recalc() { App.S = NX.schedule(App.p); },
+  commit(fn, label) {
+    if (App.p.locked && label !== 'progress' && label !== 'settings') { App.toast('The schedule is locked. Unlock it in the toolbar to change tasks.'); return false; }
+    const before = JSON.stringify(App.p);
+    const r = fn(App.p);
+    if (r === false) return false;
+    App.undo.push(before); if (App.undo.length > 60) App.undo.shift(); App.redo = [];
+    if (App.p.example) { App.p.example = false; App.p.name = App.p.name.replace(/^Example: (.)/, (m, c) => c.toUpperCase()) + ' (my copy)'; App.p.id = NX.uid(); LS.set('nx.last', App.p.id); App.toast('Saved as your own copy of the example'); }
+    Store.put(App.p); App.recalc(); App.render(); return true;
+  },
+  doUndo(redo) {
+    const from = redo ? App.redo : App.undo, to = redo ? App.undo : App.redo;
+    if (!from.length) return;
+    to.push(JSON.stringify(App.p));
+    App.p = JSON.parse(from.pop()); Store.put(App.p); App.recalc(); App.render();
+  },
+  status() {
+    const el = $('#nx-save', App.root); if (!el) return;
+    const m = { ok: 'Saved to your account and this browser', error: 'Saved in this browser; account sync failed', off: 'Saved in this browser only', pending: 'Saved in this browser' };
+    el.textContent = App.p && App.p.example ? 'Example project: edits make your own copy' : m[Store.cloud] || m.off;
+  },
+  toast(msg) {
+    const t = $('#nx-toast', App.root); t.textContent = msg; t.classList.add('on');
+    clearTimeout(App._tt); App._tt = setTimeout(() => t.classList.remove('on'), 3200);
+  },
+  dialog(title, html, actions) {
+    const d = $('#nx-dlg', App.root);
+    d.innerHTML = `<form method="dialog" class="dlg"><h3>${esc(title)}</h3><div class="dlg-b">${html}</div><div class="dlg-f">${(actions || []).map((a, i) => `<button type="button" class="btn ${i === 0 ? 'pri' : ''}" data-a="${i}">${esc(a[0])}</button>`).join('')}<button type="button" class="btn" data-a="x">Close</button></div></form>`;
+    d.onclick = async e => {
+      const b = e.target.closest('[data-a]'); if (!b) { if (e.target === d) d.close(); return; }
+      if (b.dataset.a === 'x') return d.close();
+      const keep = await actions[+b.dataset.a][1](d);
+      if (keep !== false) d.close();
+    };
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    return d;
+  },
+
+  /* ---------- shell ---------- */
+  shell() {
+    return `<div class="nx">
+<header class="nx-top">
+  <a class="brand" href="#home" aria-label="Nexus home">${window.NX_LOGO || ''}<span>Nexus</span></a>
+  <input id="nx-name" class="pname" aria-label="Project name">
+  <div class="tb">
+    <button class="btn" data-act="projects">Projects</button>
+    <button class="btn" data-act="import">Import</button>
+    <div class="menu"><button class="btn" data-act="export-menu" aria-haspopup="true">Export</button>
+      <div class="menu-l" id="nx-exp" hidden>
+        <button data-act="x-xlsx"><b>Excel report (.xlsx)</b><span>Dashboard, schedule, text Gantt, critical path, man-hours, S-curve</span></button>
+        <button data-act="x-csv"><b>Schedule as CSV</b><span>Opens in any spreadsheet app</span></button>
+        <button data-act="x-xml"><b>MS Project XML</b><span>For MS Project, ProjectLibre or Primavera</span></button>
+        <button data-act="x-json"><b>Project backup (.json)</b><span>Keep a copy or move it to another device</span></button>
+        <button data-act="x-tpl"><b>Blank import template (.xlsx)</b><span>Fill in your WBS and import it back</span></button>
+        <button data-act="x-tplc"><b>Blank import template (.csv)</b><span>Same headings as plain text</span></button>
+      </div></div>
+  </div>
+  <span id="nx-save" class="save"></span>
+  <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
+</header>
+<nav class="tabs" role="tablist">
+  ${[['schedule', 'Schedule'], ['progress', 'Progress entry'], ['dash', 'Dashboard'], ['checks', 'Schedule checks'], ['norms', 'Man-hour norms'], ['settings', 'Project settings']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
+</nav>
+<div id="nx-banner" class="banner" hidden></div>
+<section class="pane" data-pane="schedule">
+  <div class="toolbar">
+    <div class="grp"><button class="btn" data-act="add" title="Add activity below (Insert)">+ Activity</button><button class="btn" data-act="addm">+ Milestone</button></div>
+    <div class="grp"><button class="btn ic" data-act="outdent" title="Outdent (Shift+Tab)">⇤</button><button class="btn ic" data-act="indent" title="Indent (Tab)">⇥</button><button class="btn ic" data-act="up" title="Move up">↑</button><button class="btn ic" data-act="down" title="Move down">↓</button><button class="btn" data-act="del" title="Delete (Del)">Delete</button></div>
+    <div class="grp"><label class="sr" for="nx-lt">Link type</label><select id="nx-lt"><option value="FS">Finish → Start</option><option value="SS">Start → Start</option><option value="FF">Finish → Finish</option><option value="SF">Start → Finish</option></select>
+      <label class="lag">Lag <input id="nx-lag" type="number" value="0" step="1"> d</label><button class="btn" data-act="link" title="Link the selected activities in row order">Link</button><button class="btn" data-act="unlink">Unlink</button></div>
+    <div class="grp"><button class="btn ic" data-act="undo" title="Undo (Ctrl+Z)">↶</button><button class="btn ic" data-act="redo" title="Redo (Ctrl+Y)">↷</button></div>
+    <div class="grp seg">${['day', 'week', 'month'].map(z => `<button class="btn" data-zoom="${z}">${z[0].toUpperCase() + z.slice(1)}</button>`).join('')}</div>
+    <div class="grp"><label class="chk"><input type="checkbox" id="nx-crit"> Critical only</label><label class="chk"><input type="checkbox" id="nx-est" checked> Estimate columns</label></div>
+    <div class="grp"><input id="nx-q" type="search" placeholder="Find activity" aria-label="Find activity"></div>
+    <div class="grp"><label class="lag">Status date <input id="nx-status" type="date"></label><button class="btn" data-act="baseline">Set baseline</button><button class="btn" data-act="lock" id="nx-lockb">Lock</button></div>
+  </div>
+  <div id="nx-lockmsg" class="lockmsg" hidden>The schedule is locked. Progress can still be recorded; unlock it to change activities, dates, links or man-hours. <button class="btn" data-act="lock">Unlock</button></div>
+  <div class="split">
+    <div class="gridp" id="nx-gridp"><table class="grid" id="nx-grid"></table></div>
+    <div class="ganttp" id="nx-ganttp"><div class="gh" id="nx-gh"></div><svg id="nx-gs" class="gs"></svg></div>
+  </div>
+  <div class="detail" id="nx-detail"></div>
+</section>
+<section class="pane" data-pane="progress"></section>
+<section class="pane" data-pane="dash"></section>
+<section class="pane" data-pane="checks"></section>
+<section class="pane" data-pane="norms"></section>
+<section class="pane" data-pane="settings"></section>
+<p class="foot">Your projects are stored in this browser${' '}and, when you are signed in to Claude, in your account. Export a backup to keep your own copy.</p>
+<dialog id="nx-dlg"></dialog>
+<div id="nx-toast" class="toast" role="status"></div>
+</div>`;
+  },
+
+  bind() {
+    const R = App.root;
+    R.addEventListener('click', e => {
+      const t = e.target.closest('[data-tab]');
+      if (t) { App.tab = t.dataset.tab; App.render(); return; }
+      const z = e.target.closest('[data-zoom]');
+      if (z) { App.zoom = z.dataset.zoom; App.renderSchedule(); return; }
+      const a = e.target.closest('[data-act]');
+      if (a) { App.act(a.dataset.act, a, e); return; }
+      if (!e.target.closest('.menu')) $('#nx-exp', R).hidden = true;
+    });
+    $('#nx-name', R).addEventListener('change', e => { const v = e.target.value.trim() || 'Untitled project'; App.commit(p => { p.name = v; }, 'settings'); });
+    $('#nx-crit', R).addEventListener('change', e => { App.critOnly = e.target.checked; App.renderSchedule(); });
+    $('#nx-est', R).addEventListener('change', e => { App.est = e.target.checked; App.renderSchedule(); });
+    $('#nx-q', R).addEventListener('input', e => { App.q = e.target.value.trim().toLowerCase(); App.renderSchedule(); });
+    $('#nx-status', R).addEventListener('change', e => { if (e.target.value) App.commit(p => { p.status = e.target.value; }, 'settings'); });
+    $('#nx-file', R).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) App.importFile(f); });
+    // grid + gantt scroll sync
+    const gp = $('#nx-gridp', R), gt = $('#nx-ganttp', R);
+    let lock = false;
+    gp.addEventListener('scroll', () => { if (lock) return; lock = true; gt.scrollTop = gp.scrollTop; lock = false; });
+    gt.addEventListener('scroll', () => { if (lock) return; lock = true; gp.scrollTop = gt.scrollTop; lock = false; });
+    // grid interactions
+    const grid = $('#nx-grid', R);
+    grid.addEventListener('click', e => {
+      const tw = e.target.closest('.tw'); const tr = e.target.closest('tr[data-id]');
+      if (tw && tr) { const id = tr.dataset.id; App.collapsed.has(id) ? App.collapsed.delete(id) : App.collapsed.add(id); App.renderSchedule(); return; }
+      if (!tr) return;
+      const td = e.target.closest('td'); App.col = td ? +td.dataset.c : App.col;
+      App.select(tr.dataset.id, e.shiftKey, e.ctrlKey || e.metaKey);
+    });
+    grid.addEventListener('dblclick', e => { const td = e.target.closest('td[data-c]'); if (td) App.edit(td.parentNode.dataset.id, +td.dataset.c); });
+    $('#nx-gs', R).addEventListener('click', e => { const g = e.target.closest('[data-id]'); if (g) App.select(g.dataset.id, e.shiftKey, e.ctrlKey || e.metaKey); });
+    document.addEventListener('keydown', App.key);
+    document.addEventListener('paste', App.paste);
+  },
+
+  select(id, range, toggle) {
+    if (range && App.cur) {
+      const ids = App.visible().map(i => App.p.tasks[i].id);
+      const a = ids.indexOf(App.cur), b = ids.indexOf(id);
+      if (a >= 0 && b >= 0) { App.sel = new Set(ids.slice(Math.min(a, b), Math.max(a, b) + 1)); }
+    } else if (toggle) { App.sel.has(id) ? App.sel.delete(id) : App.sel.add(id); }
+    else App.sel = new Set([id]);
+    App.cur = id;
+    App.paintSel(); App.renderDetail();
+  },
+  paintSel() {
+    for (const tr of $$('#nx-grid tr[data-id]', App.root)) { tr.classList.toggle('sel', App.sel.has(tr.dataset.id)); tr.classList.toggle('cur', tr.dataset.id === App.cur); }
+    for (const td of $$('#nx-grid td.ac', App.root)) td.classList.remove('ac');
+    const td = $(`#nx-grid tr[data-id="${App.cur}"] td[data-c="${App.col}"]`, App.root); if (td) td.classList.add('ac');
+    for (const g of $$('#nx-gs .row-bg', App.root)) g.classList.toggle('sel', App.sel.has(g.dataset.id));
+  },
+
+  key(e) {
+    if (!App.root || !App.root.isConnected || App.root.closest('[hidden]') || App.tab !== 'schedule') return;
+    if ($('#nx-dlg', App.root).open) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    const inField = tag === 'input' || tag === 'select' || tag === 'textarea';
+    if ((e.ctrlKey || e.metaKey) && !inField && e.key.toLowerCase() === 'z') { e.preventDefault(); App.doUndo(e.shiftKey); return; }
+    if ((e.ctrlKey || e.metaKey) && !inField && e.key.toLowerCase() === 'y') { e.preventDefault(); App.doUndo(true); return; }
+    if (inField || !App.cur) return;
+    const vis = App.visible().map(i => App.p.tasks[i].id), k = vis.indexOf(App.cur);
+    const cols = App.cols();
+    const ci = cols.findIndex(c => COLS.indexOf(c) === App.col);
+    if (e.key === 'ArrowDown' && k < vis.length - 1) { e.preventDefault(); App.select(vis[k + 1], e.shiftKey); App.scrollTo(vis[k + 1]); }
+    else if (e.key === 'ArrowUp' && k > 0) { e.preventDefault(); App.select(vis[k - 1], e.shiftKey); App.scrollTo(vis[k - 1]); }
+    else if (e.key === 'ArrowRight' && ci < cols.length - 1) { e.preventDefault(); App.col = COLS.indexOf(cols[ci + 1]); App.paintSel(); }
+    else if (e.key === 'ArrowLeft' && ci > 0) { e.preventDefault(); App.col = COLS.indexOf(cols[ci - 1]); App.paintSel(); }
+    else if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); App.edit(App.cur, App.col); }
+    else if (e.key === 'Tab') { e.preventDefault(); App.act(e.shiftKey ? 'outdent' : 'indent'); }
+    else if (e.key === 'Delete') { e.preventDefault(); App.act('del'); }
+    else if (e.key === 'Insert') { e.preventDefault(); App.act('add'); }
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { if (COLS[App.col].ed) { e.preventDefault(); App.edit(App.cur, App.col, e.key); } }
+  },
+  scrollTo(id) {
+    const tr = $(`#nx-grid tr[data-id="${id}"]`, App.root); if (!tr) return;
+    const gp = $('#nx-gridp', App.root), top = tr.offsetTop, h = gp.clientHeight;
+    if (top < gp.scrollTop + 40) gp.scrollTop = top - 40; else if (top + ROW > gp.scrollTop + h) gp.scrollTop = top + ROW - h;
+  },
+
+  paste(e) {
+    if (!App.root || !App.root.isConnected || App.root.closest('[hidden]') || App.tab !== 'schedule') return;
+    const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
+    const text = (e.clipboardData || window.clipboardData).getData('text'); if (!text) return;
+    const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim()); if (!lines.length) return;
+    e.preventDefault();
+    const cols = App.cols(); let ci = Math.max(0, cols.findIndex(c => COLS.indexOf(c) === App.col));
+    if (!cols[ci].ed) ci = cols.findIndex(c => c.k === 'name');
+    App.commit(p => {
+      let at = App.cur ? p.tasks.findIndex(t => t.id === App.cur) : p.tasks.length - 1;
+      const lvl = at >= 0 ? p.tasks[at].lvl : 0;
+      let made = 0;
+      for (const line of lines) {
+        const cells = line.split('\t');
+        let t;
+        if (made === 0 && at >= 0 && lines.length === 1 && cells.length === 1) t = p.tasks[at];
+        else { t = NX.newTask({ lvl, name: '' }); p.tasks.splice(++at, 0, t); }
+        cells.forEach((v, j) => { const c = cols[ci + j]; if (c && c.ed) App.setCell(p, t, c.k, v.trim(), true); });
+        if (!t.name) t.name = 'New activity';
+        made++;
+      }
+      NX.fixCodes(p);
+      App.toast(`Pasted ${lines.length} row${lines.length > 1 ? 's' : ''}`);
+    });
+  },
+
+  /* ---------- visible rows ---------- */
+  visible() {
+    const { p, S } = App; const out = []; let hideBelow = Infinity;
+    for (let i = 0; i < p.tasks.length; i++) {
+      const t = p.tasks[i];
+      if (t.lvl > hideBelow) continue; hideBelow = Infinity;
+      if (S.r[i].sum && App.collapsed.has(t.id)) hideBelow = t.lvl;
+      if (App.critOnly && !S.r[i].crit) continue;
+      if (App.q && !(t.name + ' ' + t.code).toLowerCase().includes(App.q)) continue;
+      out.push(i);
+    }
+    return out;
+  },
+  cols() { return COLS.filter(c => App.est || !c.est); },
+
+  cellText(i, c) {
+    const { p, S } = App, t = p.tasks[i], x = S.r[i];
+    switch (c.k) {
+      case 'n': return i + 1;
+      case 'wbs': return S.st.wbs[i];
+      case 'code': return t.code;
+      case 'name': return t.name;
+      case 'dur': return x.dur + (t.crew > 0 && x.mh > 0 && !x.sum ? '*' : '');
+      case 'start': return D(S.es(i)) + (x.as ? ' A' : t.cstr ? ' ' + t.cstr[0] : '');
+      case 'finish': return D(S.ef(i)) + (x.af ? ' A' : '');
+      case 'tf': return x.done ? '' : x.tf;
+      case 'preds': return App.predStr(t.id);
+      case 'qty': return x.sum ? '' : t.qty ? num(t.qty, 2) : '';
+      case 'unit': return x.sum ? '' : t.unit;
+      case 'norm': return x.sum ? '' : t.norm || '';
+      case 'pf': return x.sum || !t.norm ? '' : t.pf;
+      case 'crew': return x.sum ? '' : t.crew || '';
+      case 'mh': return x.mh ? num(x.mh) : '';
+      case 'pct': return x.sum || x.mh || x.dur || x.pct ? (x.pct * 100).toFixed(x.pct > 0 && x.pct < 0.1 ? 1 : 0) + '%' : '';
+    }
+    return '';
+  },
+  predStr(id) {
+    const codeOf = new Map(App.p.tasks.map(t => [t.id, t.code]));
+    return App.p.links.filter(l => l.s === id).map(l => NX.predText(l, codeOf.get(l.p))).join(', ');
+  },
+
+  /* ---------- editing ---------- */
+  edit(id, c, first) {
+    const col = COLS[c]; if (!col || !col.ed) return;
+    const i = App.p.tasks.findIndex(t => t.id === id), t = App.p.tasks[i], x = App.S.r[i];
+    if (col.leaf && x.sum) { App.toast('Summary rows add up their activities. Edit the activities under them.'); return; }
+    if (col.k === 'dur' && t.type === 'milestone') { App.toast('Milestones have zero duration.'); return; }
+    if (App.p.locked) { App.toast('The schedule is locked. Unlock it in the toolbar to change it.'); return; }
+    const td = $(`#nx-grid tr[data-id="${id}"] td[data-c="${c}"]`, App.root); if (!td) return;
+    let v = { code: t.code, name: t.name, dur: x.dur, start: NX.ds(App.S.es(i)), preds: App.predStr(id), qty: t.qty || '', unit: t.unit, norm: t.norm || '', pf: t.pf, crew: t.crew || '', mh: x.mh ? Math.round(x.mh * 10) / 10 : '' }[col.k];
+    if (first != null) v = first;
+    const inp = document.createElement('input');
+    inp.className = 'ced'; inp.type = col.ed === 'date' ? 'date' : 'text'; inp.value = v ?? '';
+    if (col.ed === 'num') inp.inputMode = 'decimal';
+    td.textContent = ''; td.appendChild(inp); inp.focus();
+    if (first == null && inp.select && inp.type !== 'date') inp.select();
+    let done = false;
+    const finish = (save, move) => {
+      if (done) return; done = true;
+      const nv = inp.value.trim();
+      if (save && String(nv) !== String(v ?? '')) App.commit(p => App.setCell(p, p.tasks[i], col.k, nv));
+      else App.renderSchedule();
+      if (move) { const vis = App.visible().map(j => App.p.tasks[j].id), k = vis.indexOf(id); if (vis[k + 1]) App.select(vis[k + 1]); }
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); finish(true, true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } else if (e.key === 'Tab') { e.preventDefault(); finish(true); } e.stopPropagation(); });
+    inp.addEventListener('blur', () => finish(true));
+  },
+  setCell(p, t, k, v, quiet) {
+    const n = v === '' ? 0 : parseFloat(String(v).replace(/,/g, ''));
+    switch (k) {
+      case 'code': { if (!v) return; if (p.tasks.some(o => o !== t && o.code === v)) { if (!quiet) App.toast(`Code ${v} is already used`); return; } t.code = v; break; }
+      case 'name': t.name = v || t.name; break;
+      case 'dur': if (Number.isFinite(n) && n >= 0) { t.dur = Math.round(n); if (t.crew) { t.crew = 0; if (!quiet) App.toast('Crew cleared so the typed duration is used'); } } break;
+      case 'start': if (!v) { if (t.cstr === 'SNET') { t.cstr = ''; t.cdate = ''; } } else if (NX.dn(v) != null) { t.cstr = 'SNET'; t.cdate = v.slice(0, 10); } break;
+      case 'preds': {
+        const byCode = new Map(p.tasks.map(o => [o.code, o]));
+        const list = NX.parsePreds(v), bad = list.filter(x => !byCode.has(x.code) || byCode.get(x.code) === t);
+        if (bad.length && !quiet) App.toast('Unknown code: ' + bad.map(x => x.code).join(', '));
+        p.links = p.links.filter(l => l.s !== t.id);
+        for (const x of list) { const a = byCode.get(x.code); if (a && a !== t) p.links.push({ p: a.id, s: t.id, type: x.type, lag: x.lag }); }
+        break;
+      }
+      case 'qty': case 'norm': case 'crew': if (Number.isFinite(n) && n >= 0) t[k] = n; break;
+      case 'pf': if (Number.isFinite(n) && n >= 0) t.pf = v === '' ? 1 : n; break;
+      case 'unit': t.unit = v; break;
+      case 'mh': if (Number.isFinite(n) && n >= 0) { if (t.qty > 0 && t.norm > 0) { if (!quiet) App.toast('Man-hours come from quantity × norm × factor. Clear the norm to type man-hours.'); } else t.mh = n; } break;
+    }
+  },
+
+  /* ---------- actions ---------- */
+  rowsBlock(p, i) { let j = i + 1; while (j < p.tasks.length && p.tasks[j].lvl > p.tasks[i].lvl) j++; return j; },
+  act(a, el, e) {
+    const R = App.root, p = App.p;
+    const selIdx = () => p.tasks.map((t, i) => App.sel.has(t.id) ? i : -1).filter(i => i >= 0);
+    switch (a) {
+      case 'add': case 'addm': {
+        App.commit(p => {
+          let at = App.cur ? p.tasks.findIndex(t => t.id === App.cur) : p.tasks.length - 1;
+          let lvl = at >= 0 ? p.tasks[at].lvl : 0;
+          if (at >= 0 && App.S.r[at] && App.S.r[at].sum && !App.collapsed.has(p.tasks[at].id)) lvl++;
+          else if (at >= 0) at = App.rowsBlock(p, at) - 1;
+          const t = NX.newTask({ lvl, type: a === 'addm' ? 'milestone' : 'task', dur: a === 'addm' ? 0 : 5, name: a === 'addm' ? 'New milestone' : 'New activity' });
+          p.tasks.splice(at + 1, 0, t); NX.fixCodes(p); App.sel = new Set([t.id]); App.cur = t.id; App.col = 3;
+        });
+        setTimeout(() => { App.scrollTo(App.cur); App.edit(App.cur, 3); }, 0);
+        break;
+      }
+      case 'indent': case 'outdent': {
+        const ix = selIdx(); if (!ix.length) return App.toast('Select one or more rows first');
+        App.commit(p => { for (const i of ix) { const t = p.tasks[i]; if (a === 'indent') { const prev = i > 0 ? p.tasks[i - 1].lvl : -1; if (t.lvl <= prev) t.lvl++; } else if (t.lvl > 0) t.lvl--; } });
+        break;
+      }
+      case 'up': case 'down': {
+        if (!App.cur) return App.toast('Select a row first');
+        App.commit(p => {
+          const i = p.tasks.findIndex(t => t.id === App.cur), j = App.rowsBlock(p, i), blk = p.tasks.slice(i, j);
+          if (a === 'up') { let k = i - 1; while (k > 0 && p.tasks[k].lvl > blk[0].lvl) k--; if (k < 0) return false; p.tasks.splice(i, blk.length); p.tasks.splice(k, 0, ...blk); }
+          else { if (j >= p.tasks.length) return false; const nj = App.rowsBlock(p, j); p.tasks.splice(i, blk.length); p.tasks.splice(nj - blk.length, 0, ...blk); }
+        });
+        break;
+      }
+      case 'del': {
+        const ix = selIdx(); if (!ix.length) return App.toast('Select one or more rows first');
+        const gone = new Set(); for (const i of ix) for (let j = i; j < App.rowsBlock(p, i); j++) gone.add(p.tasks[j].id);
+        App.commit(p => { p.tasks = p.tasks.filter(t => !gone.has(t.id)); p.links = p.links.filter(l => !gone.has(l.p) && !gone.has(l.s)); });
+        App.sel.clear(); App.cur = null; App.toast(`Deleted ${gone.size} row${gone.size > 1 ? 's' : ''}. Undo with Ctrl+Z.`); App.renderDetail();
+        break;
+      }
+      case 'link': {
+        const ix = selIdx().filter(i => !App.S.r[i].sum);
+        if (ix.length < 2) return App.toast('Select two or more activities (Ctrl or Shift + click), then Link');
+        const type = $('#nx-lt', R).value, lag = Math.round(+$('#nx-lag', R).value || 0);
+        App.commit(p => { for (let k = 1; k < ix.length; k++) { const a1 = p.tasks[ix[k - 1]].id, b1 = p.tasks[ix[k]].id; p.links = p.links.filter(l => !(l.p === a1 && l.s === b1)); p.links.push({ p: a1, s: b1, type, lag }); } });
+        break;
+      }
+      case 'unlink': {
+        if (App.sel.size < 1) return App.toast('Select activities first');
+        App.commit(p => { const n0 = p.links.length; p.links = p.links.filter(l => !(App.sel.has(l.p) && App.sel.has(l.s)) && !(App.sel.size === 1 && (App.sel.has(l.p) || App.sel.has(l.s)))); if (p.links.length === n0) { App.toast('No links between the selected activities'); return false; } });
+        break;
+      }
+      case 'undo': App.doUndo(false); break;
+      case 'redo': App.doUndo(true); break;
+      case 'baseline': {
+        const S = App.S, had = !!p.baseline;
+        App.dialog(had ? 'Baseline' : 'Set baseline', `<p>${had ? `A baseline was set on ${esc(D(p.baselineAt || p.status))}. ` : ''}The baseline keeps today's planned dates for every activity, so the Gantt shows slippage and the S-curve has a fixed plan to measure against.</p>`,
+          [[had ? 'Replace baseline' : 'Set baseline', () => { App.commit(p => { const B = {}; p.tasks.forEach((t, i) => { if (!S.r[i].sum) B[t.id] = { s: NX.ds(S.es(i)), f: NX.ds(S.ef(i)), d: S.r[i].dur }; }); p.baseline = B; p.baselineAt = p.status; }, 'settings'); App.toast('Baseline set'); }],
+          ...(had ? [['Clear baseline', () => { App.commit(p => { p.baseline = null; }, 'settings'); }]] : [])]);
+        break;
+      }
+      case 'lock': App.commit(p => { p.locked = !p.locked; }, 'settings'); break;
+      case 'projects': App.projects(); break;
+      case 'import': $('#nx-file', R).click(); break;
+      case 'export-menu': { const m = $('#nx-exp', R); m.hidden = !m.hidden; break; }
+      case 'x-csv': $('#nx-exp', R).hidden = true; { const t = NX.toCSV(NX.scheduleRows(App.S)); saveFile(App.fname('csv'), t, t); } break;
+      case 'x-xml': $('#nx-exp', R).hidden = true; { const t = NX.toMSPXML(App.S); saveFile(App.fname('xml'), t, t); } break;
+      case 'x-json': $('#nx-exp', R).hidden = true; { const t = JSON.stringify(p, null, 1); saveFile(App.fname('json'), t, t); } break;
+      case 'x-tplc': $('#nx-exp', R).hidden = true; { const t = NX.toCSV(NX.templateRows()); saveFile('nexus-import-template.csv', t, t); } break;
+      case 'x-xlsx': case 'x-tpl': $('#nx-exp', R).hidden = true; App.toast('Building the workbook…');
+        loadXLSX().then(X => saveFile(a === 'x-tpl' ? 'nexus-import-template.xlsx' : App.fname('xlsx'), new Uint8Array(a === 'x-tpl' ? NX.templateXLSX(X) : NX.toXLSX(App.S, X)))).catch(err => App.toast(err.message));
+        break;
+      case 'example': App.open(App.makeExample()); App.tab = 'schedule'; App.render(); break;
+      case 'blank': App.newBlank(); break;
+      case 'goto': { const id = el.dataset.id; App.tab = 'schedule'; App.critOnly = false; App.q = ''; App.render(); App.select(id); App.scrollTo(id); break; }
+      case 'apply-norm': App.applyNorm(el.dataset.n); break;
+    }
+  },
+  fname(ext) { return (App.p.name || 'schedule').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.' + ext; },
+  newBlank() {
+    const p = NX.newProject('New project');
+    p.tasks.push(NX.newTask({ name: 'Project start', type: 'milestone', dur: 0 }));
+    NX.fixCodes(p); Store.put(p); App.open(p); App.tab = 'schedule'; App.render(); App.toast('New project created. Add activities with + Activity, or paste rows from Excel.');
+  },
+  projects() {
+    const idx = Store.index();
+    const html = `<div class="plist">${idx.length ? idx.map(x => `<div class="pi"><div><b>${esc(x.name)}</b><span>${x.n} rows · edited ${esc(new Date(x.updated).toLocaleDateString())}${x.id === App.p.id ? ' · open now' : ''}</span></div><div class="pa"><button type="button" class="btn" data-po="${esc(x.id)}">Open</button><button type="button" class="btn" data-pd="${esc(x.id)}">Duplicate</button><button type="button" class="btn danger" data-px="${esc(x.id)}">Delete</button></div></div>`).join('') : '<p>No projects yet.</p>'}</div>`;
+    const d = App.dialog('Projects', html, [['New blank project', () => { App.newBlank(); }], ['Open the example', () => { App.act('example'); }]]);
+    d.querySelector('.plist').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.po) { const p = Store.load(b.dataset.po); if (p) { App.open(p); d.close(); } }
+      if (b.dataset.pd) { const p = Store.load(b.dataset.pd); if (p) { p.id = NX.uid(); p.name += ' (copy)'; p.example = false; Store.put(p); d.close(); App.open(p); App.toast('Duplicated'); } }
+      if (b.dataset.px) { if (b.dataset.sure) { Store.remove(b.dataset.px); if (b.dataset.px === App.p.id) { const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); } d.close(); App.projects(); } else { b.dataset.sure = 1; b.textContent = 'Confirm delete'; } }
+    });
+  },
+  async importFile(f) {
+    try {
+      const name = f.name.replace(/\.[^.]+$/, ''), ext = (f.name.split('.').pop() || '').toLowerCase();
+      let p;
+      if (ext === 'xlsx' || ext === 'xls') { const X = await loadXLSX(); const wb = X.read(await f.arrayBuffer(), { type: 'array', cellDates: false }); const ws = wb.Sheets[wb.SheetNames.find(n => /sched/i.test(n)) || wb.SheetNames[0]]; p = NX.fromTable(X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }), name); }
+      else {
+        const text = await f.text();
+        if (ext === 'xer' || text.startsWith('ERMHDR')) p = NX.fromXER(text);
+        else if (ext === 'xml' || text.trimStart().startsWith('<')) p = NX.fromMSPXML(text);
+        else if (ext === 'json') { p = JSON.parse(text); if (!p || !Array.isArray(p.tasks)) throw new Error('This JSON file is not a Nexus backup.'); p.id = NX.uid(); p.example = false; }
+        else p = NX.fromTable(NX.csvParse(text), name);
+      }
+      if (!p.tasks.length) throw new Error('No activities were found in that file.');
+      Store.put(p); App.open(p); App.tab = 'schedule'; App.render();
+      App.toast(`Imported ${p.tasks.length} rows and ${p.links.length} links from ${f.name}`);
+    } catch (err) { App.dialog('Import failed', `<p>${esc(err.message || err)}</p><p>Nexus reads Primavera P6 .xer, MS Project XML, Excel (.xlsx), CSV and Nexus .json backups. Native .mpp files must first be saved as XML from MS Project or ProjectLibre.</p>`); }
+  },
+
+  /* ---------- render ---------- */
+  render() {
+    const R = App.root, p = App.p;
+    $$('[data-tab]', R).forEach(b => b.setAttribute('aria-selected', b.dataset.tab === App.tab));
+    $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
+    const n = $('#nx-name', R); if (document.activeElement !== n) n.value = p.name;
+    const bn = $('#nx-banner', R);
+    bn.hidden = !p.example;
+    bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
+    App.status();
+    ({ schedule: App.renderSchedule, progress: App.renderProgress, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, settings: App.renderSettings })[App.tab]();
+  },
+
+  renderSchedule() {
+    const R = App.root, { p, S } = App;
+    $('#nx-status', R).value = p.status || '';
+    $('#nx-lockmsg', R).hidden = !p.locked;
+    $('#nx-lockb', R).textContent = p.locked ? 'Unlock' : 'Lock';
+    $$('[data-zoom]', R).forEach(b => b.setAttribute('aria-pressed', b.dataset.zoom === App.zoom));
+    $('#nx-crit', R).checked = App.critOnly; $('#nx-est', R).checked = App.est;
+    const vis = App.visible(), cols = App.cols();
+    const head = `<colgroup>${cols.map(c => `<col style="width:${c.w}px">`).join('')}</colgroup><thead><tr>${cols.map(c => `<th class="${c.cls || ''}" title="${c.k === 'dur' ? 'Working days; * = from crew and man-hours' : c.k === 'tf' ? 'Total float, working days' : ''}">${c.h}</th>`).join('')}</tr></thead>`;
+    const body = vis.map(i => {
+      const t = p.tasks[i], x = S.r[i];
+      const cls = [x.sum ? 'sum' : '', x.crit ? 'crit' : '', x.done ? 'done' : '', t.type === 'milestone' && !x.sum ? 'mile' : '', 'l' + Math.min(t.lvl, 6)].join(' ');
+      return `<tr data-id="${esc(t.id)}" class="${cls}">${cols.map(c => {
+        const ci = COLS.indexOf(c); let v = esc(App.cellText(i, c));
+        if (c.k === 'name') v = `<span class="ind" style="width:${t.lvl * 14}px"></span>${x.sum ? `<span class="tw">${App.collapsed.has(t.id) ? '▸' : '▾'}</span>` : t.type === 'milestone' ? '<span class="dm">◆</span>' : ''}${v}`;
+        if (c.k === 'tf' && x.tf < 0 && !x.done) v = `<b class="neg">${v}</b>`;
+        return `<td data-c="${ci}" class="${c.cls || ''}${c.ed && !(c.leaf && x.sum) ? ' e' : ''}">${v}</td>`;
+      }).join('')}</tr>`;
+    }).join('');
+    $('#nx-grid', R).innerHTML = head + `<tbody>${body || `<tr><td colspan="${cols.length}" class="empty">${p.tasks.length ? 'No activities match the filter.' : 'No activities yet. Click + Activity or paste rows from Excel.'}</td></tr>`}</tbody>`;
+    App.drawGantt(vis);
+    App.paintSel(); App.renderDetail();
+  },
+
+  drawGantt(vis) {
+    const R = App.root, { p, S } = App, cal = S.cal;
+    const ppd = ZOOM[App.zoom];
+    let d0 = S.startDate, d1 = S.finishDate;
+    const dl = NX.dn(p.deadline); if (dl != null) d1 = Math.max(d1, dl);
+    const st = NX.dn(p.status); if (st != null) { d0 = Math.min(d0, st); d1 = Math.max(d1, st); }
+    if (p.baseline) for (const k in p.baseline) { const b = p.baseline[k]; d0 = Math.min(d0, NX.dn(b.s)); d1 = Math.max(d1, NX.dn(b.f)); }
+    d0 -= App.zoom === 'month' ? 31 : 7; while (NX.dow(d0) !== 1) d0--;
+    d1 += App.zoom === 'month' ? 90 : App.zoom === 'week' ? 35 : 14;
+    const W = Math.max(400, (d1 - d0) * ppd), H = Math.max(vis.length, 1) * ROW;
+    const X = d => (d - d0) * ppd;
+    // header: two tiers
+    let top = '', bot = '';
+    const M = NX.MON;
+    if (App.zoom === 'month') {
+      for (let y = new Date(d0 * NX.DAY).getUTCFullYear(); ; y++) { const a = Math.max(d0, Math.floor(Date.UTC(y, 0, 1) / NX.DAY)), b = Math.min(d1, Math.floor(Date.UTC(y + 1, 0, 1) / NX.DAY)); if (a >= d1) break; top += `<div class="t1" style="left:${X(a)}px;width:${X(b) - X(a)}px">${y}</div>`; }
+      for (let d = d0; d < d1;) { const dt = new Date(d * NX.DAY), y = dt.getUTCFullYear(), m = dt.getUTCMonth(); const nx = Math.floor(Date.UTC(y, m + 1, 1) / NX.DAY); bot += `<div class="t2" style="left:${X(d)}px;width:${X(Math.min(nx, d1)) - X(d)}px">${M[m][0]}</div>`; d = nx; }
+    } else {
+      for (let d = d0; d < d1;) { const dt = new Date(d * NX.DAY), y = dt.getUTCFullYear(), m = dt.getUTCMonth(); const nx = Math.floor(Date.UTC(y, m + 1, 1) / NX.DAY); const w = X(Math.min(nx, d1)) - X(d); top += `<div class="t1" style="left:${X(d)}px;width:${w}px">${w > 50 ? M[m] + ' ' + y : w > 22 ? M[m] : ''}</div>`; d = nx; }
+      if (App.zoom === 'week') for (let d = d0; d < d1; d += 7) bot += `<div class="t2" style="left:${X(d)}px;width:${7 * ppd}px">${new Date(d * NX.DAY).getUTCDate()}</div>`;
+      else for (let d = d0; d < d1; d++) bot += `<div class="t2${cal.isWork(d) ? '' : ' nw'}" style="left:${X(d)}px;width:${ppd}px">${new Date(d * NX.DAY).getUTCDate()}</div>`;
+    }
+    const gh = $('#nx-gh', R); gh.style.width = W + 'px'; gh.innerHTML = `<div class="tr1">${top}</div><div class="tr2">${bot}</div>`;
+    const svg = $('#nx-gs', R); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.style.width = W + 'px'; svg.style.height = H + 'px';
+    const rowOf = new Map(vis.map((i, k) => [i, k]));
+    let g = '';
+    // non-working shading (day view), month lines
+    if (App.zoom === 'day') { for (let d = d0; d < d1; d++) if (!cal.isWork(d)) g += `<rect x="${X(d)}" y="0" width="${ppd}" height="${H}" class="nw"/>`; }
+    else if (App.zoom === 'week') { for (let d = d0; d < d1; d += 7) g += `<line x1="${X(d)}" x2="${X(d)}" y1="0" y2="${H}" class="vl"/>`; }
+    vis.forEach((i, k) => { g += `<rect class="row-bg" data-id="${esc(p.tasks[i].id)}" x="0" y="${k * ROW}" width="${W}" height="${ROW}"/>`; });
+    // baseline
+    const B = p.baseline;
+    vis.forEach((i, k) => {
+      const t = p.tasks[i], x = S.r[i], y = k * ROW;
+      if (B && B[t.id]) { const bs = NX.dn(B[t.id].s), bf = NX.dn(B[t.id].f); g += `<rect class="bl" x="${X(bs)}" y="${y + ROW - 8}" width="${Math.max(2, X(bf + 1) - X(bs))}" height="4"/>`; }
+      const a = S.es(i), b = S.ef(i);
+      const xa = X(a), xb = X(b + (x.dur || x.sum ? 1 : 0));
+      if (x.sum) g += `<path class="sumb" data-id="${esc(t.id)}" d="M${xa} ${y + 8}H${xb}V${y + 17}L${xb - 5} ${y + 13}H${xa + 5}L${xa} ${y + 17}Z"/>`;
+      else if (t.type === 'milestone' || !x.dur) g += `<path class="ms${x.crit ? ' c' : ''}${x.done ? ' d' : ''}" data-id="${esc(t.id)}" d="M${xa} ${y + 6}l7 8-7 8-7-8z"/>`;
+      else {
+        const w = Math.max(3, xb - xa);
+        g += `<rect class="bar${x.crit ? ' c' : ''}${x.done ? ' d' : ''}" data-id="${esc(t.id)}" x="${xa}" y="${y + 6}" width="${w}" height="${ROW - 14}" rx="2"/>`;
+        if (x.pct > 0 && !x.done) g += `<rect class="pg" x="${xa}" y="${y + 6}" width="${w * x.pct}" height="${ROW - 14}" rx="2" pointer-events="none"/>`;
+      }
+      const lx = (t.type === 'milestone' && !x.sum ? xa + 10 : xb + 6);
+      g += `<text x="${lx}" y="${y + 18}" class="gl">${esc(App.zoom === 'month' ? t.code : t.name)}</text>`;
+    });
+    // links
+    let lk = '';
+    for (const l of S.links) {
+      const ka = rowOf.get(l.a), kb = rowOf.get(l.b); if (ka == null || kb == null) continue;
+      const xa1 = X(S.es(l.a)), xa2 = X(S.ef(l.a) + (S.r[l.a].dur ? 1 : 0)), xb1 = X(S.es(l.b)), xb2 = X(S.ef(l.b) + (S.r[l.b].dur ? 1 : 0));
+      const fromX = l.type === 'SS' || l.type === 'SF' ? xa1 : xa2, toX = l.type === 'FF' || l.type === 'SF' ? xb2 : xb1;
+      const y1 = ka * ROW + ROW / 2, y2 = kb * ROW + ROW / 2, dn = y2 > y1 ? 1 : -1;
+      const into = l.type === 'FF' || l.type === 'SF' ? -1 : 1;
+      let d;
+      if (into > 0 && toX - fromX >= 10) d = `M${fromX} ${y1}H${toX - 4}V${y2 - dn * 7}`;
+      else if (into < 0 && fromX - toX >= 10) d = `M${fromX} ${y1}H${toX + 4}V${y2 - dn * 7}`;
+      else { const ox = fromX + (l.type === 'SS' || l.type === 'SF' ? -6 : 6), mid = y2 - dn * ROW / 2; d = `M${fromX} ${y1}H${ox}V${mid}H${toX - into * 10}V${y2}H${toX - into * 2}`; }
+      const c = S.r[l.a].crit && S.r[l.b].crit ? ' c' : '';
+      lk += `<path class="lk${c}" d="${d}"/>`;
+      if (d.endsWith(`V${y2 - dn * 7}`)) lk += `<path class="ah${c}" d="M${toX - into * 4 - 4} ${y2 - dn * 7}l4 ${dn * 6}l4 ${-dn * 6}z"/>`;
+      else lk += `<path class="ah${c}" d="M${toX} ${y2}l${-into * 6} -4v8z"/>`;
+    }
+    let lines = '';
+    if (st != null) lines += `<line class="stl" x1="${X(st + 1)}" x2="${X(st + 1)}" y1="0" y2="${H}"/>`;
+    if (dl != null) lines += `<line class="dll" x1="${X(dl + 1)}" x2="${X(dl + 1)}" y1="0" y2="${H}"/>`;
+    svg.innerHTML = `<g>${g}</g><g>${lk}</g><g>${lines}</g>`;
+    $('#nx-ganttp', R).dataset.d0 = d0;
+  },
+
+  renderDetail() {
+    const el = $('#nx-detail', App.root); if (!el) return;
+    const { p, S } = App;
+    const i = p.tasks.findIndex(t => t.id === App.cur);
+    if (i < 0) { el.innerHTML = `<p class="hint">Select a row to see its details. Double-click a cell or start typing to edit; Tab and Shift+Tab indent; Ctrl or Shift + click selects several rows to link. Paste rows from Excel straight into the grid.</p>`; return; }
+    const t = p.tasks[i], x = S.r[i];
+    const codeOf = new Map(p.tasks.map(o => [o.id, o]));
+    const rel = (arr, side) => arr.map(L => { const o = p.tasks[side === 'p' ? L.a : L.b]; return `<button class="lnk" data-act="goto" data-id="${esc(o.id)}">${esc(o.code)} ${esc(o.name)} <em>${L.type}${L.lag ? (L.lag > 0 ? '+' : '') + L.lag : ''}</em></button>`; }).join('') || '<span class="hint">None</span>';
+    el.innerHTML = `<div class="dg">
+      <div><h4>${esc(t.code)} · ${esc(t.name)}</h4>
+      <p class="kv"><span>Start</span>${esc(D(S.es(i)))}${x.as ? ' (actual)' : ''} <span>Finish</span>${esc(D(S.ef(i)))}${x.af ? ' (actual)' : ''} <span>Duration</span>${x.dur} d <span>Total float</span>${x.done ? 'done' : x.tf + ' d'} <span>Free float</span>${x.sum || x.done ? '' : x.ff + ' d'}</p>
+      <p class="kv"><span>Man-hours</span>${num(x.mh)} <span>Earned</span>${num(x.emh)} <span>Progress</span>${pct(x.pct)} ${x.sum ? '' : `<span>Weight</span>${(x.weight * 100).toFixed(2)}%`}${!x.sum && p.baseline && p.baseline[t.id] ? ` <span>Baseline</span>${esc(D(p.baseline[t.id].s))} – ${esc(D(p.baseline[t.id].f))}` : ''}</p></div>
+      ${x.sum ? '' : `<div class="df">
+        <label>Type <select data-f="type"><option value="task">Activity</option><option value="milestone">Milestone</option></select></label>
+        <label>Constraint <select data-f="cstr"><option value="">As soon as possible</option><option value="SNET">Start on or after</option><option value="SNLT">Start on or before</option><option value="FNET">Finish on or after</option><option value="FNLT">Finish on or before</option><option value="MSO">Must start on</option><option value="MFO">Must finish on</option></select></label>
+        <label>Constraint date <input type="date" data-f="cdate"></label>
+        <label>Actual start <input type="date" data-f="as"></label>
+        <label>Actual finish <input type="date" data-f="af"></label>
+        <label class="wide">Notes <input data-f="notes" placeholder="Scope, assumptions, constraints"></label>
+      </div>
+      <div class="rel"><div><b>Predecessors</b>${rel(x.preds, 'p')}</div><div><b>Successors</b>${rel(x.succs, 's')}</div></div>`}
+    </div>`;
+    for (const f of $$('[data-f]', el)) {
+      f.value = t[f.dataset.f] || '';
+      f.addEventListener('change', () => App.commit(p => { const tt = p.tasks.find(o => o.id === t.id); tt[f.dataset.f] = f.value; if (f.dataset.f === 'type' && f.value === 'milestone') tt.dur = 0; if (f.dataset.f === 'type' && f.value === 'task' && !tt.dur) tt.dur = 1; }));
+    }
+  },
+
+  /* ---------- progress entry ---------- */
+  renderProgress() {
+    const el = $('[data-pane=progress]', App.root), { p, S } = App;
+    const d = App.pdate || p.status || NX.today();
+    const rows = p.tasks.map((t, i) => [t, S.r[i], i]).filter(([t, x]) => !x.sum);
+    el.innerHTML = `<div class="ph"><div><h2>Record progress</h2><p class="hint">Enter the quantity installed in the period (or percent points for activities without a quantity), and optionally the man-hours actually spent. Earned man-hours and weighted progress update at once.</p></div>
+      <div class="pc"><label>Progress date <input type="date" id="nx-pd" value="${esc(d)}"></label><button class="btn pri" id="nx-psave">Save progress</button><label class="chk"><input type="checkbox" id="nx-pall" ${App.pall ? 'checked' : ''}> Show finished</label></div></div>
+      <div class="scroll"><table class="tbl prog"><thead><tr><th>Code</th><th>Activity</th><th class="r">Planned qty</th><th>Unit</th><th class="r">To date</th><th class="r">%</th><th>Progress bar</th><th class="r">This period</th><th class="r">Actual MH</th><th>History</th></tr></thead><tbody>
+      ${rows.filter(([t, x]) => App.pall || !x.done).map(([t, x, i]) => {
+        const q = +t.qty || 0; const td = (t.rec || []).reduce((s, r) => s + (+r.v || 0), 0);
+        return `<tr data-id="${esc(t.id)}"><td>${esc(t.code)}</td><td>${esc(t.name)}</td><td class="r">${q ? num(q, 2) : ''}</td><td>${q ? esc(t.unit) : '% points'}</td><td class="r">${num(td, 2)}</td><td class="r">${(x.pct * 100).toFixed(0)}%</td>
+        <td><div class="pbar"><i style="width:${Math.round(x.pct * 100)}%"></i></div></td>
+        <td class="r"><input class="pin" data-k="v" inputmode="decimal" aria-label="Progress this period for ${esc(t.code)}"></td><td class="r"><input class="pin" data-k="ah" inputmode="decimal" aria-label="Actual man-hours for ${esc(t.code)}"></td>
+        <td><button class="btn sm" data-h="${esc(t.id)}">${(t.rec || []).length} entries</button></td></tr>`;
+      }).join('') || '<tr><td colspan="10" class="empty">Every activity is finished. Tick "Show finished" to see them.</td></tr>'}</tbody></table></div>`;
+    $('#nx-pd', el).addEventListener('change', e => { App.pdate = e.target.value; });
+    $('#nx-pall', el).addEventListener('change', e => { App.pall = e.target.checked; App.renderProgress(); });
+    $('#nx-psave', el).addEventListener('click', () => {
+      const date = $('#nx-pd', el).value; if (!date) return App.toast('Pick a progress date');
+      const ent = $$('tr[data-id]', el).map(tr => ({ id: tr.dataset.id, v: tr.querySelector('[data-k=v]').value.trim(), ah: tr.querySelector('[data-k=ah]').value.trim() })).filter(x => x.v !== '' || x.ah !== '');
+      if (!ent.length) return App.toast('Nothing entered yet');
+      App.commit(p => { for (const x of ent) { const t = p.tasks.find(o => o.id === x.id); t.rec = t.rec || []; t.rec.push({ d: date, v: parseFloat(x.v) || 0, ah: x.ah === '' ? '' : parseFloat(x.ah) || 0 }); }
+        if (NX.dn(date) > NX.dn(p.status)) p.status = date; }, 'progress');
+      App.toast(`Saved progress for ${ent.length} activit${ent.length > 1 ? 'ies' : 'y'}`);
+    });
+    el.querySelector('tbody').addEventListener('click', e => {
+      const b = e.target.closest('[data-h]'); if (!b) return;
+      const t = p.tasks.find(o => o.id === b.dataset.h);
+      const html = `<table class="tbl"><thead><tr><th>Date</th><th class="r">${t.qty ? esc(t.unit || 'Qty') : '% points'}</th><th class="r">Actual MH</th><th></th></tr></thead><tbody>${(t.rec || []).map((r, k) => `<tr><td>${esc(D(r.d))}</td><td class="r">${num(r.v, 2)}</td><td class="r">${r.ah === '' || r.ah == null ? '' : num(r.ah)}</td><td><button type="button" class="btn sm danger" data-rk="${k}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4">No entries.</td></tr>'}</tbody></table>`;
+      const d = App.dialog(`${t.code} progress history`, html, []);
+      d.querySelector('tbody').addEventListener('click', ev => { const rb = ev.target.closest('[data-rk]'); if (!rb) return; App.commit(p => { p.tasks.find(o => o.id === t.id).rec.splice(+rb.dataset.rk, 1); }, 'progress'); d.close(); });
+    });
+  },
+
+  /* ---------- dashboard ---------- */
+  renderDash() {
+    const el = $('[data-pane=dash]', App.root), { p, S } = App;
+    const ev = NX.evm(S), per = App.per || 'week', cv = NX.curves(S, per);
+    const leaves = S.r.filter(x => !x.sum);
+    const dl = NX.dn(p.deadline), varD = dl != null ? S.cal.idx(S.finishDate + 1) - S.cal.idx(dl + 1) : null;
+    const planPct = ev.bac ? ev.pv / ev.bac : 0;
+    const crit = leaves.filter(x => x.crit).length, neg = leaves.filter(x => !x.done && x.tf < 0).length;
+    const tile = (lbl, v, sub, cls) => `<div class="kpi ${cls || ''}"><span>${lbl}</span><b>${v}</b><em>${sub}</em></div>`;
+    // planned % by top-level WBS at status
+    const st = NX.dn(p.status);
+    const B = p.baseline;
+    const plannedFrac = i => { const t = p.tasks[i], x = S.r[i]; let a = x.es, b = x.ef; if (B && B[t.id]) { a = S.cal.idx(NX.dn(B[t.id].s)); b = S.cal.idx(NX.dn(B[t.id].f)) + (B[t.id].d ? 1 : 0); } const si = S.cal.idx(st + 1); if (b <= a) return si > a ? 1 : 0; return Math.max(0, Math.min(1, (si - a) / (b - a))); };
+    const tops = p.tasks.map((t, i) => [t, i]).filter(([t]) => t.lvl === 0);
+    const wbsRows = tops.map(([t, i]) => {
+      let w = 0, e = 0, pl = 0; const end = App.rowsBlock(p, i);
+      for (let j = i; j < end; j++) { const x = S.r[j]; if (x.sum) continue; const wt = S.useDur ? x.dur : x.mh; w += wt; e += wt * x.pct; pl += wt * plannedFrac(j); }
+      return { name: t.name, w, a: w ? e / w : 0, pl: w ? pl / w : 0 };
+    }).filter(x => x.w > 0);
+    el.innerHTML = `<div class="dash">
+      <div class="kpis">
+        ${tile('Forecast finish', esc(D(S.finishDate)), dl != null ? (varD > 0 ? `<span class="bad">${varD} working days late</span> vs deadline ${esc(D(dl))}` : `${-varD} working days ahead of deadline`) : 'Set a deadline in settings', varD > 0 ? 'warn' : '')}
+        ${tile('Progress at status date', pct(S.overall), `planned ${pct(planPct)} · ${S.overall - planPct >= 0 ? '+' : ''}${((S.overall - planPct) * 100).toFixed(1)} points`, S.overall < planPct ? 'warn' : '')}
+        ${tile('SPI', ev.spi == null ? 'n/a' : ev.spi.toFixed(2), `earned ${num(ev.ev)} of planned ${num(ev.pv)} ${ev.unit}`, ev.spi != null && ev.spi < 0.95 ? 'warn' : '')}
+        ${tile('CPI', ev.cpi == null ? 'n/a' : ev.cpi.toFixed(2), ev.ac == null ? 'Record actual man-hours to measure' : `actual ${num(ev.ac)} MH · EAC ${num(ev.eac)}`, ev.cpi != null && ev.cpi < 0.95 ? 'warn' : '')}
+        ${tile('Budget ' + ev.unit, num(ev.bac), `${num(ev.ev)} earned · ${leaves.length} activities`)}
+        ${tile('Critical activities', crit, neg ? `<span class="bad">${neg} with negative float</span>` : 'none with negative float', neg ? 'warn' : '')}
+      </div>
+      <div class="charts">
+        <div class="card wide"><div class="ch"><h3>${S.overall < planPct ? 'Earned progress is behind the plan' : 'Earned progress is on or ahead of the plan'}</h3><div class="seg">${['week', 'month'].map(x => `<button class="btn sm" data-per="${x}" aria-pressed="${per === x}">${x === 'week' ? 'Weekly' : 'Monthly'}</button>`).join('')}</div></div>
+          <p class="hint">Cumulative planned vs earned ${ev.unit === 'MH' ? 'man-hours' : 'duration-weighted progress'} as % of budget${p.baseline ? ', planned from the baseline' : ''}. The bars show ${ev.unit === 'MH' ? 'man-hours' : 'working days'} planned per ${per}.</p>
+          <div class="fig" id="nx-sc"><svg></svg></div><div class="lg"><span class="k1"></span>Planned cumulative <span class="k2"></span>Earned cumulative <span class="k3"></span>Planned per ${per} <span class="k4"></span>Status date</div></div>
+        <div class="card"><h3>Progress by WBS</h3><p class="hint">Planned vs earned at the status date.</p>
+          <div class="wbsr">${wbsRows.map(r => `<div class="wr"><div class="wn">${esc(r.name)}</div><div class="wb"><i class="pl" style="width:${(r.pl * 100).toFixed(1)}%"></i><i class="ac" style="width:${(r.a * 100).toFixed(1)}%"></i></div><div class="wv">${(r.a * 100).toFixed(0)}% <em>of ${(r.pl * 100).toFixed(0)}%</em></div></div>`).join('') || '<p class="hint">Add top-level WBS rows to see this.</p>'}</div>
+          <div class="lg"><span class="k1"></span>Planned <span class="k2"></span>Earned</div></div>
+        <div class="card"><h3>Earned value</h3><table class="tbl ev"><tbody>
+          ${[['Budget at completion (BAC)', num(ev.bac)], ['Planned value (PV)', num(ev.pv)], ['Earned value (EV)', num(ev.ev)], ['Actual (AC)', ev.ac == null ? 'n/a' : num(ev.ac)], ['Schedule variance (EV − PV)', num(ev.sv)], ['Cost variance (EV − AC)', ev.cv == null ? 'n/a' : num(ev.cv)], ['SPI', ev.spi == null ? 'n/a' : ev.spi.toFixed(2)], ['CPI', ev.cpi == null ? 'n/a' : ev.cpi.toFixed(2)], ['Estimate at completion (EAC)', ev.eac == null ? 'n/a' : num(ev.eac)], ['Estimate to complete (ETC)', ev.etc == null ? 'n/a' : num(ev.etc)], ['TCPI', ev.tcpi == null ? 'n/a' : ev.tcpi.toFixed(2)]].map(([a, b]) => `<tr><td>${a}</td><td class="r">${b}</td></tr>`).join('')}
+        </tbody></table><p class="hint">In ${ev.unit === 'MH' ? 'man-hours' : 'working days'}. Status date ${esc(D(p.status))}.</p></div>
+      </div></div>`;
+    el.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (b) { App.per = b.dataset.per; App.renderDash(); } });
+    const box = $('#nx-sc', el), svg = box.querySelector('svg');
+    const draw = () => {
+      const W = box.clientWidth, H = box.clientHeight; if (!W) return;
+      const pts = cv.pts, tot = cv.total || 1;
+      if (!pts.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="ax">Add man-hours or durations to see the S-curve</text>`; return; }
+      const m = { l: 44, r: 16, t: 14, b: 30 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+      const maxP = Math.max(...pts.map(x => x.pplan), 1);
+      const xs = k => m.l + (pts.length === 1 ? iw / 2 : k / (pts.length - 1) * iw), ys = v => m.t + ih - v / tot * ih, yb = v => m.t + ih - v / maxP * ih * 0.45;
+      const bw = Math.max(1, iw / pts.length * 0.6);
+      let s = '';
+      for (const v of [0, 25, 50, 75, 100]) s += `<line class="gd" x1="${m.l}" x2="${W - m.r}" y1="${ys(v / 100 * tot)}" y2="${ys(v / 100 * tot)}"/><text class="ax" x="${m.l - 6}" y="${ys(v / 100 * tot) + 4}" text-anchor="end">${v}%</text>`;
+      pts.forEach((x, k) => { s += `<rect class="hb" x="${xs(k) - bw / 2}" y="${yb(x.pplan)}" width="${bw}" height="${m.t + ih - yb(x.pplan)}"/>`; });
+      s += `<path class="pl" d="${pts.map((x, k) => (k ? 'L' : 'M') + xs(k).toFixed(1) + ' ' + ys(x.plan).toFixed(1)).join('')}"/>`;
+      const er = pts.map((x, k) => [x, k]).filter(([x]) => x.earned != null);
+      if (er.length) { s += `<path class="er" d="${er.map(([x, k], j) => (j ? 'L' : 'M') + xs(k).toFixed(1) + ' ' + ys(x.earned).toFixed(1)).join('')}"/>`; const [lx, lk] = er[er.length - 1]; s += `<circle class="erd" cx="${xs(lk)}" cy="${ys(lx.earned)}" r="4"/><text class="vl2" x="${xs(lk) - 8}" y="${ys(lx.earned) - 10}" text-anchor="end">${(lx.earned / tot * 100).toFixed(1)}%</text>`; }
+      const si = pts.findIndex(x => x.end >= st);
+      if (si >= 0) s += `<line class="stl" x1="${xs(si)}" x2="${xs(si)}" y1="${m.t}" y2="${m.t + ih}"/>`;
+      const every = Math.max(1, Math.ceil(pts.length / Math.max(2, Math.floor(iw / (W < 520 ? 70 : 90)))));
+      pts.forEach((x, k) => { if (k % every === 0) s += `<text class="ax" x="${xs(k)}" y="${H - 8}" text-anchor="middle">${esc(D(x.end))}</text>`; });
+      svg.innerHTML = s;
+    };
+    if (App._ro) App._ro.disconnect();
+    App._ro = new ResizeObserver(draw); App._ro.observe(box); draw();
+  },
+
+  /* ---------- checks ---------- */
+  renderChecks() {
+    const el = $('[data-pane=checks]', App.root), { p, S } = App;
+    const ck = NX.checks(S);
+    const passN = ck.filter(c => c.pass === true).length, failN = ck.filter(c => c.pass === false).length;
+    const fv = c => c.val == null ? 'n/a' : c.fmt === 'n' ? String(c.val) : c.fmt === 'bool' ? (c.val ? 'Pass' : 'Fail') : (c.val * 100).toFixed(1) + '%';
+    const fl = c => c.fmt === 'n' ? '= ' + c.limit : c.fmt === 'bool' ? 'must pass' : (c.fmt === 'min' ? '≥ ' : '≤ ') + Math.round(c.limit * 100) + '%';
+    el.innerHTML = `<div class="ph"><div><h2>${failN ? `${failN} of ${ck.length} schedule checks need attention` : 'The schedule passes every check that applies'}</h2><p class="hint">Fourteen tests in the style of the DCMA 14-point assessment, run on unfinished activities. ${passN} pass, ${failN} fail, ${ck.length - passN - failN} not measurable yet.</p></div></div>
+    <div class="scroll"><table class="tbl ck"><thead><tr><th>Check</th><th class="r">Result</th><th class="r">Target</th><th>Status</th><th>What it means</th><th>Activities</th></tr></thead><tbody>
+    ${ck.map(c => `<tr><td><b>${esc(c.name)}</b></td><td class="r">${fv(c)}</td><td class="r">${fl(c)}</td><td><span class="badge ${c.pass == null ? 'na' : c.pass ? 'ok' : 'no'}">${c.pass == null ? 'n/a' : c.pass ? 'Pass' : 'Fail'}</span></td><td>${esc(c.note)}</td>
+      <td>${c.list.length ? `<details><summary>${c.list.length} activit${c.list.length > 1 ? 'ies' : 'y'}</summary>${c.list.slice(0, 60).map(i => `<button class="lnk" data-act="goto" data-id="${esc(p.tasks[i].id)}">${esc(p.tasks[i].code)} ${esc(p.tasks[i].name)}</button>`).join('')}</details>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  },
+
+  /* ---------- norms ---------- */
+  renderNorms() {
+    const el = $('[data-pane=norms]', App.root), { p } = App;
+    const cur = p.tasks.find(t => t.id === App.cur);
+    const custom = (p.norms || []).map((r, k) => ({ s: 'Custom', t: 'This project', r: [r.a, r.u, r.v], id: 'c' + k }));
+    const lib = [];
+    (window.NX_NORMS || []).forEach((g, gi) => g.r.forEach((r, ri) => lib.push({ s: g.s, t: g.t, r, id: gi + '-' + ri })));
+    const all = [...custom, ...lib];
+    const q = (App.nq || '').toLowerCase();
+    const hits = all.filter(n => !q || (n.r[0] + ' ' + n.r[1] + ' ' + n.t + ' ' + n.s).toLowerCase().includes(q));
+    el.innerHTML = `<div class="ph"><div><h2>Man-hour norms library</h2><p class="hint">${all.length} norms. ${cur && !App.S.r[p.tasks.indexOf(cur)].sum ? `Apply a norm to <b>${esc(cur.code)} ${esc(cur.name)}</b>: it sets the norm and unit, and man-hours become quantity × norm × factor.` : 'Select an activity on the Schedule tab, then come back to apply a norm to it.'} Values are indicative; calibrate them against your own records.</p></div>
+      <div class="pc"><input type="search" id="nx-nq" placeholder="Search norms, e.g. weld, cable, m³" value="${esc(App.nq || '')}"></div></div>
+      <details class="addn"><summary>Add a custom norm to this project</summary><div class="pc"><input id="nx-na" placeholder="Activity"><input id="nx-nu" placeholder="Unit" size="8"><input id="nx-nv" placeholder="MH / unit" inputmode="decimal" size="8"><button class="btn" id="nx-nadd">Add</button></div></details>
+      <div class="scroll"><table class="tbl nm"><thead><tr><th>Activity</th><th>Trade</th><th>Unit</th><th class="r">MH / unit</th><th></th></tr></thead><tbody>
+      ${hits.slice(0, 400).map(n => `<tr><td>${esc(n.r[0])}</td><td class="mute">${esc(n.t)} · ${esc(n.s)}</td><td>${esc(n.r[1])}</td><td class="r"><b>${esc(n.r[2])}</b></td><td><button class="btn sm" data-act="apply-norm" data-n="${esc(n.id)}">Apply</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">No norms match.</td></tr>'}
+      </tbody></table></div>`;
+    const qi = $('#nx-nq', el);
+    qi.addEventListener('input', () => { App.nq = qi.value; const pos = qi.selectionStart; App.renderNorms(); const n = $('#nx-nq', el); n.focus(); n.setSelectionRange(pos, pos); });
+    $('#nx-nadd', el).addEventListener('click', () => {
+      const a = $('#nx-na', el).value.trim(), u = $('#nx-nu', el).value.trim(), v = parseFloat($('#nx-nv', el).value);
+      if (!a || !u || !(v > 0)) return App.toast('Enter an activity, a unit and a positive MH per unit');
+      App.commit(p => { p.norms = p.norms || []; p.norms.push({ a, u, v }); }, 'settings');
+    });
+    App._normAll = all;
+  },
+  applyNorm(id) {
+    const n = (App._normAll || []).find(x => x.id === id); if (!n) return;
+    const t = App.p.tasks.find(o => o.id === App.cur);
+    if (!t || App.S.r[App.p.tasks.indexOf(t)].sum) return App.toast('Select an activity on the Schedule tab first');
+    App.commit(p => { const tt = p.tasks.find(o => o.id === t.id); tt.norm = n.r[2]; tt.unit = n.r[1]; if (!tt.pf) tt.pf = 1; if (/^New activity$/.test(tt.name)) tt.name = n.r[0]; if (!tt.qty) App.toast('Norm applied. Enter a quantity to get man-hours.'); else App.toast('Norm applied'); });
+  },
+
+  /* ---------- settings ---------- */
+  renderSettings() {
+    const el = $('[data-pane=settings]', App.root), { p } = App;
+    const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    el.innerHTML = `<div class="set"><h2>Project settings</h2>
+      <div class="sg">
+        <label>Project name <input data-s="name" value="${esc(p.name)}"></label>
+        <label>Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
+        <label>Status (data) date <input type="date" data-s="status" value="${esc(p.status)}"></label>
+        <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
+        <label>Hours per working day <input type="number" step="0.5" min="1" max="24" data-s="hpd" value="${esc(p.hpd)}"></label>
+        <label>Critical when total float ≤ <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
+      </div>
+      <fieldset><legend>Working days</legend>${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="chk"><input type="checkbox" data-wd="${d}" ${p.cal.workdays.includes(d) ? 'checked' : ''}> ${DN[d]}</label>`).join('')}</fieldset>
+      <label class="wide">Holidays and non-working days (one date per line, YYYY-MM-DD)<textarea id="nx-hol" rows="5">${esc((p.cal.holidays || []).join('\n'))}</textarea></label>
+      <div class="pc"><button class="btn pri" id="nx-sset">Save settings</button><button class="btn danger" id="nx-sdel">Delete this project</button></div>
+      <p class="hint">Durations, lags and float are in working days. Changing the calendar moves every date.</p></div>`;
+    $('#nx-sset', el).addEventListener('click', () => {
+      const v = k => el.querySelector(`[data-s=${k}]`).value;
+      const wd = $$('[data-wd]', el).filter(c => c.checked).map(c => +c.dataset.wd);
+      if (!wd.length) return App.toast('Pick at least one working day');
+      if (!NX.dn(v('start'))) return App.toast('Enter a valid start date');
+      const hol = $('#nx-hol', el).value.split(/[\s,;]+/).filter(s => NX.dn(s) != null);
+      App.commit(p => { p.name = v('name').trim() || p.name; p.start = v('start'); p.status = v('status') || p.status; p.deadline = v('deadline'); p.hpd = Math.max(1, +v('hpd') || 8); p.critTF = +v('critTF') || 0; p.cal.workdays = wd; p.cal.holidays = hol; }, 'settings');
+      App.toast('Settings saved');
+    });
+    $('#nx-sdel', el).addEventListener('click', e => {
+      const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again to delete for good'; return; }
+      Store.remove(p.id); const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); App.tab = 'schedule'; App.render();
+    });
+  }
+};
+})();

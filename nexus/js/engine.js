@@ -1,0 +1,702 @@
+/* Nexus scheduling engine: calendar, CPM, man-hours, progress, earned value,
+   schedule quality checks, importers and exporters. No DOM access here. */
+(function(){
+'use strict';
+const NX = window.NX = window.NX || {};
+
+/* ---------- dates ---------- */
+const DAY = 864e5;
+const dn = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? Math.floor(Date.UTC(+m[1], +m[2]-1, +m[3]) / DAY) : null; };
+const ds = n => n == null ? '' : new Date(n * DAY).toISOString().slice(0, 10);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const dow = n => (new Date(n * DAY).getUTCDay());
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD = s => { const n = typeof s === 'number' ? s : dn(s); if (n == null) return ''; const d = new Date(n*DAY); return `${String(d.getUTCDate()).padStart(2,'0')} ${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`; };
+Object.assign(NX, { dn, ds, today, dow, fmtD, MON, DAY });
+
+/* ---------- working calendar ---------- */
+function Calendar(p) {
+  const start = dn(p.start) ?? dn(today());
+  const wd = new Set((p.cal && p.cal.workdays) || [1,2,3,4,5]);
+  if (!wd.size) wd.add(1);
+  const hol = new Set(((p.cal && p.cal.holidays) || []).map(dn).filter(x => x != null));
+  const W = [];
+  let cur = start;
+  const isWork = n => wd.has(dow(n)) && !hol.has(n);
+  const grow = upto => { while (W.length <= upto && W.length < 40000) { if (isWork(cur)) W.push(cur); cur++; } };
+  grow(400);
+  return {
+    start, isWork,
+    date(i) { if (i < 0) i = 0; grow(i); return W[Math.min(i, W.length - 1)]; },
+    /* index of first working day on/after day number n */
+    idx(n) {
+      if (n == null) return null;
+      if (n <= start) return 0;
+      while (W[W.length - 1] < n && W.length < 40000) grow(W.length + 200);
+      let lo = 0, hi = W.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (W[m] < n) lo = m + 1; else hi = m; }
+      return lo;
+    },
+    /* finish date of an activity whose exclusive end index is ef */
+    fin(es, ef) { return ef > es ? this.date(ef - 1) : this.date(es); }
+  };
+}
+NX.Calendar = Calendar;
+
+/* ---------- project model ---------- */
+let seq = 0;
+const uid = () => Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 6);
+NX.uid = uid;
+
+NX.newProject = (name) => ({
+  id: uid(), name: name || 'New project', v: 1,
+  start: today(), status: today(), deadline: '',
+  cal: { workdays: [1,2,3,4,5], holidays: [] }, hpd: 8,
+  locked: false, baseline: null, updated: Date.now(),
+  tasks: [], links: []
+});
+
+NX.newTask = (o) => Object.assign({ id: uid(), code: '', name: 'New activity', lvl: 0, type: 'task', dur: 5,
+  qty: 0, unit: '', norm: 0, pf: 1, mh: 0, crew: 0, cstr: '', cdate: '', rec: [], as: '', af: '', notes: '' }, o || {});
+
+/* Assign missing activity codes and make them unique. */
+NX.fixCodes = (p) => {
+  const used = new Set();
+  let n = 1000;
+  for (const t of p.tasks) {
+    let c = String(t.code || '').trim();
+    if (!c || used.has(c)) { do { c = 'A' + n; n += 10; } while (used.has(c)); }
+    t.code = c; used.add(c);
+  }
+};
+
+/* Outline structure: summary = followed by a deeper task. */
+NX.structure = (p) => {
+  const T = p.tasks, n = T.length;
+  const parent = new Array(n).fill(-1), isSum = new Array(n).fill(false), wbs = new Array(n);
+  const stack = [], counters = [];
+  for (let i = 0; i < n; i++) {
+    let l = Math.max(0, Math.min(T[i].lvl | 0, stack.length));
+    T[i].lvl = l;
+    stack.length = l; counters.length = l + 1;
+    counters[l] = (counters[l] || 0) + 1;
+    parent[i] = l ? stack[l - 1] : -1;
+    if (parent[i] >= 0) isSum[parent[i]] = true;
+    wbs[i] = counters.slice(0, l + 1).join('.');
+    stack[l] = i;
+  }
+  return { parent, isSum, wbs };
+};
+
+NX.taskMH = (t, p) => {
+  const q = +t.qty || 0, nm = +t.norm || 0, pf = t.pf === '' || t.pf == null ? 1 : +t.pf;
+  if (q > 0 && nm > 0) return q * nm * (pf || 0);
+  return +t.mh || 0;
+};
+
+/* Progress: records {d, v}. v is quantity when the task has a quantity, else percent points. */
+NX.pctAt = (t, upto) => {
+  const lim = upto == null ? Infinity : upto;
+  let s = 0;
+  for (const r of t.rec || []) { const d = dn(r.d); if (d != null && d <= lim) s += +r.v || 0; }
+  const q = +t.qty || 0;
+  const pct = q > 0 ? s / q : s / 100;
+  return Math.max(0, Math.min(1, pct));
+};
+NX.actuals = (t) => {
+  const recs = (t.rec || []).filter(r => dn(r.d) != null && +r.v).sort((a, b) => dn(a.d) - dn(b.d));
+  let as = t.as || (recs[0] && recs[0].d) || '';
+  let af = t.af || '';
+  if (!af && recs.length) {
+    const q = +t.qty || 0; let s = 0;
+    for (const r of recs) { s += +r.v; if ((q > 0 ? s / q : s / 100) >= 0.9999) { af = r.d; break; } }
+  }
+  return { as, af };
+};
+
+/* Parse predecessor text like "A1010, A1020SS+2, A1030FF-1" */
+const PRED_RE = /^(.+?)(FS|SS|FF|SF)?([+-]\d+(?:\.\d+)?)?d?$/i;
+NX.parsePreds = (txt) => String(txt || '').split(/[,;]+|\s+(?=[^+-])/).map(s => s.trim()).filter(Boolean).map(s => {
+  const m = PRED_RE.exec(s.replace(/\s+/g, ''));
+  if (!m) return null;
+  return { code: m[1], type: (m[2] || 'FS').toUpperCase(), lag: m[3] ? Math.round(+m[3]) : 0 };
+}).filter(Boolean);
+NX.predText = (l, code) => code + (l.type !== 'FS' || l.lag ? l.type : '') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '');
+
+/* ---------- CPM ---------- */
+NX.schedule = (p) => {
+  NX.fixCodes(p);
+  const cal = Calendar(p);
+  const st = NX.structure(p);
+  const T = p.tasks, n = T.length;
+  const idOf = new Map(T.map((t, i) => [t.id, i]));
+  const statusIdx = p.status ? cal.idx(dn(p.status)) : null;
+  const statusN = dn(p.status);
+  const r = T.map((t, i) => ({ i, es: 0, ef: 0, ls: 0, lf: 0, tf: 0, ff: 0, dur: 0, mh: 0, pct: 0, emh: 0, crit: false, preds: [], succs: [], sum: st.isSum[i], done: false, started: false, as: '', af: '' }));
+  // man-hours and durations for leaves
+  for (let i = 0; i < n; i++) {
+    const t = T[i], x = r[i];
+    if (x.sum) continue;
+    x.mh = NX.taskMH(t, p);
+    let d = t.type === 'milestone' ? 0 : Math.max(0, Math.round(+t.dur || 0));
+    if (t.type !== 'milestone' && +t.crew > 0 && x.mh > 0) d = Math.max(1, Math.ceil(x.mh / (+t.crew * (+p.hpd || 8))));
+    x.dur = d;
+    x.pct = NX.pctAt(t, statusN);
+    x.emh = x.pct * x.mh;
+    const a = NX.actuals(t);
+    x.as = a.as; x.af = x.pct >= 0.9999 ? a.af : '';
+    x.started = x.pct > 0 || !!t.as; x.done = x.pct >= 0.9999;
+  }
+  // links among leaves only
+  const links = [];
+  for (const l of p.links) {
+    const a = idOf.get(l.p), b = idOf.get(l.s);
+    if (a == null || b == null || a === b || r[a].sum || r[b].sum) continue;
+    const L = { a, b, type: l.type || 'FS', lag: Math.round(+l.lag || 0) };
+    links.push(L); r[a].succs.push(L); r[b].preds.push(L);
+  }
+  // topological order
+  const indeg = r.map(x => x.preds.length), order = [], q = [];
+  for (let i = 0; i < n; i++) if (!r[i].sum && !indeg[i]) q.push(i);
+  while (q.length) { const i = q.shift(); order.push(i); for (const L of r[i].succs) if (--indeg[L.b] === 0) q.push(L.b); }
+  const cyc = [];
+  for (let i = 0; i < n; i++) if (!r[i].sum && indeg[i] > 0) { cyc.push(i); order.push(i); }
+  const inOrder = new Set();
+  const hasProgress = r.some(x => x.started);
+  // forward pass
+  for (const i of order) {
+    const t = T[i], x = r[i];
+    let es = 0;
+    for (const L of x.preds) {
+      if (!inOrder.has(L.a)) continue;
+      const pr = r[L.a];
+      const v = L.type === 'SS' ? pr.es + L.lag : L.type === 'FF' ? pr.ef + L.lag - x.dur : L.type === 'SF' ? pr.es + L.lag - x.dur : pr.ef + L.lag;
+      if (v > es) es = v;
+    }
+    const cd = cal.idx(dn(t.cdate));
+    if (cd != null) {
+      if (t.cstr === 'SNET' && cd > es) es = cd;
+      if (t.cstr === 'MSO') es = cd;
+      if (t.cstr === 'FNET' && cd + 1 - x.dur > es) es = cd + 1 - x.dur;
+      if (t.cstr === 'MFO') es = cd + (x.dur ? 1 : 0) - x.dur;
+    }
+    if (es < 0) es = 0;
+    let ef;
+    if (x.started && x.as) {
+      es = cal.idx(dn(x.as));
+      if (x.done) ef = x.af ? cal.idx(dn(x.af)) + (x.dur ? 1 : 0) : es + x.dur;
+      else ef = Math.max(es + 1, (statusIdx ?? es) + Math.ceil(x.dur * (1 - x.pct)));
+      if (ef < es) ef = es;
+    } else {
+      if (statusIdx != null && hasProgress && es < statusIdx) es = statusIdx;
+      ef = es + x.dur;
+    }
+    x.es = es; x.ef = ef; inOrder.add(i);
+  }
+  let end = 0, startI = Infinity;
+  for (const i of order) { if (r[i].ef > end) end = r[i].ef; if (r[i].es < startI) startI = r[i].es; }
+  if (!isFinite(startI)) startI = 0;
+  let lim = end;
+  const dl = cal.idx(dn(p.deadline));
+  if (dl != null) lim = dl + 1;
+  // backward pass
+  for (let k = order.length - 1; k >= 0; k--) {
+    const i = order[k], t = T[i], x = r[i];
+    const span = x.ef - x.es;
+    let lf = lim;
+    for (const L of x.succs) {
+      const s = r[L.b];
+      const v = L.type === 'SS' ? s.ls - L.lag + span : L.type === 'FF' ? s.lf - L.lag : L.type === 'SF' ? s.lf - L.lag + span : s.ls - L.lag;
+      if (v < lf) lf = v;
+    }
+    const cd = cal.idx(dn(t.cdate));
+    if (cd != null) {
+      if (t.cstr === 'FNLT' && cd + 1 < lf) lf = cd + 1;
+      if (t.cstr === 'MFO') lf = cd + (x.dur ? 1 : 0);
+      if (t.cstr === 'SNLT' && cd + span < lf) lf = cd + span;
+      if (t.cstr === 'MSO') lf = cd + span;
+    }
+    x.lf = lf; x.ls = lf - span; x.tf = x.ls - x.es;
+    let ff = lim - x.ef;
+    for (const L of x.succs) {
+      const s = r[L.b];
+      const v = L.type === 'SS' ? s.es - L.lag - x.es : L.type === 'FF' ? s.ef - L.lag - x.ef : L.type === 'SF' ? s.ef - L.lag - x.es : s.es - L.lag - x.ef;
+      if (v < ff) ff = v;
+    }
+    x.ff = Math.max(0, Math.min(ff, x.tf));
+    x.crit = !x.done && x.tf <= (+p.critTF || 0);
+  }
+  // summaries roll-up (children appear after parent)
+  for (let i = n - 1; i >= 0; i--) {
+    if (!r[i].sum) continue;
+    let es = Infinity, ef = -Infinity, tf = Infinity, mh = 0, emh = 0, ch = 0, any = false, crit = false;
+    for (let j = i + 1; j < n && T[j].lvl > T[i].lvl; j++) {
+      if (st.parent[j] !== i) continue;
+      const c = r[j]; any = true;
+      es = Math.min(es, c.es); ef = Math.max(ef, c.ef); tf = Math.min(tf, c.tf); mh += c.mh; emh += c.emh; ch++; crit = crit || c.crit;
+    }
+    const x = r[i];
+    if (!any) { x.es = 0; x.ef = 0; continue; }
+    x.es = es; x.ef = ef; x.tf = tf; x.mh = mh; x.emh = emh; x.dur = ef - es; x.crit = crit;
+    x.pct = mh > 0 ? emh / mh : 0;
+  }
+  // overall progress by weight (man-hours, or duration where no man-hours exist)
+  const leaves = r.filter(x => !x.sum);
+  const totMH = leaves.reduce((s, x) => s + x.mh, 0);
+  const useDur = totMH <= 0;
+  const wt = x => useDur ? Math.max(x.dur, 0) : x.mh;
+  const totW = leaves.reduce((s, x) => s + wt(x), 0) || 1;
+  if (useDur) { // roll summaries by duration weights
+    for (let i = n - 1; i >= 0; i--) if (r[i].sum) {
+      let w = 0, e = 0;
+      for (let j = i + 1; j < n && T[j].lvl > T[i].lvl; j++) if (!r[j].sum) { w += wt(r[j]); e += wt(r[j]) * r[j].pct; }
+      r[i].pct = w ? e / w : 0;
+    }
+  }
+  const overall = leaves.reduce((s, x) => s + wt(x) * x.pct, 0) / totW;
+  for (const x of r) x.weight = x.sum ? 0 : wt(x) / totW;
+  return {
+    p, cal, st, r, links, order, cyc, end, startI, lim, statusIdx, totMH, useDur, overall,
+    startDate: cal.date(startI), finishDate: cal.fin(startI, end),
+    es: i => cal.date(r[i].es), ef: i => cal.fin(r[i].es, r[i].ef)
+  };
+};
+
+/* ---------- curves (planned vs earned) ---------- */
+NX.curves = (S, period) => {
+  const { p, cal, r } = S;
+  const leaves = r.filter(x => !x.sum);
+  const wt = x => S.useDur ? x.dur : x.mh;
+  const bl = p.baseline || null;
+  // planned spread per working day
+  const days = new Map();
+  for (const x of leaves) {
+    const w = wt(x); if (!w) continue;
+    let es = x.es, ef = x.ef;
+    const b = bl && bl[p.tasks[x.i].id];
+    if (b) { es = cal.idx(dn(b.s)); ef = cal.idx(dn(b.f)) + (b.d ? 1 : 0); if (ef <= es) ef = es + 1; }
+    if (ef <= es) { const d = cal.date(es); days.set(d, (days.get(d) || 0) + w); continue; }
+    const per = w / (ef - es);
+    for (let k = es; k < ef; k++) { const d = cal.date(k); days.set(d, (days.get(d) || 0) + per); }
+  }
+  const earned = new Map();
+  for (const x of leaves) {
+    const t = p.tasks[x.i], w = wt(x); if (!w) continue;
+    const q = +t.qty || 0;
+    for (const rc of t.rec || []) {
+      const d = dn(rc.d); if (d == null) continue;
+      const frac = q > 0 ? (+rc.v || 0) / q : (+rc.v || 0) / 100;
+      earned.set(d, (earned.get(d) || 0) + frac * w);
+    }
+  }
+  const allD = [...days.keys(), ...earned.keys()];
+  if (!allD.length) return { pts: [], total: 0 };
+  let d0 = Math.min(...allD, cal.date(S.startI)), d1 = Math.max(...allD, cal.fin(S.startI, S.end));
+  const step = period === 'month' ? 'month' : period === 'day' ? 1 : 7;
+  const ends = [];
+  if (step === 'month') {
+    let d = new Date(d0 * DAY); let y = d.getUTCFullYear(), m = d.getUTCMonth();
+    while (true) { const e = Math.floor(Date.UTC(y, m + 1, 0) / DAY); ends.push(e); if (e >= d1) break; m++; if (m > 11) { m = 0; y++; } }
+  } else {
+    // weeks end on the day before the project start weekday
+    let e = d0 + step - 1; while (true) { ends.push(e); if (e >= d1) break; e += step; }
+  }
+  const total = leaves.reduce((s, x) => s + wt(x), 0);
+  const sd = [...days.entries()].sort((a, b) => a[0] - b[0]), se = [...earned.entries()].sort((a, b) => a[0] - b[0]);
+  const status = dn(p.status);
+  let ip = 0, ie = 0, cp = 0, ce = 0, prevP = 0;
+  const pts = ends.map(e => {
+    while (ip < sd.length && sd[ip][0] <= e) cp += sd[ip++][1];
+    while (ie < se.length && se[ie][0] <= e) ce += se[ie++][1];
+    const pt = { end: e, plan: cp, pplan: cp - prevP, earned: (status == null || e - (step === 'month' ? 31 : step) < status) ? ce : null };
+    prevP = cp; return pt;
+  });
+  // planned value at status date
+  let pv = 0; for (const [d, v] of sd) if (status != null && d <= status) pv += v;
+  let ev = 0; for (const [d, v] of se) if (status != null && d <= status) ev += v;
+  return { pts, total, pv, ev, unit: S.useDur ? 'days' : 'MH' };
+};
+
+/* ---------- earned value ---------- */
+NX.evm = (S) => {
+  const c = NX.curves(S, 'week');
+  let ac = 0, hasAC = false;
+  const status = dn(S.p.status);
+  for (const t of S.p.tasks) for (const rc of t.rec || []) if (rc.ah != null && rc.ah !== '' && dn(rc.d) <= status) { ac += +rc.ah || 0; hasAC = true; }
+  const bac = c.total, pv = c.pv, ev = c.ev;
+  const spi = pv > 0 ? ev / pv : null, cpi = hasAC && ac > 0 ? ev / ac : null;
+  const eac = cpi ? bac / cpi : null;
+  return { bac, pv, ev, ac: hasAC ? ac : null, sv: ev - pv, cv: hasAC ? ev - ac : null, spi, cpi, eac, etc: eac != null ? eac - ac : null,
+    tcpi: hasAC && bac - ac > 0 ? (bac - ev) / (bac - ac) : null, unit: c.unit };
+};
+
+/* ---------- schedule quality checks (DCMA 14-point style) ---------- */
+NX.checks = (S) => {
+  const { p, r, links, cal } = S;
+  const T = p.tasks;
+  const L = r.filter(x => !x.sum && !x.done);
+  const nL = L.length || 1;
+  const pct = (a, b) => b ? a / b : 0;
+  const out = [];
+  const add = (key, name, list, val, limit, pass, note, fmt) => out.push({ key, name, list: list.map(x => x.i ?? x), val, limit, pass, note, fmt });
+  const firstLast = new Set();
+  const noPred = L.filter(x => !x.preds.length), noSucc = L.filter(x => !x.succs.length);
+  const missing = L.filter(x => (!x.preds.length || !x.succs.length));
+  // allow one start and one finish open end
+  const openEnds = Math.max(0, missing.length - (noPred.length ? 1 : 0) - (noSucc.length ? 1 : 0));
+  add('logic', 'Missing logic', missing, pct(openEnds, nL), 0.05, pct(openEnds, nL) <= 0.05, 'Activities without a predecessor or successor, beyond one start and one finish.');
+  const lk = links.filter(l => !r[l.a].done || !r[l.b].done);
+  const nk = lk.length || 1;
+  const leads = lk.filter(l => l.lag < 0), lags = lk.filter(l => l.lag > 0), fs = lk.filter(l => l.type === 'FS');
+  add('leads', 'Leads (negative lag)', leads.map(l => r[l.b]), leads.length, 0, leads.length === 0, 'Leads hide real logic; split the work instead.', 'n');
+  add('lags', 'Lags', lags.map(l => r[l.b]), pct(lags.length, nk), 0.05, pct(lags.length, nk) <= 0.05, 'Positive lags should be the exception.');
+  add('fs', 'Finish-to-start links', [], pct(fs.length, nk), 0.9, links.length === 0 || pct(fs.length, nk) >= 0.9, 'At least 90% of links should be finish-to-start.', 'min');
+  const hard = L.filter(x => ['MSO', 'MFO', 'SNLT', 'FNLT'].includes(T[x.i].cstr) && T[x.i].cdate);
+  add('hard', 'Hard constraints', hard, pct(hard.length, nL), 0.05, pct(hard.length, nL) <= 0.05, 'Must-start, must-finish and not-later-than constraints override logic.');
+  const hiF = L.filter(x => x.tf > 44);
+  add('float', 'High float (over 44 days)', hiF, pct(hiF.length, nL), 0.05, pct(hiF.length, nL) <= 0.05, 'Usually a sign of missing successors.');
+  const negF = L.filter(x => x.tf < 0);
+  add('neg', 'Negative float', negF, negF.length, 0, negF.length === 0, 'The plan cannot meet a constraint or deadline.', 'n');
+  const hiD = L.filter(x => x.dur > 44 && T[x.i].type !== 'milestone');
+  add('dur', 'High duration (over 44 days)', hiD, pct(hiD.length, nL), 0.05, pct(hiD.length, nL) <= 0.05, 'Break long activities into measurable pieces.');
+  const st = dn(p.status);
+  const bad = r.filter(x => !x.sum && st != null && (T[x.i].rec || []).some(rc => dn(rc.d) > st));
+  const fcBad = r.filter(x => !x.sum && st != null && !x.done && S.statusIdx != null && x.ef - (x.dur ? 0 : 0) < S.statusIdx && x.dur > 0);
+  const inv = [...new Set([...bad, ...fcBad])];
+  add('dates', 'Invalid dates', inv, inv.length, 0, inv.length === 0, 'Progress after the status date, or unfinished work planned before it.', 'n');
+  const noRes = L.filter(x => T[x.i].type !== 'milestone' && !x.mh);
+  add('res', 'Activities without man-hours', noRes, pct(noRes.length, nL), 0.05, S.totMH === 0 ? null : pct(noRes.length, nL) <= 0.05, S.totMH === 0 ? 'No man-hours loaded; progress is weighted by duration.' : 'Unloaded activities carry no weight in progress.');
+  const bl = p.baseline;
+  if (bl && st != null) {
+    const due = r.filter(x => !x.sum && bl[T[x.i].id] && dn(bl[T[x.i].id].f) <= st);
+    const missed = due.filter(x => !x.done || (x.af && dn(x.af) > dn(bl[T[x.i].id].f)));
+    add('missed', 'Missed activities', missed, pct(missed.length, due.length), 0.05, due.length ? pct(missed.length, due.length) <= 0.05 : null, 'Baseline finish passed but not finished on time.');
+    const doneN = due.filter(x => x.done).length;
+    add('bei', 'Baseline execution index', [], due.length ? doneN / due.length : null, 0.95, due.length ? doneN / due.length >= 0.95 : null, 'Finished ÷ due to finish by the status date.', 'min');
+  } else {
+    add('missed', 'Missed activities', [], null, 0.05, null, 'Set a baseline to measure.');
+    add('bei', 'Baseline execution index', [], null, 0.95, null, 'Set a baseline to measure.', 'min');
+  }
+  // critical path test: delay the first critical activity and see the finish move
+  const crit = L.filter(x => x.crit && x.dur > 0).sort((a, b) => a.es - b.es);
+  let cpOk = null;
+  if (crit.length) {
+    const t = T[crit[0].i];
+    const save = { dur: t.dur, crew: t.crew };
+    t.dur = (+t.dur || 0) + 600; t.crew = 0;
+    try { const S2 = NX.schedule(p); cpOk = S2.end - S.end >= 590 || (S.lim !== S.end); } finally { t.dur = save.dur; t.crew = save.crew; }
+    NX.fixCodes(p);
+  }
+  add('cpt', 'Critical path test', crit.slice(0, 1), cpOk == null ? null : cpOk ? 1 : 0, 1, cpOk, 'Delaying the first critical activity must delay the project finish.', 'bool');
+  // CPLI
+  const dl = cal.idx(dn(p.deadline));
+  if (dl != null) {
+    const cpl = S.end - S.startI, tfp = dl + 1 - S.end;
+    const v = cpl > 0 ? (cpl + tfp) / cpl : null;
+    add('cpli', 'Critical path length index', [], v, 0.95, v == null ? null : v >= 0.95, 'Can the remaining critical path meet the deadline?', 'min');
+  } else add('cpli', 'Critical path length index', [], null, 0.95, null, 'Set a deadline in project settings to measure.', 'min');
+  if (S.cyc.length) add('loop', 'Logic loops', S.cyc.map(i => r[i]), S.cyc.length, 0, false, 'Circular links: the schedule cannot be calculated correctly.', 'n');
+  return out;
+};
+
+/* ---------- CSV ---------- */
+NX.csvParse = (text) => {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',' || c === '\t' && !text.includes(',')) { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+};
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+NX.toCSV = rows => rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+
+const COLS = { level: ['level', 'outline level', 'lvl', 'indent'], wbs: ['wbs', 'wbs code', 'outline number'], code: ['code', 'id', 'activity id', 'task id', 'activity code'],
+  name: ['name', 'activity', 'activity name', 'task', 'task name', 'description'], type: ['type'], dur: ['duration', 'dur', 'duration (days)', 'original duration'],
+  preds: ['predecessors', 'preds', 'predecessor'], qty: ['quantity', 'qty'], unit: ['unit', 'uom'], norm: ['norm', 'norm (mh/unit)', 'mh/unit', 'mh per unit'],
+  pf: ['factor', 'productivity factor', 'pf'], mh: ['man-hours', 'manhours', 'mh', 'budget mh', 'work'], crew: ['crew', 'crew size'],
+  cstr: ['constraint', 'constraint type'], cdate: ['constraint date'], pct: ['% complete', 'percent complete', 'pct', 'progress %'], start: ['start'], finish: ['finish'] };
+
+/* rows: array of arrays with header row first */
+NX.fromTable = (rows, name) => {
+  const p = NX.newProject(name || 'Imported schedule');
+  if (!rows.length) return p;
+  const H = rows[0].map(h => String(h).trim().toLowerCase());
+  const col = {}; for (const k in COLS) col[k] = H.findIndex(h => COLS[k].includes(h));
+  if (col.name < 0) throw new Error('No "Name" column found. Use the import template headings.');
+  const get = (r, k) => col[k] >= 0 ? String(r[col[k]] ?? '').trim() : '';
+  const pend = [];
+  let minStart = null;
+  for (const r of rows.slice(1)) {
+    const nm = get(r, 'name'); if (!nm) continue;
+    let lvl = get(r, 'level') !== '' ? Math.max(0, (parseInt(get(r, 'level')) || 1) - 1) : get(r, 'wbs') ? get(r, 'wbs').split('.').length - 1 : 0;
+    const ty = get(r, 'type').toLowerCase();
+    const t = NX.newTask({ code: get(r, 'code'), name: nm, lvl, type: ty.startsWith('mile') ? 'milestone' : 'task',
+      dur: parseFloat(get(r, 'dur')) || 0, qty: parseFloat(get(r, 'qty')) || 0, unit: get(r, 'unit'), norm: parseFloat(get(r, 'norm')) || 0,
+      pf: get(r, 'pf') === '' ? 1 : parseFloat(get(r, 'pf')) || 0, mh: parseFloat(get(r, 'mh')) || 0, crew: parseFloat(get(r, 'crew')) || 0,
+      cstr: get(r, 'cstr').toUpperCase(), cdate: get(r, 'cdate').slice(0, 10) });
+    if (t.type === 'milestone') t.dur = 0;
+    const pc = parseFloat(get(r, 'pct'));
+    if (pc > 0) t.rec.push({ d: '', v: t.qty > 0 ? pc / 100 * t.qty : pc, pend: true });
+    const s = dn(get(r, 'start')); if (s != null && (minStart == null || s < minStart)) minStart = s;
+    p.tasks.push(t); pend.push(get(r, 'preds'));
+  }
+  if (minStart != null) p.start = ds(minStart);
+  NX.fixCodes(p);
+  const byCode = new Map(p.tasks.map(t => [t.code, t]));
+  p.tasks.forEach((t, i) => { for (const x of NX.parsePreds(pend[i])) { const a = byCode.get(x.code); if (a && a !== t) p.links.push({ p: a.id, s: t.id, type: x.type, lag: x.lag }); } });
+  for (const t of p.tasks) for (const rc of t.rec) if (rc.pend) { rc.d = p.status; delete rc.pend; }
+  return p;
+};
+
+/* ---------- Primavera P6 XER ---------- */
+NX.fromXER = (text) => {
+  const tables = {}; let cur = null, fields = null;
+  for (const line of text.split(/\r?\n/)) {
+    const c = line.split('\t');
+    if (c[0] === '%T') { cur = c[1]; tables[cur] = []; fields = null; }
+    else if (c[0] === '%F') fields = c.slice(1);
+    else if (c[0] === '%R' && cur && fields) { const o = {}; fields.forEach((f, i) => o[f] = c[i + 1] ?? ''); tables[cur].push(o); }
+  }
+  const projs = tables.PROJECT || [];
+  if (!projs.length || !tables.TASK) throw new Error('This file has no PROJECT or TASK table. Is it a P6 .xer export?');
+  const pr = projs[0];
+  const p = NX.newProject(pr.proj_short_name || 'P6 project');
+  const cal0 = (tables.CALENDAR || []).find(c => c.default_flag === 'Y') || (tables.CALENDAR || [])[0];
+  const hpd = +(cal0 && cal0.day_hr_cnt) || 8; p.hpd = hpd;
+  const tasks = tables.TASK.filter(t => t.proj_id === pr.proj_id);
+  const firstStart = tasks.map(t => dn(t.act_start_date || t.early_start_date || t.target_start_date)).filter(x => x != null);
+  p.start = (pr.plan_start_date || '').slice(0, 10) || (firstStart.length ? ds(Math.min(...firstStart)) : today());
+  if (firstStart.length && dn(p.start) > Math.min(...firstStart)) p.start = ds(Math.min(...firstStart));
+  p.status = (pr.last_recalc_date || pr.next_data_date || '').slice(0, 10) || today();
+  if (pr.plan_end_date && pr.scd_end_date) p.deadline = '';
+  const wbs = (tables.PROJWBS || []).filter(w => w.proj_id === pr.proj_id);
+  const kids = new Map();
+  let root = null;
+  for (const w of wbs) { if (w.proj_node_flag === 'Y') root = w.wbs_id; const k = kids.get(w.parent_wbs_id) || []; k.push(w); kids.set(w.parent_wbs_id, k); }
+  const byW = new Map();
+  for (const t of tasks) { const k = byW.get(t.wbs_id) || []; k.push(t); byW.set(t.wbs_id, k); }
+  const rsrc = new Map();
+  for (const a of tables.TASKRSRC || []) rsrc.set(a.task_id, (rsrc.get(a.task_id) || 0) + (+a.target_qty || 0));
+  const CS = { CS_MSOA: 'SNET', CS_MSOB: 'SNLT', CS_MEOA: 'FNET', CS_MEOB: 'FNLT', CS_MSO: 'MSO', CS_MEO: 'MFO', CS_MANDSTART: 'MSO', CS_MANDFIN: 'MFO' };
+  const idMap = new Map();
+  const pushTask = (t, lvl) => {
+    const mile = /Mile/.test(t.task_type);
+    const dur = Math.round((+t.target_drtn_hr_cnt || 0) / hpd);
+    const x = NX.newTask({ code: t.task_code, name: t.task_name, lvl, type: mile ? 'milestone' : 'task', dur: mile ? 0 : dur,
+      mh: rsrc.get(t.task_id) || 0, cstr: CS[t.cstr_type] || '', cdate: (t.cstr_date || '').slice(0, 10),
+      as: (t.act_start_date || '').slice(0, 10), af: (t.act_end_date || '').slice(0, 10) });
+    const pc = t.status_code === 'TK_Complete' ? 100 : +t.phys_complete_pct || 0;
+    if (pc > 0) x.rec.push({ d: x.af || p.status, v: pc });
+    idMap.set(t.task_id, x.id); p.tasks.push(x);
+  };
+  const sortT = a => a.sort((x, y) => (x.target_start_date || '').localeCompare(y.target_start_date || '') || x.task_code.localeCompare(y.task_code));
+  const walk = (wid, lvl) => {
+    for (const t of sortT(byW.get(wid) || [])) pushTask(t, lvl);
+    for (const w of (kids.get(wid) || []).sort((a, b) => (+a.seq_num || 0) - (+b.seq_num || 0))) {
+      p.tasks.push(NX.newTask({ code: w.wbs_short_name, name: w.wbs_name || w.wbs_short_name, lvl, dur: 0 }));
+      const before = p.tasks.length;
+      walk(w.wbs_id, lvl + 1);
+      if (p.tasks.length === before) p.tasks.pop();
+    }
+  };
+  if (root) walk(root, 0); else { for (const w of (kids.get('') || [])) { p.tasks.push(NX.newTask({ code: w.wbs_short_name, name: w.wbs_name, lvl: 0 })); walk(w.wbs_id, 1); } }
+  const placed = new Set(idMap.keys());
+  for (const t of tasks) if (!placed.has(t.task_id)) pushTask(t, 0);
+  const PT = { PR_FS: 'FS', PR_SS: 'SS', PR_FF: 'FF', PR_SF: 'SF' };
+  for (const l of tables.TASKPRED || []) {
+    const a = idMap.get(l.pred_task_id), b = idMap.get(l.task_id);
+    if (a && b) p.links.push({ p: a, s: b, type: PT[l.pred_type] || 'FS', lag: Math.round((+l.lag_hr_cnt || 0) / hpd) });
+  }
+  NX.fixCodes(p);
+  return p;
+};
+
+/* ---------- MS Project XML ---------- */
+const isoH = s => { const m = /PT(\d+(?:\.\d+)?)H(\d+(?:\.\d+)?)M/.exec(s || ''); return m ? +m[1] + (+m[2]) / 60 : 0; };
+NX.fromMSPXML = (text) => {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('This XML file could not be read.');
+  const P = doc.documentElement;
+  const kid = (el, n) => { for (const c of el.children) if (c.localName === n) return c.textContent; return ''; };
+  const p = NX.newProject(kid(P, 'Name') || kid(P, 'Title') || 'MS Project schedule');
+  const mpd = +kid(P, 'MinutesPerDay') || 480; p.hpd = mpd / 60;
+  p.start = (kid(P, 'StartDate') || '').slice(0, 10) || today();
+  p.status = (kid(P, 'StatusDate') || kid(P, 'CurrentDate') || '').slice(0, 10) || today();
+  const tasksEl = [...P.getElementsByTagNameNS('*', 'Task')];
+  const CT = { 2: 'MSO', 3: 'MFO', 4: 'SNET', 5: 'SNLT', 6: 'FNET', 7: 'FNLT' };
+  const LT = { 0: 'FF', 1: 'FS', 2: 'SF', 3: 'SS' };
+  const uidMap = new Map(), pend = [];
+  for (const el of tasksEl) {
+    const lvl = +kid(el, 'OutlineLevel');
+    if (!kid(el, 'Name') || lvl === 0 || kid(el, 'IsNull') === '1') continue;
+    const mile = kid(el, 'Milestone') === '1';
+    const t = NX.newTask({ code: kid(el, 'WBS') && kid(el, 'Summary') === '1' ? kid(el, 'WBS') : 'T' + kid(el, 'ID'), name: kid(el, 'Name'), lvl: Math.max(0, lvl - 1),
+      type: mile ? 'milestone' : 'task', dur: mile ? 0 : Math.round(isoH(kid(el, 'Duration')) / p.hpd), mh: Math.round(isoH(kid(el, 'Work'))),
+      cstr: CT[kid(el, 'ConstraintType')] || '', cdate: (kid(el, 'ConstraintDate') || '').slice(0, 10),
+      as: (kid(el, 'ActualStart') || '').slice(0, 10), af: (kid(el, 'ActualFinish') || '').slice(0, 10) });
+    const pc = +kid(el, 'PercentComplete') || 0;
+    if (pc > 0) t.rec.push({ d: t.af || p.status, v: pc });
+    uidMap.set(kid(el, 'UID'), t.id); p.tasks.push(t);
+    for (const pl of el.children) if (pl.localName === 'PredecessorLink') pend.push({ s: t.id, u: kid(pl, 'PredecessorUID'), type: LT[kid(pl, 'Type')] || 'FS', lag: Math.round((+kid(pl, 'LinkLag') || 0) / 10 / 60 / p.hpd) });
+  }
+  for (const l of pend) { const a = uidMap.get(l.u); if (a) p.links.push({ p: a, s: l.s, type: l.type, lag: l.lag }); }
+  NX.fixCodes(p);
+  return p;
+};
+
+/* ---------- exports ---------- */
+NX.scheduleRows = (S) => {
+  const { p, r, st } = S;
+  const codeOf = new Map(p.tasks.map(t => [t.id, t.code]));
+  const predsOf = new Map();
+  for (const l of p.links) { const a = predsOf.get(l.s) || []; a.push(NX.predText(l, codeOf.get(l.p))); predsOf.set(l.s, a); }
+  const head = ['Level', 'WBS', 'Code', 'Name', 'Type', 'Duration', 'Start', 'Finish', 'Total float', 'Critical', 'Predecessors', 'Quantity', 'Unit', 'Norm', 'Factor', 'Crew', 'Man-hours', '% complete', 'Earned MH', 'Constraint', 'Constraint date'];
+  const rows = p.tasks.map((t, i) => { const x = r[i]; return [t.lvl + 1, st.wbs[i], t.code, t.name, x.sum ? 'summary' : t.type, x.dur, ds(S.es(i)), ds(S.ef(i)), x.done ? '' : x.tf, x.crit ? 'yes' : '', (predsOf.get(t.id) || []).join(', '),
+    x.sum ? '' : t.qty || '', x.sum ? '' : t.unit, x.sum ? '' : t.norm || '', x.sum ? '' : t.pf, x.sum ? '' : t.crew || '', Math.round(x.mh * 10) / 10, Math.round(x.pct * 1000) / 10, Math.round(x.emh * 10) / 10, t.cstr, t.cdate]; });
+  return [head, ...rows];
+};
+NX.templateRows = () => [['Level', 'Code', 'Name', 'Type', 'Duration', 'Predecessors', 'Quantity', 'Unit', 'Norm', 'Factor', 'Crew', 'Constraint', 'Constraint date'],
+  [1, 'P1', 'Piping', '', '', '', '', '', '', '', '', '', ''],
+  [2, 'A1000', 'Pipe erection, 8" to 16"', 'task', 20, '', 850, 'm', 3.5, 1.25, '', '', ''],
+  [2, 'A1010', 'Field welding', 'task', 25, 'A1000SS+5', 1200, 'inch-dia', 1.2, 1.25, 6, '', ''],
+  [2, 'A1020', 'Piping complete', 'milestone', 0, 'A1010', '', '', '', '', '', '', '']];
+
+const xe = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+NX.toMSPXML = (S) => {
+  const { p, r, st } = S;
+  const hpd = +p.hpd || 8;
+  const dur = d => `PT${Math.round(d * hpd)}H0M0S`;
+  const dt = (n, end) => ds(n) + (end ? 'T17:00:00' : 'T08:00:00');
+  const uid = new Map(p.tasks.map((t, i) => [t.id, i + 1]));
+  const LT = { FF: 0, FS: 1, SF: 2, SS: 3 }, CT = { MSO: 2, MFO: 3, SNET: 4, SNLT: 5, FNET: 6, FNLT: 7 };
+  const predBy = new Map(); for (const l of p.links) { const a = predBy.get(l.s) || []; a.push(l); predBy.set(l.s, a); }
+  const tasks = p.tasks.map((t, i) => { const x = r[i];
+    return `<Task><UID>${i + 1}</UID><ID>${i + 1}</ID><Name>${xe(t.name)}</Name><WBS>${xe(st.wbs[i])}</WBS><OutlineLevel>${t.lvl + 1}</OutlineLevel>` +
+    `<Start>${dt(S.es(i))}</Start><Finish>${dt(S.ef(i), 1)}</Finish><Duration>${dur(x.dur)}</Duration><DurationFormat>7</DurationFormat>` +
+    `<Work>PT${Math.round(x.mh)}H0M0S</Work><Milestone>${t.type === 'milestone' && !x.sum ? 1 : 0}</Milestone><Summary>${x.sum ? 1 : 0}</Summary>` +
+    `<PercentComplete>${Math.round(x.pct * 100)}</PercentComplete>` + (x.as ? `<ActualStart>${x.as}T08:00:00</ActualStart>` : '') + (x.af ? `<ActualFinish>${x.af}T17:00:00</ActualFinish>` : '') +
+    (CT[t.cstr] && t.cdate ? `<ConstraintType>${CT[t.cstr]}</ConstraintType><ConstraintDate>${t.cdate}T08:00:00</ConstraintDate>` : '<ConstraintType>0</ConstraintType>') +
+    (predBy.get(t.id) || []).map(l => `<PredecessorLink><PredecessorUID>${uid.get(l.p)}</PredecessorUID><Type>${LT[l.type] ?? 1}</Type><LinkLag>${Math.round((l.lag || 0) * hpd * 600)}</LinkLag><LagFormat>7</LagFormat></PredecessorLink>`).join('') +
+    `</Task>`; }).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Project xmlns="http://schemas.microsoft.com/project">\n<Name>${xe(p.name)}</Name><Title>${xe(p.name)}</Title>` +
+    `<StartDate>${p.start}T08:00:00</StartDate><StatusDate>${p.status}T17:00:00</StatusDate><MinutesPerDay>${Math.round(hpd * 60)}</MinutesPerDay><MinutesPerWeek>${Math.round(hpd * 60 * ((p.cal.workdays || []).length || 5))}</MinutesPerWeek>` +
+    `\n<Tasks>\n${tasks}\n</Tasks>\n</Project>\n`;
+};
+
+/* Excel report via SheetJS (loaded on demand) */
+NX.toXLSX = (S, XLSX) => {
+  const { p, r, st } = S;
+  const wb = XLSX.utils.book_new();
+  const ev = NX.evm(S), cur = NX.curves(S, 'week'), ck = NX.checks(S);
+  const crit = r.filter(x => !x.sum && x.crit).length;
+  const sum = [['Nexus schedule report'], [], ['Project', p.name], ['Status date', p.status], ['Start', ds(S.startDate)], ['Finish', ds(S.finishDate)], ['Deadline', p.deadline || ''],
+    ['Activities', r.filter(x => !x.sum).length], ['Critical activities', crit], ['Budget ' + ev.unit, Math.round(ev.bac)], ['Planned % at status', ev.bac ? Math.round(ev.pv / ev.bac * 1000) / 10 : 0],
+    ['Earned % at status', Math.round(S.overall * 1000) / 10], ['SPI', ev.spi == null ? '' : Math.round(ev.spi * 100) / 100], ['CPI', ev.cpi == null ? '' : Math.round(ev.cpi * 100) / 100], [],
+    ['Check', 'Result', 'Limit', 'Pass'], ...ck.map(c => [c.name, c.val == null ? 'n/a' : c.fmt === 'n' || c.fmt === 'bool' ? c.val : Math.round(c.val * 1000) / 10 + '%', c.fmt === 'n' ? c.limit : c.fmt === 'bool' ? '' : Math.round(c.limit * 100) + '%', c.pass == null ? 'n/a' : c.pass ? 'pass' : 'fail'])];
+  const ws0 = XLSX.utils.aoa_to_sheet(sum); ws0['!cols'] = [{ wch: 30 }, { wch: 16 }, { wch: 10 }, { wch: 8 }];
+  XLSX.utils.book_append_sheet(wb, ws0, 'Dashboard');
+  const rows = NX.scheduleRows(S);
+  const ws1 = XLSX.utils.aoa_to_sheet(rows); ws1['!cols'] = rows[0].map((h, i) => ({ wch: i === 3 ? 44 : Math.max(8, h.length + 2) }));
+  XLSX.utils.book_append_sheet(wb, ws1, 'Schedule');
+  // text Gantt by week
+  const w0 = S.startDate, nW = Math.min(260, Math.ceil((S.finishDate - w0 + 1) / 7));
+  const gh = ['Code', 'Name', ...Array.from({ length: nW }, (_, k) => fmtD(w0 + k * 7))];
+  const g = p.tasks.map((t, i) => { const a = S.es(i), b = S.ef(i), x = r[i];
+    return [t.code, '  '.repeat(t.lvl) + t.name, ...Array.from({ length: nW }, (_, k) => { const s = w0 + k * 7, e = s + 6; return a <= e && b >= s ? (x.sum ? '▬' : t.type === 'milestone' ? '◆' : x.crit ? '█' : '▒') : ''; })]; });
+  const ws2 = XLSX.utils.aoa_to_sheet([gh, ...g]); ws2['!cols'] = [{ wch: 10 }, { wch: 40 }, ...Array(nW).fill({ wch: 3 })];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Gantt');
+  const cr = [['Code', 'Name', 'Start', 'Finish', 'Duration', 'Total float'], ...r.filter(x => !x.sum && x.crit).sort((a, b) => a.es - b.es).map(x => [p.tasks[x.i].code, p.tasks[x.i].name, ds(S.es(x.i)), ds(S.ef(x.i)), x.dur, x.tf])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cr), 'Critical path');
+  const mh = [['WBS', 'Name', 'Man-hours', 'Earned MH', '% complete', 'Weight %'], ...p.tasks.map((t, i) => [st.wbs[i], '  '.repeat(t.lvl) + t.name, Math.round(r[i].mh), Math.round(r[i].emh), Math.round(r[i].pct * 1000) / 10, r[i].sum ? '' : Math.round(r[i].weight * 10000) / 100])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mh), 'Man-hours');
+  const sc = [['Week ending', 'Planned ' + cur.unit, 'Planned cum', 'Planned %', 'Earned cum', 'Earned %'], ...cur.pts.map(x => [ds(x.end), Math.round(x.pplan), Math.round(x.plan), cur.total ? Math.round(x.plan / cur.total * 1000) / 10 : 0, x.earned == null ? '' : Math.round(x.earned), x.earned == null || !cur.total ? '' : Math.round(x.earned / cur.total * 1000) / 10])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sc), 'S-curve');
+  return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+};
+NX.templateXLSX = (XLSX) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.templateRows()), 'Schedule'); return XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); };
+
+/* ---------- example project ---------- */
+NX.example = () => {
+  const p = NX.newProject('Example: gas compression station expansion');
+  const t0 = dn(today());
+  // start 16 weeks ago on a Monday so progress exists
+  let s = t0 - 7 * 16; while (dow(s) !== 1) s--;
+  p.start = ds(s); p.status = today();
+  const T = (lvl, code, name, o) => { const t = NX.newTask(Object.assign({ lvl, code, name }, o)); p.tasks.push(t); return t; };
+  const L = (a, b, type, lag) => p.links.push({ p: a.id, s: b.id, type: type || 'FS', lag: lag || 0 });
+  T(0, '1', 'Engineering');
+  const e1 = T(1, 'E1000', 'Process design basis and PFDs', { dur: 15, mh: 640 });
+  const e2 = T(1, 'E1010', 'P&IDs issued for design', { dur: 25, mh: 1450 });
+  const e3 = T(1, 'E1020', 'Piping layout and 3D model', { dur: 40, mh: 2600 });
+  const e4 = T(1, 'E1030', 'Isometrics issued for construction', { dur: 20, qty: 180, unit: 'sheet', norm: 8 });
+  const e5 = T(1, 'E1040', 'Civil and structural drawings', { dur: 30, mh: 1800 });
+  const e6 = T(1, 'E1050', 'Electrical and instrument design', { dur: 35, mh: 2100 });
+  T(0, '2', 'Procurement');
+  const p1 = T(1, 'P1000', 'Compressor package: order to delivery', { dur: 120, mh: 240 });
+  const p2 = T(1, 'P1010', 'Pipe, fittings and valves delivered', { dur: 50, mh: 160 });
+  const p3 = T(1, 'P1020', 'Structural steel delivered', { dur: 40, mh: 80 });
+  const p4 = T(1, 'P1030', 'Cables and instruments delivered', { dur: 55, mh: 120 });
+  T(0, '3', 'Construction');
+  T(1, '3.1', 'Civil works');
+  const c1 = T(2, 'C1000', 'Site clearing and bulk excavation', { qty: 3200, unit: 'm³', norm: 0.1, pf: 1.2, crew: 4 });
+  const c2 = T(2, 'C1010', 'Compressor foundation: rebar and formwork', { qty: 18, unit: 'MT', norm: 22, pf: 1.2, crew: 8 });
+  const c3 = T(2, 'C1020', 'Compressor foundation: concrete pour', { qty: 160, unit: 'm³', norm: 5, pf: 1.2, crew: 10 });
+  const c4 = T(2, 'C1030', 'Pipe rack foundations', { qty: 90, unit: 'm³', norm: 8, pf: 1.2, crew: 8 });
+  T(1, '3.2', 'Steel and equipment');
+  const s1 = T(2, 'S1000', 'Pipe rack steel erection', { qty: 140, unit: 'MT', norm: 20, pf: 1.25, crew: 10 });
+  const m1 = T(2, 'M1000', 'Set compressor package', { qty: 85, unit: 'MT', norm: 30, pf: 1.2, crew: 8 });
+  const m2 = T(2, 'M1010', 'Grout and align compressor', { qty: 2.5, unit: 'm³', norm: 60, pf: 1.2, crew: 4 });
+  T(1, '3.3', 'Piping');
+  const pp1 = T(2, 'PP1000', 'Pipe erection, 8" to 16"', { qty: 850, unit: 'm', norm: 3.5, pf: 1.25, crew: 12 });
+  const pp2 = T(2, 'PP1010', 'Field butt welds, CS STD', { qty: 1200, unit: 'inch-dia', norm: 1.2, pf: 1.25, crew: 8 });
+  const pp3 = T(2, 'PP1020', 'Valves, flanged 6"', { qty: 46, unit: 'each', norm: 4.5, pf: 1.25, crew: 4 });
+  const pp4 = T(2, 'PP1030', 'Hydrotest and flushing', { qty: 850, unit: 'm', norm: 0.12, pf: 1.25, crew: 6 });
+  T(1, '3.4', 'Electrical and instrumentation');
+  const ei1 = T(2, 'EI1000', 'Cable tray installation', { qty: 1400, unit: 'm', norm: 0.6, pf: 1.2, crew: 6 });
+  const ei2 = T(2, 'EI1010', 'Power and control cable pulling', { qty: 9500, unit: 'm', norm: 0.15, pf: 1.2, crew: 8 });
+  const ei3 = T(2, 'EI1020', 'Field instrument installation', { qty: 120, unit: 'each', norm: 4, pf: 1.2, crew: 4 });
+  const ei4 = T(2, 'EI1030', 'Terminations', { qty: 640, unit: 'each', norm: 1.5, pf: 1.2, crew: 4 });
+  T(0, '4', 'Commissioning');
+  const k1 = T(1, 'K1000', 'Loop checks', { qty: 240, unit: 'loop', norm: 3, pf: 1.1, crew: 4 });
+  const k2 = T(1, 'K1010', 'Compressor run-in and performance test', { dur: 10, mh: 600 });
+  const k3 = T(1, 'K1020', 'Ready for start-up', { type: 'milestone', dur: 0 });
+  L(e1, e2); L(e2, e3, 'SS', 10); L(e3, e4); L(e2, e5, 'SS', 5); L(e2, e6, 'SS', 10);
+  L(e1, p1); L(e4, p2, 'SS', 5); L(e5, p3, 'SS', 10); L(e6, p4);
+  L(e5, c1, 'SS', 10); L(c1, c2); L(c2, c3); L(c1, c4, 'SS', 5);
+  L(c4, s1); L(p3, s1); L(c3, m1); L(p1, m1); L(m1, m2);
+  L(s1, pp1, 'SS', 10); L(p2, pp1); L(pp1, pp2, 'SS', 5); L(pp2, pp3, 'SS', 10); L(pp2, pp4); L(m2, pp4);
+  L(s1, ei1, 'SS', 5); L(ei1, ei2, 'SS', 10); L(p4, ei2); L(ei2, ei3, 'SS', 5); L(ei2, ei4);
+  L(ei4, k1); L(pp4, k1, 'FF', 5); L(k1, k2); L(m2, k2); L(k2, k3);
+  // progress recorded weekly up to the status date
+  const S0 = NX.schedule(p);
+  const st = dn(p.status);
+  p.tasks.forEach((t, i) => {
+    const x = S0.r[i]; if (x.sum || !x.dur) return;
+    const a = S0.cal.date(x.es), b = S0.cal.fin(x.es, x.ef);
+    if (a > st) return;
+    t.as = ds(a);
+    const perf = [0.95, 1.05, 0.85, 1, 0.9][i % 5];
+    for (let d = a + 4; d <= Math.min(b + 10, st); d += 7) {
+      const planned = Math.min(1, (d - a + 1) / (b - a + 1));
+      const done = d >= b + 7 * (i % 3) ? 1 : Math.min(1, planned * perf);
+      const before = NX.pctAt(t, d - 1);
+      const inc = done - before;
+      if (inc <= 0.0001) continue;
+      const v = t.qty > 0 ? Math.round(inc * t.qty * 10) / 10 : Math.round(inc * 1000) / 10;
+      const mh = NX.taskMH(t, p);
+      t.rec.push({ d: ds(d), v, ah: mh ? Math.round(inc * mh * (1 / perf) * 1.04) : '' });
+    }
+  });
+  // baseline from the original plan
+  const B = {}; p.tasks.forEach((t, i) => { if (!S0.r[i].sum) B[t.id] = { s: ds(S0.es(i)), f: ds(S0.ef(i)), d: S0.r[i].dur }; });
+  p.baseline = B; p.baselineAt = p.start;
+  p.deadline = ds(S0.finishDate);
+  return p;
+};
+})();
