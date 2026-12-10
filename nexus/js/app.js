@@ -74,6 +74,14 @@ async function saveFile(name, data, textFallback) {
     try { await dl.save({ filename: name, data }); App.toast('Saved ' + name); return; }
     catch (e) { if (e && e.code === 'declined') { App.toast('Download cancelled'); return; } }
   }
+  if (!(window.claude && window.claude.use)) {
+    try {
+      const blob = data instanceof Blob ? data : new Blob([data]);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      App.toast('Downloaded ' + name); return;
+    } catch (e) {}
+  }
   if (textFallback != null) App.dialog('Copy ' + name, `<p>Downloads are not available in this view. Copy the contents and save them as <b>${esc(name)}</b>.</p><textarea class="copybox" readonly>${esc(textFallback)}</textarea>`, [['Copy', async () => { try { await navigator.clipboard.writeText(textFallback); App.toast('Copied'); } catch (e) { App.toast('Copy was blocked; select the text and copy it'); } return false; }]]);
   else App.toast('Downloads are not available in this view. Try CSV and copy it instead.');
 }
@@ -220,7 +228,7 @@ const App = window.NXApp = {
 <section class="pane" data-pane="checks"></section>
 <section class="pane" data-pane="norms"></section>
 <section class="pane" data-pane="settings"></section>
-<p class="foot">Your projects are stored in this browser${' '}and, when you are signed in to Claude, in your account. Export a backup to keep your own copy.</p>
+<p class="foot">${window.NX_INCLAUDE ? 'Your projects are stored in this browser and, when you are signed in to Claude, in your account.' : 'Your projects are stored only in this browser.'} Export a backup to keep your own copy.</p>
 <dialog id="nx-dlg"></dialog>
 <div id="nx-toast" class="toast" role="status"></div>
 </div>`;

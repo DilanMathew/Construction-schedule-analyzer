@@ -234,7 +234,7 @@ window.NX_GUIDES = [
 <tr><td>Reporting</td><td>Dashboard, S-curve, progress by WBS, earned value, fourteen schedule checks</td></tr>
 <tr><td>Files</td><td>Import P6 .xer, MS Project XML, Excel and CSV; export Excel report, CSV, MS Project XML and backup</td></tr></tbody></table>
 <h2>Where your data lives</h2>
-<p>Projects are saved in your browser. When you open Nexus signed in to Claude, they are also saved privately to your account, so they open on your other devices. Nobody else can read them. Export a backup whenever you want your own copy.</p>
+<p>Projects are saved in your browser, and nobody else can read them. Where Nexus runs inside Claude and you are signed in, they are also saved privately to your account so they open on your other devices. Export a backup whenever you want your own copy.</p>
 <h2>What it does not do</h2>
 <p>Nexus does not level resources, hold multiple calendars per activity, or manage a multi-user enterprise database. For those, keep your enterprise tool and use Nexus to view, check and report on its exports.</p>`,
   tool: 'Open the example project to try every feature with realistic data.'

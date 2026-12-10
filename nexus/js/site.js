@@ -7,19 +7,21 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const fmt = (n, d = 0) => Number.isFinite(n) ? n.toLocaleString('en-GB', { maximumFractionDigits: d }) : '0';
 const G = window.NX_GUIDES || [];
 const NORMS = window.NX_NORMS || [];
+window.NX_INCLAUDE = !!(window.claude && window.claude.use);
+const CL = window.NX_INCLAUDE;
 const NCOUNT = NORMS.reduce((s, t) => s + t.r.length, 0);
 
 /* logo: three linked nodes on a yellow tile */
-window.NX_LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#ffd200"/><path d="M8 9h9M17 9v7h7M12 16v7h9" stroke="#16181b" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="8" cy="9" r="3" fill="#16181b"/><circle cx="24" cy="16" r="3" fill="#d7262e"/><circle cx="21" cy="23" r="3" fill="#16181b"/><circle cx="12" cy="16" r="2.4" fill="#1f5fa8"/></svg>`;
+window.NX_LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b7470"/><path d="M8 9h9M17 9v7h7M12 16v7h9" stroke="#ffffff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="8" cy="9" r="3" fill="#ffffff"/><circle cx="24" cy="16" r="3" fill="#ff8a4c"/><circle cx="21" cy="23" r="3" fill="#ffffff"/><circle cx="12" cy="16" r="2.4" fill="#dcf0ee"/></svg>`;
 $('#logo1').innerHTML = window.NX_LOGO; $('#logo2').innerHTML = window.NX_LOGO;
 
 const ICON = {
-  wbs: '<svg viewBox="0 0 44 44"><rect x="16" y="4" width="12" height="8" rx="2" fill="#16181b"/><rect x="4" y="30" width="10" height="8" rx="2" fill="#1f5fa8"/><rect x="17" y="30" width="10" height="8" rx="2" fill="#1f5fa8"/><rect x="30" y="30" width="10" height="8" rx="2" fill="#1f5fa8"/><path d="M22 12v9M9 30v-9h26v9M22 21v9" stroke="#16181b" stroke-width="2" fill="none"/></svg>',
-  cpm: '<svg viewBox="0 0 44 44"><rect x="3" y="8" width="16" height="7" rx="2" fill="#d7262e"/><rect x="21" y="18" width="20" height="7" rx="2" fill="#d7262e"/><rect x="11" y="29" width="12" height="7" rx="2" fill="#1f5fa8"/><path d="M19 11.5h4v6.5" stroke="#d7262e" stroke-width="2" fill="none"/><path d="M8 15v17.5h3" stroke="#8a9096" stroke-width="2" fill="none"/></svg>',
-  mh: '<svg viewBox="0 0 44 44"><rect x="4" y="6" width="36" height="32" rx="4" fill="#ffd200"/><text x="22" y="29" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="#16181b">MH</text></svg>',
-  prog: '<svg viewBox="0 0 44 44"><rect x="4" y="9" width="36" height="8" rx="4" fill="#e4e7ea"/><rect x="4" y="9" width="24" height="8" rx="4" fill="#1d7a46"/><rect x="4" y="25" width="36" height="8" rx="4" fill="#e4e7ea"/><rect x="4" y="25" width="13" height="8" rx="4" fill="#1d7a46"/></svg>',
-  dash: '<svg viewBox="0 0 44 44"><path d="M4 38C14 37 16 30 22 22S32 7 40 6" stroke="#1f5fa8" stroke-width="3" fill="none"/><path d="M4 38C13 37 17 32 22 26" stroke="#d7262e" stroke-width="3.4" fill="none"/><path d="M4 40h36M4 4v36" stroke="#16181b" stroke-width="2"/></svg>',
-  file: '<svg viewBox="0 0 44 44"><path d="M10 4h16l8 8v28H10z" fill="#fff" stroke="#16181b" stroke-width="2"/><path d="M26 4v8h8" fill="none" stroke="#16181b" stroke-width="2"/><rect x="14" y="20" width="16" height="4" fill="#1d7a46"/><rect x="14" y="27" width="16" height="4" fill="#1f5fa8"/></svg>'
+  wbs: '<svg viewBox="0 0 44 44"><rect x="16" y="4" width="12" height="8" rx="2" fill="#14202a"/><rect x="4" y="30" width="10" height="8" rx="2" fill="#0b7470"/><rect x="17" y="30" width="10" height="8" rx="2" fill="#0b7470"/><rect x="30" y="30" width="10" height="8" rx="2" fill="#0b7470"/><path d="M22 12v9M9 30v-9h26v9M22 21v9" stroke="#14202a" stroke-width="2" fill="none"/></svg>',
+  cpm: '<svg viewBox="0 0 44 44"><rect x="3" y="8" width="16" height="7" rx="2" fill="#e8590c"/><rect x="21" y="18" width="20" height="7" rx="2" fill="#e8590c"/><rect x="11" y="29" width="12" height="7" rx="2" fill="#0b7470"/><path d="M19 11.5h4v6.5" stroke="#e8590c" stroke-width="2" fill="none"/><path d="M8 15v17.5h3" stroke="#8a9096" stroke-width="2" fill="none"/></svg>',
+  mh: '<svg viewBox="0 0 44 44"><rect x="4" y="6" width="36" height="32" rx="4" fill="#0b7470"/><text x="22" y="29" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="#ffffff">MH</text></svg>',
+  prog: '<svg viewBox="0 0 44 44"><rect x="4" y="9" width="36" height="8" rx="4" fill="#dcf0ee"/><rect x="4" y="9" width="24" height="8" rx="4" fill="#0b7470"/><rect x="4" y="25" width="36" height="8" rx="4" fill="#dcf0ee"/><rect x="4" y="25" width="13" height="8" rx="4" fill="#0b7470"/></svg>',
+  dash: '<svg viewBox="0 0 44 44"><path d="M4 38C14 37 16 30 22 22S32 7 40 6" stroke="#0b7470" stroke-width="3" fill="none"/><path d="M4 38C13 37 17 32 22 26" stroke="#e8590c" stroke-width="3.4" fill="none"/><path d="M4 40h36M4 4v36" stroke="#14202a" stroke-width="2"/></svg>',
+  file: '<svg viewBox="0 0 44 44"><path d="M10 4h16l8 8v28H10z" fill="#fff" stroke="#14202a" stroke-width="2"/><path d="M26 4v8h8" fill="none" stroke="#14202a" stroke-width="2"/><rect x="14" y="20" width="16" height="4" fill="#0b7470"/><rect x="14" y="27" width="16" height="4" fill="#0b7470"/></svg>'
 };
 
 /* ---------- home ---------- */
@@ -31,13 +33,13 @@ function home() {
   <div><h1>Plan, schedule and measure EPC projects in your browser</h1>
   <p class="lede">Build the WBS, link activities, find the critical path, estimate man-hours from norms and measure weighted progress with S-curves. Made for planners and project controls in oil and gas, energy and construction.</p>
   <div class="cta"><a class="btn pri big" href="#app">Open the scheduler</a><a class="btn big" href="#example">See the example project</a></div>
-  <p class="hint">Free. Nothing to install. Projects stay in your browser and, when you are signed in to Claude, in your own account.</p></div>
+  <p class="hint">Free. Nothing to install. Projects stay in your browser${CL ? ' and, when you are signed in to Claude, in your own account' : ''}.</p></div>
   <div class="facts"><div><b>Free</b><span>no account or licence to buy</span></div><div><b>Private</b><span>nobody else can open your projects</span></div><div><b>P6 and MS Project</b><span>.xer and XML import</span></div><div><b>Excel report</b><span>dashboard, schedule and Gantt sheets</span></div></div>
 </div></section>
 <div class="heropic" aria-label="Gantt chart of the example project">
   <div class="frame"><div class="bar"><b>Example: gas compression station expansion</b><span id="hp-sum"></span></div>
   <div class="fig"><svg id="hp-svg" role="img" aria-label="Gantt chart with the critical path in red"></svg></div>
-  <div class="key"><span><i style="background:#d7262e"></i>Critical path</span><span><i style="background:#1f5fa8"></i>Activity with float</span><span><i style="background:#1f5fa8;opacity:.45"></i>Progress to date</span><span><i style="background:#16181b;height:4px"></i>Summary</span><span><i style="border-top:2px dashed #d7262e;height:0;border-radius:0"></i>Status date</span></div></div>
+  <div class="key"><span><i style="background:#e8590c"></i>Critical path</span><span><i style="background:#0b7470"></i>Activity with float</span><span><i style="background:#0b7470;opacity:.45"></i>Progress to date</span><span><i style="background:#14202a;height:4px"></i>Summary</span><span><i style="border-top:2px dashed #e8590c;height:0;border-radius:0"></i>Status date</span></div></div>
 </div>
 <section class="band"><div class="wrap">
   <h2>Everything a planner needs, nothing to install</h2>
@@ -81,7 +83,7 @@ function home() {
   <h2>Frequently asked questions</h2>
   <dl class="faq">
     <dt>Is Nexus really free?</dt><dd>Yes. There is no trial, licence or paid tier.</dd>
-    <dt>Where are my schedules saved?</dt><dd>In your browser on this device. When you open Nexus signed in to Claude, each project is also saved privately to your account so it opens on your other devices; nobody else can read it. Use Export › Project backup to keep your own copy.</dd>
+    <dt>Where are my schedules saved?</dt><dd>In your browser on this device${CL ? '. When you open Nexus signed in to Claude, each project is also saved privately to your account so it opens on your other devices; nobody else can read it' : ', and nowhere else: nothing is uploaded'}. Use Export › Project backup to keep your own copy.</dd>
     <dt>Can I open Primavera P6 and MS Project files?</dt><dd>Yes. Import a P6 .xer file or an MS Project XML file. Native .mpp files must first be saved as XML from MS Project or the free ProjectLibre.</dd>
     <dt>Does it work on a phone?</dt><dd>It works in any modern browser. A laptop or tablet is more comfortable for building a schedule; a phone is fine for checking progress and the dashboard.</dd>
     <dt>Who is it for?</dt><dd>Planners, project controls engineers, construction managers and estimators on EPC, EPCM and construction projects, and anyone who needs to read a P6 or MS Project file without a licence.</dd>
@@ -109,11 +111,11 @@ function heroGantt() {
       if (!narrow) s += `<text x="${8 + t.lvl * 12}" y="${y + rh / 2 + 4}" font-size="${Math.min(12.5, rh * 0.8)}" fill="var(--ink)" font-weight="${x.sum ? 700 : 400}">${esc(t.name.length > 34 ? t.name.slice(0, 33) + '…' : t.name)}</text>`;
       const a = X(S.es(i)), b = X(S.ef(i) + (x.dur || x.sum ? 1 : 0));
       if (x.sum) s += `<rect class="gb" style="transform-origin:${a}px 0" x="${a}" y="${yb + bh * 0.3}" width="${Math.max(2, b - a)}" height="${Math.max(2, bh * 0.35)}" fill="var(--ink)"/>`;
-      else if (!x.dur) s += `<path d="M${a} ${yb - 1}l${bh * 0.6} ${bh * 0.6 + 1}-${bh * 0.6} ${bh * 0.6 + 1}-${bh * 0.6}-${bh * 0.6 + 1}z" fill="${x.crit ? '#d7262e' : 'var(--ink)'}"/>`;
-      else { const c = x.crit ? '#d7262e' : '#1f5fa8'; s += `<rect class="gb" style="transform-origin:${a}px 0" x="${a}" y="${yb}" width="${Math.max(2, b - a)}" height="${bh}" rx="2" fill="${c}" opacity="${x.done ? 0.45 : 1}"/>`; if (x.pct > 0 && !x.done) s += `<rect x="${a}" y="${yb}" width="${(b - a) * x.pct}" height="${bh}" rx="2" fill="#000" opacity=".3"/>`; }
+      else if (!x.dur) s += `<path d="M${a} ${yb - 1}l${bh * 0.6} ${bh * 0.6 + 1}-${bh * 0.6} ${bh * 0.6 + 1}-${bh * 0.6}-${bh * 0.6 + 1}z" fill="${x.crit ? '#e8590c' : 'var(--ink)'}"/>`;
+      else { const c = x.crit ? '#e8590c' : '#0b7470'; s += `<rect class="gb" style="transform-origin:${a}px 0" x="${a}" y="${yb}" width="${Math.max(2, b - a)}" height="${bh}" rx="2" fill="${c}" opacity="${x.done ? 0.45 : 1}"/>`; if (x.pct > 0 && !x.done) s += `<rect x="${a}" y="${yb}" width="${(b - a) * x.pct}" height="${bh}" rx="2" fill="#000" opacity=".3"/>`; }
     });
-    for (const l of S.links) { if (!S.r[l.a].crit || !S.r[l.b].crit) continue; const ya = top + l.a * rh + rh / 2, yb = top + l.b * rh + rh / 2, xa = X(l.type === 'SS' ? S.es(l.a) : S.ef(l.a) + 1), xb = X(l.type === 'FF' ? S.ef(l.b) + 1 : S.es(l.b)); s += `<path d="M${xa} ${ya}H${Math.max(xa + 3, xb - 3)}V${yb}" stroke="#d7262e" fill="none" stroke-width="1.2" opacity=".75"/>`; }
-    const st = NX.dn(p.status); s += `<line x1="${X(st + 1)}" x2="${X(st + 1)}" y1="${top - 6}" y2="${H}" stroke="#d7262e" stroke-dasharray="4 3" stroke-width="1.5"/><text x="${X(st + 1) + 5}" y="${top - 8}" font-size="12" font-weight="700" fill="#d7262e">Status date</text>`;
+    for (const l of S.links) { if (!S.r[l.a].crit || !S.r[l.b].crit) continue; const ya = top + l.a * rh + rh / 2, yb = top + l.b * rh + rh / 2, xa = X(l.type === 'SS' ? S.es(l.a) : S.ef(l.a) + 1), xb = X(l.type === 'FF' ? S.ef(l.b) + 1 : S.es(l.b)); s += `<path d="M${xa} ${ya}H${Math.max(xa + 3, xb - 3)}V${yb}" stroke="#e8590c" fill="none" stroke-width="1.2" opacity=".75"/>`; }
+    const st = NX.dn(p.status); s += `<line x1="${X(st + 1)}" x2="${X(st + 1)}" y1="${top - 6}" y2="${H}" stroke="#e8590c" stroke-dasharray="4 3" stroke-width="1.5"/><text x="${X(st + 1) + 5}" y="${top - 8}" font-size="12" font-weight="700" fill="#e8590c">Status date</text>`;
     svg.innerHTML = s;
   };
   const ro = new ResizeObserver(draw); ro.observe(svg); draw();
@@ -136,7 +138,7 @@ function norms() {
 </div></section>
 <section class="band calc" aria-label="Estimator"><div class="wrap">
   <form class="cf" id="nf" autocomplete="off">
-    <div class="full"><label for="n-norm">Activity norm</label><select id="n-norm">${NORMS.map((t, i) => `<optgroup label="${esc(t.t + ' · ' + t.s)}">${t.r.map((r, j) => `<option value="n${i}-${j}">${esc(r[0])} (${esc(r[2])} MH/${esc(r[1])})</option>`).join('')}</optgroup>`).join('')}</select><div class="hint" id="n-nl" style="color:#16181b"></div></div>
+    <div class="full"><label for="n-norm">Activity norm</label><select id="n-norm">${NORMS.map((t, i) => `<optgroup label="${esc(t.t + ' · ' + t.s)}">${t.r.map((r, j) => `<option value="n${i}-${j}">${esc(r[0])} (${esc(r[2])} MH/${esc(r[1])})</option>`).join('')}</optgroup>`).join('')}</select><div class="hint" id="n-nl" style="color:#dcf0ee"></div></div>
     <div><label for="n-qty">Quantity</label><input id="n-qty" type="number" min="0" step="any" inputmode="decimal" value="1200"></div>
     <div><label for="n-pf">Productivity factor</label><input id="n-pf" type="number" min="0" step="0.05" inputmode="decimal" value="1.25"></div>
     <div><label for="n-crew">Crew size</label><input id="n-crew" type="number" min="1" step="1" value="6"></div>
@@ -145,7 +147,7 @@ function norms() {
   </form>
   <div class="res" aria-live="polite">
     <div class="bigr" id="n-mh">0<small>man-hours</small></div>
-    <p class="sm" id="n-sum" style="margin:0;font-size:15px;color:#d6d8da"></p>
+    <p class="sm" id="n-sum" style="margin:0;font-size:15px;color:#b4c0c7"></p>
     <div class="kp"><div><b id="n-dd">0</b><span>working days</span></div><div><b id="n-wk">0</b><span>weeks at 5 days</span></div><div><b id="n-cd">0</b><span>crew-days</span></div></div>
     <div><div class="days" id="n-days" aria-hidden="true"></div><div class="sm" id="n-dl"></div></div>
     <div class="cta" style="margin:0"><button class="btn pri" type="button" id="n-add">Add to estimate</button><button class="btn" type="button" id="n-rst">Reset</button></div>
@@ -262,7 +264,7 @@ function about() {
     <div><div class="crumb"><a href="#home">Nexus</a> › About</div><h1>About Nexus</h1>
     <p style="font-size:17px">Nexus is a free project scheduler for the way EPC and construction work is really planned and measured: by quantities, man-hours and logic. It runs entirely in your browser.</p>
     <h2 style="margin-top:28px">Privacy</h2>
-    <p>Your projects are saved in this browser's local storage. When you open Nexus signed in to Claude, each project is also stored privately under your own account so it follows you to other devices. Private storage is not readable by other viewers or by the person who published this page.</p>
+    <p>Your projects are saved in this browser's local storage.${CL ? ' When you open Nexus signed in to Claude, each project is also stored privately under your own account so it follows you to other devices. Private storage is not readable by other viewers or by the person who published this page.' : ' Nothing is sent to a server, so clearing your browser data deletes them: export a backup regularly.'}</p>
     <p>Files you import (.xer, .xml, .xlsx, .csv) are read in your browser and are not uploaded anywhere. Exports are generated in your browser too.</p>
     <h2 style="margin-top:28px">Terms</h2>
     <p>Nexus is provided as is, without warranty. Schedules, norms and guidance are planning aids: check results against your own records and professional judgement before relying on them for contractual or safety decisions.</p></div>
