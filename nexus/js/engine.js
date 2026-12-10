@@ -44,19 +44,20 @@ function Calendar(p) {
 NX.Calendar = Calendar;
 
 /* ---------- project calendars ----------
-   A calendar: { id, name, workdays:[0..6], holidays:[{d, n}], shifts:[{ name, start:'HH:MM', end:'HH:MM', np:[{ from, to, n }] }] }
+   A calendar: { id, name, workdays:[0..6], holidays:[{d, n}], shifts:[{ name, start:'HH:MM', end:'HH:MM', np:[{ from, to, n }], ind:[{ from, to, n }] }] }
+   np = non-productive (breaks, toolbox talks); ind = indirect work (travel to workface, material handling, housekeeping).
    Productive hours per working day = sum over shifts of (shift length − non-productive periods). */
 const hm = s => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; };
 const span = (a, b) => { a = hm(a); b = hm(b); if (a == null || b == null) return 0; let d = b - a; if (d <= 0) d += 1440; return d; };
 const inShift = (sh, x) => { const s0 = hm(sh.start), f = hm(x.from); if (s0 == null || f == null) return false; let o = f - s0; if (o < 0) o += 1440; return o + span(x.from, x.to) <= span(sh.start, sh.end) + 0.001; };
 NX.hm = hm; NX.span = span; NX.inShift = inShift;
 NX.hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-NX.shiftHours = sh => { const len = span(sh.start, sh.end), np = (sh.np || []).reduce((s, x) => s + span(x.from, x.to), 0); return { len: len / 60, np: np / 60, prod: Math.max(0, len - np) / 60 }; };
-NX.calHours = c => (c.shifts || []).reduce((a, sh) => { const h = NX.shiftHours(sh); a.len += h.len; a.np += h.np; a.prod += h.prod; return a; }, { len: 0, np: 0, prod: 0 });
+NX.shiftHours = sh => { const len = span(sh.start, sh.end), sum = L => (L || []).reduce((s, x) => s + span(x.from, x.to), 0), np = sum(sh.np), ind = sum(sh.ind); return { len: len / 60, np: np / 60, ind: ind / 60, prod: Math.max(0, len - np - ind) / 60 }; };
+NX.calHours = c => (c.shifts || []).reduce((a, sh) => { const h = NX.shiftHours(sh); a.len += h.len; a.np += h.np; a.ind += h.ind; a.prod += h.prod; return a; }, { len: 0, np: 0, ind: 0, prod: 0 });
 NX.calHpd = c => { const h = NX.calHours(c).prod; return h > 0 ? h : 8; };
 NX.dayShift = (hpd) => {
   hpd = Math.min(20, Math.max(1, +hpd || 8));
-  return { name: 'Day shift', start: '06:00', end: NX.hhmm(360 + (hpd + 1.5) * 60), np: [{ from: '06:00', to: '06:30', n: 'Toolbox talk and permits' }, { from: '12:00', to: '13:00', n: 'Lunch break' }] };
+  return { name: 'Day shift', start: '06:00', end: NX.hhmm(360 + (hpd + 1.5) * 60), np: [{ from: '06:00', to: '06:30', n: 'Toolbox talk and permits' }, { from: '12:00', to: '13:00', n: 'Lunch break' }], ind: [] };
 };
 NX.newCal = (o) => Object.assign({ id: 'cal-' + uid(), name: 'New calendar', workdays: [1, 2, 3, 4, 5], holidays: [], shifts: [NX.dayShift(8)] }, o || {});
 NX.CAL_TEMPLATES = [
@@ -64,8 +65,8 @@ NX.CAL_TEMPLATES = [
   { k: '6d', name: '6-day week, day shift', workdays: [1, 2, 3, 4, 5, 6], shifts: () => [NX.dayShift(8)] },
   { k: '7d', name: '7-day week, day shift', workdays: [0, 1, 2, 3, 4, 5, 6], shifts: () => [NX.dayShift(10)] },
   { k: '6x2', name: '6-day week, day and night shift', workdays: [1, 2, 3, 4, 5, 6], shifts: () => [
-    { name: 'Day shift', start: '06:00', end: '18:00', np: [{ from: '06:00', to: '06:30', n: 'Toolbox talk and permits' }, { from: '12:00', to: '13:00', n: 'Lunch break' }, { from: '17:30', to: '18:00', n: 'Handover and housekeeping' }] },
-    { name: 'Night shift', start: '18:00', end: '06:00', np: [{ from: '18:00', to: '18:30', n: 'Toolbox talk and permits' }, { from: '00:00', to: '01:00', n: 'Meal break' }, { from: '05:30', to: '06:00', n: 'Handover and housekeeping' }] }] },
+    { name: 'Day shift', start: '06:00', end: '18:00', np: [{ from: '06:00', to: '06:30', n: 'Toolbox talk and permits' }, { from: '12:00', to: '13:00', n: 'Lunch break' }], ind: [{ from: '06:30', to: '06:45', n: 'Travel to workface' }, { from: '17:30', to: '18:00', n: 'Handover and housekeeping' }] },
+    { name: 'Night shift', start: '18:00', end: '06:00', np: [{ from: '18:00', to: '18:30', n: 'Toolbox talk and permits' }, { from: '00:00', to: '01:00', n: 'Meal break' }], ind: [{ from: '18:30', to: '18:45', n: 'Travel to workface' }, { from: '05:30', to: '06:00', n: 'Handover and housekeeping' }] }] },
   { k: '4x10', name: '4-day week, 10-hour day', workdays: [1, 2, 3, 4], shifts: () => [NX.dayShift(10)] }
 ];
 /* Make sure the project has calendars (older projects and imports carry only p.cal and p.hpd),
@@ -117,10 +118,44 @@ NX.addPerson = (p, o) => {
   p.people = p.people || [];
   const top = p.people.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0);
   p.mpSeq = Math.max(+p.mpSeq || 0, top) + 1;
-  const x = { id: NX.mpId(p.mpSeq), name: String(o.name || '').trim(), craft: String(o.craft || '').trim(), rate: +o.rate || 0, crew: String(o.crew || '').trim(), mob: o.mob || '', demob: o.demob || '', added: o.added || today() };
+  const x = { id: NX.mpId(p.mpSeq), name: String(o.name || '').trim(), craft: String(o.craft || '').trim(), rate: +o.rate || 0, crew: String(o.crew || '').trim(), mob: o.mob || '', demob: o.demob || '', mobCost: +o.mobCost || 0, demobCost: +o.demobCost || 0, added: o.added || today() };
   p.people.push(x); return x;
 };
-NX.manpowerRows = (p) => [['ID', 'Name', 'Craft type', 'Crew', 'Craft rate (per hour)' + (p.currency ? ' ' + p.currency : ''), 'Planned mob', 'Planned demob'], ...(p.people || []).map(x => [x.id, x.name, x.craft, x.crew || '', x.rate, x.mob || '', x.demob || ''])];
+const cur = p => p.currency ? ' (' + p.currency + ')' : '';
+NX.manpowerRows = (p) => [['ID', 'Name', 'Craft type', 'Crew', 'Craft rate per hour' + cur(p), 'Planned mob', 'Planned demob', 'Working days', 'Mob cost' + cur(p), 'Demob cost' + cur(p), 'Planned cost' + cur(p)],
+  ...(p.people || []).map(x => { const c = NX.labourCost(p, x); return [x.id, x.name, x.craft, x.crew || '', x.rate, x.mob || '', x.demob || '', c.wd ?? '', x.mobCost || 0, x.demobCost || 0, Math.round(c.total * 100) / 100]; })];
+
+/* ---------- equipment, cranes and rentals ---------- */
+NX.EQ_CATS = ['Crane', 'Lifting equipment', 'Earthmoving', 'Heavy machinery', 'Vehicle', 'Welding and power', 'Scaffolding', 'Rental', 'Site facilities', 'Tools', 'Other'];
+NX.EQ_BASIS = [['hour', 'per hour'], ['day', 'per day'], ['week', 'per week'], ['month', 'per month'], ['lump', 'lump sum']];
+NX.eqId = n => 'EQ-' + String(n).padStart(4, '0');
+NX.addEquip = (p, o) => {
+  p.equip = p.equip || [];
+  const top = p.equip.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0);
+  p.eqSeq = Math.max(+p.eqSeq || 0, top) + 1;
+  const x = { id: NX.eqId(p.eqSeq), desc: String(o.desc || '').trim(), cat: o.cat || 'Other', supplier: String(o.supplier || '').trim(), qty: o.qty === '' || o.qty == null ? 1 : +o.qty || 0,
+    rate: +o.rate || 0, basis: o.basis || 'day', mob: o.mob || '', demob: o.demob || '', mobCost: +o.mobCost || 0, demobCost: +o.demobCost || 0, added: o.added || today() };
+  p.equip.push(x); return x;
+};
+/* Days between mob and demob, both included: calendar days, and working days of the default calendar. */
+NX.resDays = (p, a, b) => {
+  a = dn(a); b = dn(b); if (a == null || b == null || b < a) return { cd: null, wd: null };
+  NX.cals(p); const c = Calendar({ start: ds(a), cal: p.cal }); let wd = 0; for (let n = a; n <= b; n++) if (c.isWork(n)) wd++;
+  return { cd: b - a + 1, wd };
+};
+/* Paid hours per working day: shift time of the default calendar. */
+NX.paidHoursDefault = p => { const c = NX.cals(p).find(x => x.id === p.defCal); const h = NX.calHours(c).len; return h > 0 ? h : 8; };
+NX.paidHours = p => +p.paidHpd > 0 ? +p.paidHpd : NX.paidHoursDefault(p);
+NX.labourCost = (p, x) => { const d = NX.resDays(p, x.mob, x.demob); const time = d.wd != null ? (+x.rate || 0) * NX.paidHours(p) * d.wd : 0; return { ...d, time, total: time + (+x.mobCost || 0) + (+x.demobCost || 0) }; };
+NX.equipCost = (p, x) => {
+  const d = NX.resDays(p, x.mob, x.demob), q = +x.qty || 0, r = +x.rate || 0;
+  let time = 0;
+  if (x.basis === 'lump') time = r * q;
+  else if (d.cd != null) time = r * q * (x.basis === 'hour' ? d.wd * NX.paidHours(p) : x.basis === 'day' ? d.cd : x.basis === 'week' ? d.cd / 7 : d.cd / 30);
+  return { ...d, time, total: time + (+x.mobCost || 0) + (+x.demobCost || 0) };
+};
+NX.equipRows = (p) => [['ID', 'Description', 'Category', 'Supplier', 'Qty', 'Rate' + cur(p), 'Rate basis', 'Planned mob', 'Planned demob', 'Calendar days', 'Mob cost' + cur(p), 'Demob cost' + cur(p), 'Planned cost' + cur(p)],
+  ...(p.equip || []).map(x => { const c = NX.equipCost(p, x); return [x.id, x.desc, x.cat, x.supplier || '', x.qty, x.rate, (NX.EQ_BASIS.find(b => b[0] === x.basis) || ['', ''])[1], x.mob || '', x.demob || '', c.cd ?? '', x.mobCost || 0, x.demobCost || 0, Math.round(c.total * 100) / 100]; })];
 
 /* Assign missing activity codes and make them unique. */
 NX.fixCodes = (p) => {
@@ -695,7 +730,8 @@ NX.toXLSX = (S, XLSX) => {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cr), 'Critical path');
   const mh = [['WBS', 'Name', 'Man-hours', 'Earned MH', '% complete', 'Weight %'], ...p.tasks.map((t, i) => [st.wbs[i], '  '.repeat(t.lvl) + t.name, Math.round(r[i].mh), Math.round(r[i].emh), Math.round(r[i].pct * 1000) / 10, r[i].sum ? '' : Math.round(r[i].weight * 10000) / 100])];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mh), 'Man-hours');
-  if ((p.people || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.manpowerRows(p)), 'Manpower');
+  if ((p.people || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.manpowerRows(p)), 'Labour');
+  if ((p.equip || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.equipRows(p)), 'Equipment');
   const sc = [['Week ending', 'Planned ' + cur.unit, 'Planned cum', 'Planned %', 'Earned cum', 'Earned %'], ...cur.pts.map(x => [ds(x.end), Math.round(x.pplan), Math.round(x.plan), cur.total ? Math.round(x.plan / cur.total * 1000) / 10 : 0, x.earned == null ? '' : Math.round(x.earned), x.earned == null || !cur.total ? '' : Math.round(x.earned / cur.total * 1000) / 10])];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sc), 'S-curve');
   return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
@@ -788,7 +824,12 @@ NX.example = () => {
   [['Ahmed Rahman', 'Foreman', 38, 'sup'], ['Luis Ortega', 'Pipefitter', 31, 'p1'], ['Sanjay Kumar', 'Pipefitter', 30, 'p2'], ['Peter Novak', 'Welder', 34, 'p1'], ['Ravi Menon', 'Welder', 34, 'p1'], ['Tomasz Wilk', 'Welder', 33.5, 'p2'],
    ['James Okafor', 'Rigger', 28, 'st'], ['Daniel Silva', 'Steel erector', 29, 'st'], ['Mohammed Saleh', 'Steel erector', 29, 'st'], ['Anil Thomas', 'Electrician', 32, 'ei'], ['Grace Mensah', 'Electrician', 32, 'ei'],
    ['Kevin Walsh', 'Instrument technician', 35, 'ei'], ['Arjun Nair', 'Scaffolder', 24, 'st'], ['Marco Rossi', 'Crane operator', 36, 'st'], ['Joseph Mathew', 'Helper', 18, 'p1'], ['Samuel Adeyemi', 'Helper', 18, 'p2']]
-    .forEach(([name, craft, rate, c]) => NX.addPerson(p, { name, craft, rate, crew: CR[c][0], mob: at(CR[c][1]), demob: at(CR[c][2]), added: p.start }));
+    .forEach(([name, craft, rate, c]) => NX.addPerson(p, { name, craft, rate, crew: CR[c][0], mob: at(CR[c][1]), demob: at(CR[c][2]), mobCost: c === 'sup' ? 1200 : 650, demobCost: c === 'sup' ? 1200 : 650, added: p.start }));
+  [['100 t crawler crane', 'Crane', 'Heavy Lift Rentals', 1, 1450, 'day', 21, 175, 18000, 15000], ['50 t mobile crane', 'Crane', 'Heavy Lift Rentals', 1, 165, 'hour', 120, PF - P0 - 20, 1500, 1500],
+   ['20 t excavator', 'Earthmoving', 'Plant Hire Co', 1, 520, 'day', 0, 90, 900, 900], ['Telehandler 4 t', 'Lifting equipment', 'Plant Hire Co', 2, 2600, 'week', 14, PF - P0, 600, 600],
+   ['Diesel welding machine 400 A', 'Welding and power', 'Weldpower Supply', 4, 1900, 'month', 28, PF - P0 - 30, 250, 250], ['Generator 200 kVA', 'Welding and power', 'Weldpower Supply', 1, 3800, 'month', 0, PF - P0, 800, 800],
+   ['Site offices and welfare cabins', 'Site facilities', 'Modular Space Ltd', 6, 950, 'month', 0, PF - P0, 7500, 6000], ['Hydrotest pump and recorders', 'Rental', 'Test Equipment Hire', 1, 4200, 'lump', 210, 250, 400, 400]]
+    .forEach(([desc, cat, supplier, qty, rate, basis, a, b, mc, dc]) => NX.addEquip(p, { desc, cat, supplier, qty, rate, basis, mob: at(a), demob: at(b), mobCost: mc, demobCost: dc, added: p.start }));
   p.deadline = ds(S0.finishDate);
   return p;
 };

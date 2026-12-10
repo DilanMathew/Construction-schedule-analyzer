@@ -202,7 +202,7 @@ const App = window.NXApp = {
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
 </header>
 <nav class="tabs" role="tablist">
-  ${[['schedule', 'Schedule'], ['progress', 'Progress entry'], ['manpower', 'Manpower'], ['calendars', 'Project calendars'], ['dash', 'Dashboard'], ['checks', 'Schedule checks'], ['norms', 'Man-hour norms'], ['settings', 'Project settings']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
+  ${[['schedule', 'Schedule'], ['progress', 'Progress entry'], ['manpower', 'Resources'], ['calendars', 'Project calendars'], ['dash', 'Dashboard'], ['checks', 'Schedule checks'], ['norms', 'Man-hour norms'], ['settings', 'Project settings']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
 </nav>
 <div id="nx-banner" class="banner" hidden></div>
 <section class="pane" data-pane="schedule">
@@ -747,7 +747,7 @@ const App = window.NXApp = {
       return `<div class="mon"><b>${NX.MON[m - 1]} ${y}</b><div class="mg">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<u>${x}</u>`).join('')}${cells}</div></div>`;
     };
     const addM = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
-    el.innerHTML = `<div class="ph"><div><h2>Project calendars</h2><p class="hint">Each calendar sets working days, shifts with their non-productive time, and holidays. Productive hours per day turn crew sizes into durations. Assign a calendar to an activity in the Calendar column on the Schedule tab or in its details.</p></div>
+    el.innerHTML = `<div class="ph"><div><h2>Project calendars</h2><p class="hint">Each calendar sets working days, shifts with their non-productive and indirect time, and holidays. Productive hours per day turn crew sizes into durations. Assign a calendar to an activity in the Calendar column on the Schedule tab or in its details.</p></div>
       <div class="pc"><select id="cal-tpl" aria-label="Calendar template"><option value="">Blank: 5-day, day shift</option>${NX.CAL_TEMPLATES.map(t => `<option value="${t.k}">${esc(t.name)}</option>`).join('')}</select><button class="btn pri" id="cal-new">New calendar</button></div></div>
     <div class="calw">
       <div class="call">${cals.map(x => { const h = NX.calHours(x), n = useCount(x.id); return `<button class="calc${x.id === c.id ? ' on' : ''}" data-cal="${esc(x.id)}"><b>${esc(x.name)}${x.id === p.defCal ? ' <em class="tag">Default</em>' : ''}</b>
@@ -763,22 +763,24 @@ const App = window.NXApp = {
             <div class="kpis kpis3">
               <div class="kpi"><span>Shift time</span><b>${h2(H.len)} h</b><em>per working day</em></div>
               <div class="kpi"><span>Non-productive</span><b>${h2(H.np)} h</b><em>${H.len ? Math.round(H.np / H.len * 100) : 0}% of shift time</em></div>
+              <div class="kpi"><span>Indirect</span><b>${h2(H.ind)} h</b><em>${H.len ? Math.round(H.ind / H.len * 100) : 0}% of shift time</em></div>
               <div class="kpi"><span>Productive</span><b>${h2(H.prod)} h</b><em>${h2(H.prod * c.workdays.length)} h per week</em></div>
             </div>
           </div>
           <fieldset style="margin-top:10px"><legend>Working days</legend>${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="chk"><input type="checkbox" data-wd="${d}" ${c.workdays.includes(d) ? 'checked' : ''}> ${DN[d]}</label>`).join('')}</fieldset>
         </div>
-        <div class="card"><div class="ph" style="margin-bottom:8px"><h3>Shifts and non-productive time</h3><div class="pc"><button class="btn sm" id="sh-add">Add shift</button></div></div>
+        <div class="card"><div class="ph" style="margin-bottom:8px"><h3>Shifts, non-productive and indirect time</h3><div class="pc"><button class="btn sm" id="sh-add">Add shift</button></div></div>
           ${c.shifts.map((sh, si) => { const h = NX.shiftHours(sh); return `<div class="shift" data-si="${si}">
             <div class="shh"><input data-sh="name" value="${esc(sh.name)}" aria-label="Shift name" class="shn">
               <label>From <input type="time" data-sh="start" value="${esc(sh.start)}"></label><label>To <input type="time" data-sh="end" value="${esc(sh.end)}"></label>
-              <span class="hint" style="margin:0">${h2(h.len)} h shift · ${h2(h.np)} h non-productive · <b>${h2(h.prod)} h productive</b>${NX.hm(sh.end) <= NX.hm(sh.start) ? ' · ends next day' : ''}</span>
+              <span class="hint" style="margin:0">${h2(h.len)} h shift · ${h2(h.np)} h non-productive · ${h2(h.ind)} h indirect · <b>${h2(h.prod)} h productive</b>${NX.hm(sh.end) <= NX.hm(sh.start) ? ' · ends next day' : ''}</span>
               <button class="btn sm danger" data-shdel="${si}">Remove shift</button></div>
-            <table class="tbl np"><thead><tr><th>Non-productive from</th><th>To</th><th class="r">Hours</th><th>Reason</th><th></th></tr></thead><tbody>
-            ${(sh.np || []).map((x, ni) => `<tr data-ni="${ni}"><td><input type="time" data-np="from" value="${esc(x.from)}"></td><td><input type="time" data-np="to" value="${esc(x.to)}"></td><td class="r">${h2(NX.span(x.from, x.to) / 60)}${NX.inShift(sh, x) ? '' : ' <span class="warn" title="This period is outside the shift">outside shift</span>'}</td>
-              <td><input data-np="n" value="${esc(x.n)}" placeholder="e.g. Toolbox talk, lunch, prayer, handover" aria-label="Reason"></td><td class="r"><button class="btn sm danger" data-npdel="${ni}">Remove</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">No non-productive time. The whole shift counts as productive.</td></tr>'}
+            ${[['np', 'Non-productive time', 'e.g. Toolbox talk, lunch, prayer break', 'No non-productive time.'], ['ind', 'Indirect time', 'e.g. Travel to workface, material handling, housekeeping', 'No indirect time.']].map(([kd, title, ph, none]) => `<div class="pk" data-kd="${kd}"><h4>${title}</h4>
+            <table class="tbl np"><thead><tr><th>From</th><th>To</th><th class="r">Hours</th><th>${kd === 'np' ? 'Reason' : 'Activity'}</th><th></th></tr></thead><tbody>
+            ${(sh[kd] || []).map((x, ni) => `<tr data-ni="${ni}"><td><input type="time" data-np="from" value="${esc(x.from)}" aria-label="From"></td><td><input type="time" data-np="to" value="${esc(x.to)}" aria-label="To"></td><td class="r">${h2(NX.span(x.from, x.to) / 60)}${NX.inShift(sh, x) ? '' : ' <span class="warn" title="This period is outside the shift">outside shift</span>'}</td>
+              <td><input data-np="n" value="${esc(x.n)}" placeholder="${ph}" aria-label="Description"></td><td class="r"><button class="btn sm danger" data-npdel="${ni}">Remove</button></td></tr>`).join('') || `<tr><td colspan="5" class="empty">${none}</td></tr>`}
             </tbody></table>
-            <button class="btn sm" data-npadd="${si}">Add non-productive period</button></div>`; }).join('') || '<p class="hint">No shifts. Add a shift so this calendar has productive hours; until then 8 hours a day is assumed.</p>'}
+            <button class="btn sm" data-npadd="${si}">Add ${kd === 'np' ? 'non-productive' : 'indirect'} period</button></div>`).join('')}</div>`; }).join('') || '<p class="hint">No shifts. Add a shift so this calendar has productive hours; until then 8 hours a day is assumed.</p>'}
         </div>
         <div class="card"><h3>Holidays and non-working days</h3>
           <form class="holf" id="hol-form" autocomplete="off"><label>From <input type="date" id="hol-a" required></label><label>To (optional) <input type="date" id="hol-b"></label><label class="grow">Description <input id="hol-n" placeholder="e.g. National Day, shutdown"></label><button class="btn pri" type="submit">Add</button></form>
@@ -812,8 +814,8 @@ const App = window.NXApp = {
       if (b.id === 'cal-asg') { const ids = new Set(sel); return save((cc, p) => { for (const t of p.tasks) if (ids.has(t.id)) t.cal = cc.id === p.defCal ? '' : cc.id; }, `Assigned ${sel.length} activit${sel.length === 1 ? 'y' : 'ies'} to ${c.name}`); }
       if (b.id === 'sh-add') return save(cc => { const last = cc.shifts[cc.shifts.length - 1]; cc.shifts.push(last ? { name: 'Night shift', start: last.end, end: last.start, np: [{ from: last.end, to: NX.hhmm(NX.hm(last.end) + 30), n: 'Toolbox talk and permits' }] } : NX.dayShift(8)); });
       if (b.dataset.shdel != null) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm'; return; } return save(cc => { cc.shifts.splice(+b.dataset.shdel, 1); }); }
-      if (b.dataset.npadd != null) return save(cc => { const sh = cc.shifts[+b.dataset.npadd]; const st = NX.hm(sh.start) + 4 * 60; sh.np = sh.np || []; sh.np.push({ from: NX.hhmm(st), to: NX.hhmm(st + 15), n: '' }); });
-      if (b.dataset.npdel != null) { const si = +b.closest('[data-si]').dataset.si; return save(cc => { cc.shifts[si].np.splice(+b.dataset.npdel, 1); }); }
+      if (b.dataset.npadd != null) { const kd = b.closest('[data-kd]').dataset.kd; return save(cc => { const sh = cc.shifts[+b.dataset.npadd]; const st = NX.hm(sh.start) + (kd === 'np' ? 4 : 2) * 60; sh[kd] = sh[kd] || []; sh[kd].push({ from: NX.hhmm(st), to: NX.hhmm(st + 15), n: '' }); }); }
+      if (b.dataset.npdel != null) { const si = +b.closest('[data-si]').dataset.si, kd = b.closest('[data-kd]').dataset.kd; return save(cc => { cc.shifts[si][kd].splice(+b.dataset.npdel, 1); }); }
       if (b.dataset.hdel) return save(cc => { cc.holidays = cc.holidays.filter(h => h.d !== b.dataset.hdel); });
     };
     el.onchange = e => {
@@ -823,7 +825,7 @@ const App = window.NXApp = {
       const si = t.closest('[data-si]'); if (!si) return;
       const k = +si.dataset.si;
       if (t.dataset.sh) { const v = t.dataset.sh === 'name' ? t.value.trim() || 'Shift' : t.value; if (t.type === 'time' && !v) return App.renderCalendars(); return save(cc => { cc.shifts[k][t.dataset.sh] = v; }); }
-      if (t.dataset.np) { const ni = +t.closest('[data-ni]').dataset.ni; if (t.type === 'time' && !t.value) return App.renderCalendars(); return save(cc => { cc.shifts[k].np[ni][t.dataset.np] = t.dataset.np === 'n' ? t.value.trim() : t.value; }); }
+      if (t.dataset.np) { const ni = +t.closest('[data-ni]').dataset.ni, kd = t.closest('[data-kd]').dataset.kd; if (t.type === 'time' && !t.value) return App.renderCalendars(); return save(cc => { cc.shifts[k][kd][ni][t.dataset.np] = t.dataset.np === 'n' ? t.value.trim() : t.value; }); }
     };
     $('#hol-form', el).addEventListener('submit', e => {
       e.preventDefault();
@@ -837,46 +839,62 @@ const App = window.NXApp = {
   /* ---------- manpower ---------- */
   renderManpower() {
     const el = $('[data-pane=manpower]', App.root), { p } = App;
-    const people = p.people || [], cur = p.currency ? ' ' + p.currency : '';
+    const people = p.people || [], equip = p.equip || [], cur = p.currency ? ' ' + p.currency : '', C = p.currency ? ` (${esc(p.currency)})` : '';
     const money = v => (+v || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const big = v => (+v || 0).toLocaleString('en-GB', { maximumFractionDigits: 0 });
     const q = (App.mpq || '').toLowerCase(), cf = App.mpc || '', kf = App.mpk || '';
+    const eq = (App.eqq || '').toLowerCase(), ef = App.eqc || '';
     const crewOf = x => x.crew || 'Unassigned';
     const crafts = [...new Set([...people.map(x => x.craft).filter(Boolean), ...NX.CRAFTS])];
     const used = [...new Set(people.map(x => x.craft || 'Unassigned'))].sort();
     const crews = [...new Set(people.map(crewOf))].sort((a, b) => (a === 'Unassigned') - (b === 'Unassigned') || a.localeCompare(b));
+    const cats = [...new Set([...NX.EQ_CATS, ...equip.map(x => x.cat).filter(Boolean)])];
     const list = people.filter(x => (!cf || (x.craft || 'Unassigned') === cf) && (!kf || crewOf(x) === kf) && (!q || (x.id + ' ' + x.name + ' ' + x.craft + ' ' + (x.crew || '')).toLowerCase().includes(q)));
+    const elist = equip.filter(x => (!ef || x.cat === ef) && (!eq || (x.id + ' ' + x.desc + ' ' + x.cat + ' ' + (x.supplier || '')).toLowerCase().includes(eq)));
+    const LC = new Map(people.map(x => [x.id, NX.labourCost(p, x)])), EC = new Map(equip.map(x => [x.id, NX.equipCost(p, x)]));
     const sumRate = g => g.reduce((s, x) => s + (+x.rate || 0), 0);
+    const sumOf = (g, m, k) => g.reduce((s, x) => s + (k ? +x[k] || 0 : m.get(x.id).total), 0);
     const by = used.map(c => { const g = people.filter(x => (x.craft || 'Unassigned') === c); const sum = sumRate(g); return { c, n: g.length, avg: g.length ? sum / g.length : 0, sum }; }).sort((a, b) => b.n - a.n || a.c.localeCompare(b.c));
     const sd = NX.dn(p.status) ?? NX.dn(NX.today());
     const onSite = x => { const a = NX.dn(x.mob), b = NX.dn(x.demob); return (a == null || a <= sd) && (b == null || b >= sd) && (a != null || b != null); };
-    const days = x => { const a = NX.dn(x.mob), b = NX.dn(x.demob); return a != null && b != null && b >= a ? b - a + 1 : null; };
     const crewRows = crews.map(k => {
       const g = people.filter(x => crewOf(x) === k);
       const mix = Object.entries(g.reduce((m, x) => { const c = x.craft || 'Unassigned'; m[c] = (m[c] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${n} ${c}`).join(', ');
       const mobs = g.map(x => NX.dn(x.mob)).filter(v => v != null), dems = g.map(x => NX.dn(x.demob)).filter(v => v != null);
-      return { k, g, mix, sum: sumRate(g), mob: mobs.length ? Math.min(...mobs) : null, demob: dems.length ? Math.max(...dems) : null, site: g.filter(onSite).length };
+      return { k, g, mix, sum: sumRate(g), md: sumOf(g, LC, 'mobCost') + sumOf(g, LC, 'demobCost'), tot: sumOf(g, LC), mob: mobs.length ? Math.min(...mobs) : null, demob: dems.length ? Math.max(...dems) : null, site: g.filter(onSite).length };
     });
+    const catRows = [...new Set(equip.map(x => x.cat || 'Other'))].map(c => { const g = equip.filter(x => (x.cat || 'Other') === c); return { c, n: g.reduce((s, x) => s + (+x.qty || 0), 0), md: sumOf(g, EC, 'mobCost') + sumOf(g, EC, 'demobCost'), tot: sumOf(g, EC), site: g.filter(onSite).reduce((s, x) => s + (+x.qty || 0), 0) }; }).sort((a, b) => b.tot - a.tot);
     const hourly = sumRate(people), nCrews = crews.filter(k => k !== 'Unassigned').length;
-    const nextId = NX.mpId(Math.max(+p.mpSeq || 0, people.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0)) + 1);
-    el.innerHTML = `<div class="ph"><div><h2>Manpower</h2><p class="hint">Everyone working on the project, grouped into crews. Each person gets a unique ID automatically; IDs are never reused after a deletion. Click any field in the table to change it. Rates are in the project currency${p.currency ? ' (' + esc(p.currency) + ')' : ''}, set in Project settings.</p></div>
-      <div class="pc"><button class="btn" id="mp-csv">Export manpower CSV</button></div></div>
-    <div class="kpis" style="margin-bottom:14px">
-      <div class="kpi"><span>Headcount</span><b>${people.length}</b><em>${used.length} craft type${used.length === 1 ? '' : 's'}</em></div>
-      <div class="kpi"><span>Crews</span><b>${nCrews}</b><em>${people.filter(x => !x.crew).length} people not in a crew</em></div>
-      <div class="kpi"><span>On site at status date</span><b>${people.filter(onSite).length}</b><em>planned, ${esc(D(sd))}</em></div>
-      <div class="kpi"><span>Crew cost per hour</span><b>${money(hourly)}</b><em>all people${esc(cur)}</em></div>
-      <div class="kpi"><span>Crew cost per day</span><b>${money(hourly * (+p.hpd || 8))}</b><em>at ${esc(num(p.hpd || 8, 2))} h/day${esc(cur)}</em></div>
+    const labMD = sumOf(people, LC, 'mobCost') + sumOf(people, LC, 'demobCost'), eqMD = sumOf(equip, EC, 'mobCost') + sumOf(equip, EC, 'demobCost');
+    const labTot = sumOf(people, LC), eqTot = sumOf(equip, EC), units = equip.reduce((s, x) => s + (+x.qty || 0), 0);
+    const nextOf = (arr, seq, fn) => fn(Math.max(+seq || 0, arr.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0)) + 1);
+    const ph = NX.paidHours(p);
+    const basisSel = (v, attrs) => `<select ${attrs}>${NX.EQ_BASIS.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    const catSel = (v, attrs) => `<select ${attrs}>${cats.map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+    const num$ = (f, v, lbl) => `<input class="cell r" data-f="${f}" type="number" min="0" step="0.01" value="${esc(v ?? '')}" aria-label="${lbl}">`;
+    el.innerHTML = `<div class="ph"><div><h2>Resources</h2><p class="hint">Labour and equipment for the project. Each entry gets a unique ID automatically; IDs are never reused after a deletion. Click any field in a table to change it. Costs are in the project currency${p.currency ? ' (' + esc(p.currency) + ')' : ''}, set in Project settings.</p></div>
+      <div class="pc"><label class="inl">Paid hours per working day <input type="number" id="res-ph" min="1" max="24" step="0.25" value="${esc(+p.paidHpd > 0 ? p.paidHpd : '')}" placeholder="${esc(num(NX.paidHoursDefault(p), 2))}" title="Used for labour cost and hourly equipment. Empty uses the default calendar's shift time."></label></div></div>
+    <div class="kpis" style="margin-bottom:6px">
+      <div class="kpi"><span>Labour headcount</span><b>${people.length}</b><em>${nCrews} crew${nCrews === 1 ? '' : 's'} · ${people.filter(onSite).length} on site at status date</em></div>
+      <div class="kpi"><span>Equipment units</span><b>${big(units)}</b><em>${equip.length} line${equip.length === 1 ? '' : 's'} · ${big(equip.filter(onSite).reduce((s, x) => s + (+x.qty || 0), 0))} on site at status date</em></div>
+      <div class="kpi"><span>Mob + demob cost</span><b>${big(labMD + eqMD)}</b><em>labour ${big(labMD)} · equipment ${big(eqMD)}${esc(cur)}</em></div>
+      <div class="kpi"><span>Planned resource cost</span><b>${big(labTot + eqTot)}</b><em>labour ${big(labTot)} · equipment ${big(eqTot)}${esc(cur)}</em></div>
     </div>
+    <p class="hint">Planned cost = time cost between planned mob and demob + mob cost + demob cost. Labour time cost = rate × ${esc(num(ph, 2))} paid h × working days of the default calendar. Equipment by its rate basis: hours use the same paid hours on working days, days, weeks and months use calendar days.</p>
+
+    <section class="rsec"><h3 class="rh">Labour</h3>
     <form class="mpadd card" id="mp-form" autocomplete="off">
       <h3>Add a person</h3>
       <div class="mpf">
-        <label>ID<input value="${esc(nextId)}" disabled></label>
+        <label>ID<input value="${esc(nextOf(people, p.mpSeq, NX.mpId))}" disabled></label>
         <label>Name<input id="mp-name" required placeholder="Full name"></label>
         <label>Craft type<input id="mp-craft" list="mp-crafts" required placeholder="e.g. Welder"></label>
         <label>Craft rate (per hour${esc(cur)})<input id="mp-rate" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="0.00"></label>
         <label>Crew<input id="mp-crew" list="mp-crews" placeholder="e.g. Piping crew 1" value="${esc(App.mpLastCrew || '')}"></label>
         <label>Planned mob<input id="mp-mob" type="date" value="${esc(App.mpLastMob || '')}"></label>
         <label>Planned demob<input id="mp-demob" type="date" value="${esc(App.mpLastDemob || '')}"></label>
+        <label>Mob cost${C}<input id="mp-mc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${esc(App.mpLastMc || '')}"></label>
+        <label>Demob cost${C}<input id="mp-dc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${esc(App.mpLastDc || '')}"></label>
         <button class="btn pri" type="submit">Add person</button>
       </div>
       <datalist id="mp-crafts">${crafts.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
@@ -884,68 +902,136 @@ const App = window.NXApp = {
     </form>
     <div class="mpgrid">
       <div style="min-width:0">
-        <div class="pc" style="margin:14px 0 8px"><input type="search" id="mp-q" placeholder="Search ID, name, craft or crew" value="${esc(App.mpq || '')}" aria-label="Search manpower">
+        <div class="pc" style="margin:14px 0 8px"><input type="search" id="mp-q" placeholder="Search ID, name, craft or crew" value="${esc(App.mpq || '')}" aria-label="Search labour">
           <select id="mp-kf" aria-label="Filter by crew"><option value="">All crews</option>${crews.map(c => `<option ${c === kf ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
           <select id="mp-cf" aria-label="Filter by craft"><option value="">All crafts</option>${used.map(c => `<option ${c === cf ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-          <span class="hint" style="margin:0">${list.length} of ${people.length} shown</span></div>
-        <div class="scroll"><table class="tbl mp"><thead><tr><th>ID</th><th>Name</th><th>Craft type</th><th>Crew</th><th class="r">Rate / hour${esc(cur)}</th><th>Planned mob</th><th>Planned demob</th><th class="r">Days</th><th></th></tr></thead><tbody>
+          <span class="hint" style="margin:0">${list.length} of ${people.length} shown</span><button class="btn sm" id="mp-csv" type="button">Export labour CSV</button></div>
+        <div class="scroll"><table class="tbl mp" data-kind="people"><thead><tr><th>ID</th><th>Name</th><th>Craft type</th><th>Crew</th><th class="r">Rate / hour</th><th>Planned mob</th><th>Planned demob</th><th class="r">Work days</th><th class="r">Mob cost</th><th class="r">Demob cost</th><th class="r">Planned cost</th><th></th></tr></thead><tbody>
         ${list.map(x => `<tr data-id="${esc(x.id)}" class="${onSite(x) ? 'site' : ''}"><td class="mono">${esc(x.id)}</td>
           <td><input class="cell" data-f="name" value="${esc(x.name)}" aria-label="Name of ${esc(x.id)}"></td>
           <td><input class="cell" data-f="craft" list="mp-crafts" value="${esc(x.craft)}" aria-label="Craft of ${esc(x.id)}"></td>
           <td><input class="cell" data-f="crew" list="mp-crews" value="${esc(x.crew || '')}" placeholder="No crew" aria-label="Crew of ${esc(x.id)}"></td>
-          <td class="r"><input class="cell r" data-f="rate" type="number" min="0" step="0.01" value="${esc(x.rate)}" aria-label="Rate of ${esc(x.id)}"></td>
+          <td class="r">${num$('rate', x.rate, 'Rate of ' + esc(x.id))}</td>
           <td><input class="cell dt" data-f="mob" type="date" value="${esc(x.mob || '')}" aria-label="Planned mob of ${esc(x.id)}"></td>
           <td><input class="cell dt" data-f="demob" type="date" value="${esc(x.demob || '')}" aria-label="Planned demob of ${esc(x.id)}"></td>
-          <td class="r">${days(x) ?? ''}</td>
-          <td class="r"><button class="btn sm danger" data-del="${esc(x.id)}">Delete</button></td></tr>`).join('') || `<tr><td colspan="9" class="empty">${people.length ? 'Nobody matches the search.' : 'No people yet. Add the first person above.'}</td></tr>`}
-        </tbody></table></div>
-        <p class="hint">Rows shaded green are planned to be on site at the status date. Days counts calendar days from mob to demob, both included.</p>
+          <td class="r">${LC.get(x.id).wd ?? ''}</td>
+          <td class="r">${num$('mobCost', x.mobCost || '', 'Mob cost of ' + esc(x.id))}</td>
+          <td class="r">${num$('demobCost', x.demobCost || '', 'Demob cost of ' + esc(x.id))}</td>
+          <td class="r"><b>${money(LC.get(x.id).total)}</b></td>
+          <td class="r"><button class="btn sm danger" data-del="${esc(x.id)}">Delete</button></td></tr>`).join('') || `<tr><td colspan="12" class="empty">${people.length ? 'Nobody matches the search.' : 'No people yet. Add the first person above.'}</td></tr>`}
+        </tbody>${list.length ? `<tfoot><tr><td colspan="8"><b>Total of shown</b></td><td class="r"><b>${money(sumOf(list, LC, 'mobCost'))}</b></td><td class="r"><b>${money(sumOf(list, LC, 'demobCost'))}</b></td><td class="r"><b>${money(sumOf(list, LC))}</b></td><td></td></tr></tfoot>` : ''}</table></div>
+        <p class="hint">Rows shaded green are planned to be on site at the status date.</p>
       </div>
       <div class="mpside">
-        <div class="card"><h3>Crew summary</h3><table class="tbl crews" style="margin-top:6px"><thead><tr><th>Crew</th><th class="r">People</th><th class="r">Cost / hour</th></tr></thead><tbody>
-          ${crewRows.map(c => `<tr><td><button class="lnk" data-kf="${esc(c.k)}">${esc(c.k)}</button><small>${esc(c.mix)}</small><small>${c.mob != null || c.demob != null ? `Mob ${c.mob != null ? esc(D(c.mob)) : '–'} → demob ${c.demob != null ? esc(D(c.demob)) : '–'}` : 'No mob dates'} · ${c.site} on site</small></td><td class="r">${c.g.length}</td><td class="r">${money(c.sum)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No people yet.</td></tr>'}
-          </tbody>${crewRows.length ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${people.length}</b></td><td class="r"><b>${money(hourly)}</b></td></tr></tfoot>` : ''}</table></div>
+        <div class="card"><h3>Crew summary</h3><table class="tbl crews" style="margin-top:6px"><thead><tr><th>Crew</th><th class="r">People</th><th class="r">Planned cost</th></tr></thead><tbody>
+          ${crewRows.map(c => `<tr><td><button class="lnk" data-kf="${esc(c.k)}">${esc(c.k)}</button><small>${esc(c.mix)}</small><small>${c.mob != null || c.demob != null ? `Mob ${c.mob != null ? esc(D(c.mob)) : '–'} → demob ${c.demob != null ? esc(D(c.demob)) : '–'}` : 'No mob dates'} · ${c.site} on site</small><small>${money(c.sum)} per hour · mob + demob ${money(c.md)}</small></td><td class="r">${c.g.length}</td><td class="r">${money(c.tot)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No people yet.</td></tr>'}
+          </tbody>${crewRows.length ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${people.length}</b></td><td class="r"><b>${money(labTot)}</b></td></tr></tfoot>` : ''}</table></div>
         <div class="card"><h3>By craft</h3><table class="tbl" style="margin-top:6px"><thead><tr><th>Craft</th><th class="r">People</th><th class="r">Avg rate</th><th class="r">Cost / hour</th></tr></thead><tbody>
           ${by.map(b => `<tr><td><button class="lnk" data-cf="${esc(b.c)}">${esc(b.c)}</button></td><td class="r">${b.n}</td><td class="r">${money(b.avg)}</td><td class="r">${money(b.sum)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No people yet.</td></tr>'}
-          </tbody></table></div>
+          </tbody>${by.length ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${people.length}</b></td><td class="r"><b>${people.length ? money(hourly / people.length) : ''}</b></td><td class="r"><b>${money(hourly)}</b></td></tr></tfoot>` : ''}</table></div>
       </div>
-    </div>`;
+    </div></section>
+
+    <section class="rsec"><h3 class="rh">Equipment, cranes and rentals</h3>
+    <form class="mpadd card" id="eq-form" autocomplete="off">
+      <h3>Add equipment</h3>
+      <div class="mpf eqf">
+        <label>ID<input value="${esc(nextOf(equip, p.eqSeq, NX.eqId))}" disabled></label>
+        <label class="w2">Description<input id="eq-desc" required placeholder="e.g. 100 t crawler crane"></label>
+        <label>Category${catSel(App.eqLastCat || 'Crane', 'id="eq-cat"')}</label>
+        <label>Supplier<input id="eq-sup" placeholder="Optional"></label>
+        <label>Quantity<input id="eq-qty" type="number" min="0" step="1" value="1" required></label>
+        <label>Rate${C}<input id="eq-rate" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="0.00"></label>
+        <label>Rate basis${basisSel(App.eqLastBasis || 'day', 'id="eq-basis"')}</label>
+        <label>Planned mob<input id="eq-mob" type="date"></label>
+        <label>Planned demob<input id="eq-demob" type="date"></label>
+        <label>Mob cost${C}<input id="eq-mc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+        <label>Demob cost${C}<input id="eq-dc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+        <button class="btn pri" type="submit">Add equipment</button>
+      </div>
+    </form>
+    <div class="mpgrid">
+      <div style="min-width:0">
+        <div class="pc" style="margin:14px 0 8px"><input type="search" id="eq-q" placeholder="Search ID, description or supplier" value="${esc(App.eqq || '')}" aria-label="Search equipment">
+          <select id="eq-cf" aria-label="Filter by category"><option value="">All categories</option>${cats.filter(c => equip.some(x => x.cat === c)).map(c => `<option ${c === ef ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+          <span class="hint" style="margin:0">${elist.length} of ${equip.length} shown</span><button class="btn sm" id="eq-csv" type="button">Export equipment CSV</button></div>
+        <div class="scroll"><table class="tbl mp eq" data-kind="equip"><thead><tr><th>ID</th><th>Description</th><th>Category</th><th>Supplier</th><th class="r">Qty</th><th class="r">Rate</th><th>Basis</th><th>Planned mob</th><th>Planned demob</th><th class="r">Days</th><th class="r">Mob cost</th><th class="r">Demob cost</th><th class="r">Planned cost</th><th></th></tr></thead><tbody>
+        ${elist.map(x => `<tr data-id="${esc(x.id)}" class="${onSite(x) ? 'site' : ''}"><td class="mono">${esc(x.id)}</td>
+          <td><input class="cell" data-f="desc" value="${esc(x.desc)}" aria-label="Description of ${esc(x.id)}"></td>
+          <td>${catSel(x.cat, `class="cell" data-f="cat" aria-label="Category of ${esc(x.id)}"`)}</td>
+          <td><input class="cell" data-f="supplier" value="${esc(x.supplier || '')}" aria-label="Supplier of ${esc(x.id)}"></td>
+          <td class="r"><input class="cell r qty" data-f="qty" type="number" min="0" step="1" value="${esc(x.qty)}" aria-label="Quantity of ${esc(x.id)}"></td>
+          <td class="r">${num$('rate', x.rate, 'Rate of ' + esc(x.id))}</td>
+          <td>${basisSel(x.basis, `class="cell" data-f="basis" aria-label="Rate basis of ${esc(x.id)}"`)}</td>
+          <td><input class="cell dt" data-f="mob" type="date" value="${esc(x.mob || '')}" aria-label="Planned mob of ${esc(x.id)}"></td>
+          <td><input class="cell dt" data-f="demob" type="date" value="${esc(x.demob || '')}" aria-label="Planned demob of ${esc(x.id)}"></td>
+          <td class="r">${EC.get(x.id).cd ?? ''}</td>
+          <td class="r">${num$('mobCost', x.mobCost || '', 'Mob cost of ' + esc(x.id))}</td>
+          <td class="r">${num$('demobCost', x.demobCost || '', 'Demob cost of ' + esc(x.id))}</td>
+          <td class="r"><b>${money(EC.get(x.id).total)}</b></td>
+          <td class="r"><button class="btn sm danger" data-edel="${esc(x.id)}">Delete</button></td></tr>`).join('') || `<tr><td colspan="14" class="empty">${equip.length ? 'Nothing matches the search.' : 'No equipment yet. Add cranes, machinery and rentals above.'}</td></tr>`}
+        </tbody>${elist.length ? `<tfoot><tr><td colspan="10"><b>Total of shown</b></td><td class="r"><b>${money(sumOf(elist, EC, 'mobCost'))}</b></td><td class="r"><b>${money(sumOf(elist, EC, 'demobCost'))}</b></td><td class="r"><b>${money(sumOf(elist, EC))}</b></td><td></td></tr></tfoot>` : ''}</table></div>
+        <p class="hint">Mob and demob cost are for the whole line, whatever the quantity. Days counts calendar days from mob to demob, both included.</p>
+      </div>
+      <div class="mpside">
+        <div class="card"><h3>Equipment summary</h3><table class="tbl crews" style="margin-top:6px"><thead><tr><th>Category</th><th class="r">Units</th><th class="r">Planned cost</th></tr></thead><tbody>
+          ${catRows.map(c => `<tr><td><button class="lnk" data-ecf="${esc(c.c)}">${esc(c.c)}</button><small>${big(c.site)} on site · mob + demob ${money(c.md)}</small></td><td class="r">${big(c.n)}</td><td class="r">${money(c.tot)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No equipment yet.</td></tr>'}
+          </tbody>${catRows.length ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${big(units)}</b></td><td class="r"><b>${money(eqTot)}</b></td></tr></tfoot>` : ''}</table></div>
+      </div>
+    </div></section>`;
+    const val = id => $(id, el).value.trim();
+    const dateErr = (a, b) => a && b && NX.dn(b) < NX.dn(a);
+    $('#res-ph', el).addEventListener('change', e => { const v = parseFloat(e.target.value); App.commit(p => { p.paidHpd = v > 0 ? Math.min(24, v) : ''; }, 'settings'); });
     $('#mp-form', el).addEventListener('submit', e => {
       e.preventDefault();
-      const g = id => $(id, el).value.trim();
-      const name = g('#mp-name'), craft = g('#mp-craft'), rate = parseFloat(g('#mp-rate')), crew = g('#mp-crew'), mob = g('#mp-mob'), demob = g('#mp-demob');
+      const name = val('#mp-name'), craft = val('#mp-craft'), rate = parseFloat(val('#mp-rate')), crew = val('#mp-crew'), mob = val('#mp-mob'), demob = val('#mp-demob'), mobCost = parseFloat(val('#mp-mc')) || 0, demobCost = parseFloat(val('#mp-dc')) || 0;
       if (!name || !craft || !(rate >= 0)) return App.toast('Enter a name, a craft type and a rate');
-      if (mob && demob && NX.dn(demob) < NX.dn(mob)) return App.toast('Demob must be on or after mob');
-      App.mpLastCrew = crew; App.mpLastMob = mob; App.mpLastDemob = demob;
+      if (dateErr(mob, demob)) return App.toast('Demob must be on or after mob');
+      Object.assign(App, { mpLastCrew: crew, mpLastMob: mob, mpLastDemob: demob, mpLastMc: mobCost || '', mpLastDc: demobCost || '' });
       let made;
-      App.commit(p => { made = NX.addPerson(p, { name, craft, rate, crew, mob, demob }); }, 'settings');
+      App.commit(p => { made = NX.addPerson(p, { name, craft, rate, crew, mob, demob, mobCost, demobCost }); }, 'settings');
       App.toast(`Added ${made.id} ${made.name}${crew ? ' to ' + crew : ''}`);
       setTimeout(() => { const n = $('#mp-name', App.root); if (n) n.focus(); }, 0);
     });
-    $('#mp-q', el).addEventListener('input', e => { App.mpq = e.target.value; const pos = e.target.selectionStart; App.renderManpower(); const n = $('#mp-q', el); n.focus(); n.setSelectionRange(pos, pos); });
+    $('#eq-form', el).addEventListener('submit', e => {
+      e.preventDefault();
+      const o = { desc: val('#eq-desc'), cat: val('#eq-cat'), supplier: val('#eq-sup'), qty: parseFloat(val('#eq-qty')), rate: parseFloat(val('#eq-rate')), basis: val('#eq-basis'), mob: val('#eq-mob'), demob: val('#eq-demob'), mobCost: parseFloat(val('#eq-mc')) || 0, demobCost: parseFloat(val('#eq-dc')) || 0 };
+      if (!o.desc || !(o.rate >= 0) || !(o.qty >= 0)) return App.toast('Enter a description, a quantity and a rate');
+      if (dateErr(o.mob, o.demob)) return App.toast('Demob must be on or after mob');
+      App.eqLastCat = o.cat; App.eqLastBasis = o.basis;
+      let made;
+      App.commit(p => { made = NX.addEquip(p, o); }, 'settings');
+      App.toast(`Added ${made.id} ${made.desc}`);
+      setTimeout(() => { const n = $('#eq-desc', App.root); if (n) n.focus(); }, 0);
+    });
+    const live = (sel, key) => $(sel, el).addEventListener('input', e => { App[key] = e.target.value; const pos = e.target.selectionStart; App.renderManpower(); const n = $(sel, el); n.focus(); n.setSelectionRange(pos, pos); });
+    live('#mp-q', 'mpq'); live('#eq-q', 'eqq');
     $('#mp-cf', el).addEventListener('change', e => { App.mpc = e.target.value; App.renderManpower(); });
     $('#mp-kf', el).addEventListener('change', e => { App.mpk = e.target.value; App.renderManpower(); });
+    $('#eq-cf', el).addEventListener('change', e => { App.eqc = e.target.value; App.renderManpower(); });
     el.onclick = e => {
-      const c = e.target.closest('[data-cf]'); if (c) { App.mpc = c.dataset.cf; App.renderManpower(); return; }
+      const c = e.target.closest('[data-cf]'); if (c) { App.mpc = App.mpc === c.dataset.cf ? '' : c.dataset.cf; App.renderManpower(); return; }
       const k = e.target.closest('[data-kf]'); if (k) { App.mpk = App.mpk === k.dataset.kf ? '' : k.dataset.kf; App.renderManpower(); return; }
-      const b = e.target.closest('[data-del]'); if (!b) return;
+      const g = e.target.closest('[data-ecf]'); if (g) { App.eqc = App.eqc === g.dataset.ecf ? '' : g.dataset.ecf; App.renderManpower(); return; }
+      const b = e.target.closest('[data-del],[data-edel]'); if (!b) return;
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm'; return; }
-      const id = b.dataset.del;
-      App.commit(p => { p.people = (p.people || []).filter(x => x.id !== id); }, 'settings');
+      const id = b.dataset.del || b.dataset.edel, key = b.dataset.del ? 'people' : 'equip';
+      App.commit(p => { p[key] = (p[key] || []).filter(x => x.id !== id); }, 'settings');
       App.toast(`Deleted ${id}`);
     };
-    el.querySelector('table.mp tbody').addEventListener('change', e => {
+    for (const tb of $$('table.mp', el)) tb.addEventListener('change', e => {
       const inp = e.target.closest('.cell'); if (!inp) return;
-      const id = inp.closest('tr').dataset.id, f = inp.dataset.f;
+      const key = tb.dataset.kind, id = inp.closest('tr').dataset.id, f = inp.dataset.f;
       let v = inp.value.trim();
-      const x0 = people.find(o => o.id === id);
-      if (f === 'name' && !v) { App.toast('Name cannot be empty'); return App.renderManpower(); }
-      if (f === 'rate') { v = parseFloat(v); if (!(v >= 0)) { App.toast('Enter a rate of 0 or more'); return App.renderManpower(); } }
-      if (f === 'mob' && v && x0.demob && NX.dn(x0.demob) < NX.dn(v)) { App.toast('Mob must be on or before demob'); return App.renderManpower(); }
-      if (f === 'demob' && v && x0.mob && NX.dn(v) < NX.dn(x0.mob)) { App.toast('Demob must be on or after mob'); return App.renderManpower(); }
-      App.commit(p => { const x = p.people.find(o => o.id === id); if (x) x[f] = v; }, 'settings');
+      const x0 = (p[key] || []).find(o => o.id === id);
+      if ((f === 'name' || f === 'desc') && !v) { App.toast('This cannot be empty'); return App.renderManpower(); }
+      if (['rate', 'qty', 'mobCost', 'demobCost'].includes(f)) { v = v === '' && f !== 'rate' && f !== 'qty' ? 0 : parseFloat(v); if (!(v >= 0)) { App.toast('Enter 0 or more'); return App.renderManpower(); } }
+      if (f === 'mob' && dateErr(v, x0.demob)) { App.toast('Mob must be on or before demob'); return App.renderManpower(); }
+      if (f === 'demob' && dateErr(x0.mob, v)) { App.toast('Demob must be on or after mob'); return App.renderManpower(); }
+      App.commit(p => { const x = p[key].find(o => o.id === id); if (x) x[f] = v; }, 'settings');
     });
-    $('#mp-csv', el).addEventListener('click', () => { const t = NX.toCSV(NX.manpowerRows(p)); saveFile(App.fname('csv').replace(/\.csv$/, '-manpower.csv'), t, t); });
+    $('#mp-csv', el).addEventListener('click', () => { const t = NX.toCSV(NX.manpowerRows(p)); saveFile(App.fname('csv').replace(/\.csv$/, '-labour.csv'), t, t); });
+    $('#eq-csv', el).addEventListener('click', () => { const t = NX.toCSV(NX.equipRows(p)); saveFile(App.fname('csv').replace(/\.csv$/, '-equipment.csv'), t, t); });
   },
 
   /* ---------- dashboard ---------- */
