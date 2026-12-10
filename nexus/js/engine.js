@@ -43,6 +43,48 @@ function Calendar(p) {
 }
 NX.Calendar = Calendar;
 
+/* ---------- project calendars ----------
+   A calendar: { id, name, workdays:[0..6], holidays:[{d, n}], shifts:[{ name, start:'HH:MM', end:'HH:MM', np:[{ from, to, n }] }] }
+   Productive hours per working day = sum over shifts of (shift length − non-productive periods). */
+const hm = s => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const span = (a, b) => { a = hm(a); b = hm(b); if (a == null || b == null) return 0; let d = b - a; if (d <= 0) d += 1440; return d; };
+const inShift = (sh, x) => { const s0 = hm(sh.start), f = hm(x.from); if (s0 == null || f == null) return false; let o = f - s0; if (o < 0) o += 1440; return o + span(x.from, x.to) <= span(sh.start, sh.end) + 0.001; };
+NX.hm = hm; NX.span = span; NX.inShift = inShift;
+NX.hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+NX.shiftHours = sh => { const len = span(sh.start, sh.end), np = (sh.np || []).reduce((s, x) => s + span(x.from, x.to), 0); return { len: len / 60, np: np / 60, prod: Math.max(0, len - np) / 60 }; };
+NX.calHours = c => (c.shifts || []).reduce((a, sh) => { const h = NX.shiftHours(sh); a.len += h.len; a.np += h.np; a.prod += h.prod; return a; }, { len: 0, np: 0, prod: 0 });
+NX.calHpd = c => { const h = NX.calHours(c).prod; return h > 0 ? h : 8; };
+NX.dayShift = (hpd) => {
+  hpd = Math.min(20, Math.max(1, +hpd || 8));
+  return { name: 'Day shift', start: '06:00', end: NX.hhmm(360 + (hpd + 1.5) * 60), np: [{ from: '06:00', to: '06:30', n: 'Toolbox talk and permits' }, { from: '12:00', to: '13:00', n: 'Lunch break' }] };
+};
+NX.newCal = (o) => Object.assign({ id: 'cal-' + uid(), name: 'New calendar', workdays: [1, 2, 3, 4, 5], holidays: [], shifts: [NX.dayShift(8)] }, o || {});
+NX.CAL_TEMPLATES = [
+  { k: '5d', name: '5-day week, day shift', workdays: [1, 2, 3, 4, 5], shifts: () => [NX.dayShift(8)] },
+  { k: '6d', name: '6-day week, day shift', workdays: [1, 2, 3, 4, 5, 6], shifts: () => [NX.dayShift(8)] },
+  { k: '7d', name: '7-day week, day shift', workdays: [0, 1, 2, 3, 4, 5, 6], shifts: () => [NX.dayShift(10)] },
+  { k: '6x2', name: '6-day week, day and night shift', workdays: [1, 2, 3, 4, 5, 6], shifts: () => [
+    { name: 'Day shift', start: '06:00', end: '18:00', np: [{ from: '06:00', to: '06:30', n: 'Toolbox talk and permits' }, { from: '12:00', to: '13:00', n: 'Lunch break' }, { from: '17:30', to: '18:00', n: 'Handover and housekeeping' }] },
+    { name: 'Night shift', start: '18:00', end: '06:00', np: [{ from: '18:00', to: '18:30', n: 'Toolbox talk and permits' }, { from: '00:00', to: '01:00', n: 'Meal break' }, { from: '05:30', to: '06:00', n: 'Handover and housekeeping' }] }] },
+  { k: '4x10', name: '4-day week, 10-hour day', workdays: [1, 2, 3, 4], shifts: () => [NX.dayShift(10)] }
+];
+/* Make sure the project has calendars (older projects and imports carry only p.cal and p.hpd),
+   then mirror the default calendar into p.cal / p.hpd for the importers, exporters and reports. */
+NX.cals = (p) => {
+  if (!Array.isArray(p.cals) || !p.cals.length) {
+    const c0 = p.cal || {};
+    p.cals = [NX.newCal({ id: 'std', name: 'Standard calendar', workdays: (c0.workdays && c0.workdays.length ? c0.workdays : [1, 2, 3, 4, 5]).slice(),
+      holidays: (c0.holidays || []).filter(d => dn(d) != null).map(d => ({ d: String(d).slice(0, 10), n: '' })), shifts: [NX.dayShift(p.hpd || 8)] })];
+  }
+  for (const c of p.cals) { c.workdays = c.workdays || []; c.holidays = (c.holidays || []).map(h => typeof h === 'string' ? { d: h, n: '' } : h); c.shifts = c.shifts || []; }
+  if (!p.cals.some(c => c.id === p.defCal)) p.defCal = p.cals[0].id;
+  const d = p.cals.find(c => c.id === p.defCal);
+  p.cal = { workdays: d.workdays.slice(), holidays: d.holidays.map(h => h.d) };
+  p.hpd = Math.round(NX.calHpd(d) * 100) / 100;
+  return p.cals;
+};
+NX.calOf = (p, t) => { const cs = NX.cals(p); return cs.find(c => c.id === (t && t.cal)) || cs.find(c => c.id === p.defCal) || cs[0]; };
+
 /* ---------- project model ---------- */
 let seq = 0;
 const uid = () => Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 6);
@@ -58,6 +100,14 @@ NX.newProject = (name) => ({
 
 NX.newTask = (o) => Object.assign({ id: uid(), code: '', name: 'New activity', lvl: 0, type: 'task', dur: 5,
   qty: 0, unit: '', norm: 0, pf: 1, mh: 0, crew: 0, cstr: '', cdate: '', rec: [], as: '', af: '', notes: '' }, o || {});
+
+/* ---------- currencies (ISO 4217, active) ---------- */
+NX.CURRENCY_CODES = 'AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWG'.split(' ');
+NX.currencies = () => {
+  if (NX._cur) return NX._cur;
+  let dn = null; try { dn = new Intl.DisplayNames(['en'], { type: 'currency' }); } catch (e) { /* older browser: codes only */ }
+  return (NX._cur = NX.CURRENCY_CODES.map(c => { let n = c; try { n = dn ? dn.of(c) : c; } catch (e) { /* unknown to this browser */ } return [c, n]; }));
+};
 
 /* ---------- manpower ---------- */
 NX.CRAFTS = ['Pipefitter', 'Welder', 'Rigger', 'Steel erector', 'Electrician', 'Instrument technician', 'Mechanical fitter', 'Scaffolder', 'Carpenter', 'Steel fixer', 'Mason', 'Concrete worker', 'Painter', 'Insulator', 'Crane operator', 'Equipment operator', 'Helper', 'Foreman', 'Supervisor', 'QC inspector', 'HSE officer', 'Engineer'];
@@ -139,20 +189,33 @@ NX.predText = (l, code) => code + (l.type !== 'FS' || l.lag ? l.type : '') + (l.
 /* ---------- CPM ---------- */
 NX.schedule = (p) => {
   NX.fixCodes(p);
-  const cal = Calendar(p);
+  const cals = NX.cals(p), def = cals.find(c => c.id === p.defCal);
+  const calId = t => cals.some(c => c.id === t.cal) ? t.cal : def.id;
+  /* Master time scale: every day on which any calendar in use works. With one calendar this is that calendar exactly. */
+  const used = cals.filter(c => c === def || p.tasks.some(t => calId(t) === c.id));
+  const hset = c => new Set(c.holidays.map(h => dn(h.d)).filter(x => x != null));
+  const H = used.map(hset);
+  const commonHol = [...H[0]].filter(n => H.every(h => h.has(n)));
+  const cal = Calendar({ start: p.start, cal: { workdays: [...new Set(used.flatMap(c => c.workdays.length ? c.workdays : [1]))], holidays: commonHol.map(ds) } });
+  const K = new Map(used.map((c, j) => { const wd = new Set(c.workdays.length ? c.workdays : [1]), hol = H[j]; return [c.id, { c, hpd: NX.calHpd(c), isWork: n => wd.has(dow(n)) && !hol.has(n) }]; }));
+  const single = used.length === 1;
+  const wk = (k, idx) => single || k.isWork(cal.date(idx));
+  const snapF = (k, s) => { let g = 0; while (!wk(k, s) && g++ < 400) s++; return s; };
+  const fwd = (k, s, d) => { s = snapF(k, s); if (d <= 0) return { s, e: s }; let i = s, c = 0, g = 0; while (g++ < 20000) { if (wk(k, i)) { c++; if (c >= d) return { s, e: i + 1 }; } i++; } return { s, e: s + d }; };
+  const bwd = (k, e, d) => { if (d <= 0) return e; if (single) return e - d; let i = e - 1, c = 0, g = 0; while (g++ < 20000) { if (i < 0) return i - (d - c) + 1; if (wk(k, i)) { c++; if (c >= d) return i; } i--; } return e - d; };
   const st = NX.structure(p);
   const T = p.tasks, n = T.length;
   const idOf = new Map(T.map((t, i) => [t.id, i]));
   const statusIdx = p.status ? cal.idx(dn(p.status)) : null;
   const statusN = dn(p.status);
-  const r = T.map((t, i) => ({ i, es: 0, ef: 0, ls: 0, lf: 0, tf: 0, ff: 0, dur: 0, mh: 0, pct: 0, emh: 0, crit: false, preds: [], succs: [], sum: st.isSum[i], done: false, started: false, as: '', af: '' }));
+  const r = T.map((t, i) => ({ i, cal: calId(t), es: 0, ef: 0, ls: 0, lf: 0, tf: 0, ff: 0, dur: 0, mh: 0, pct: 0, emh: 0, crit: false, preds: [], succs: [], sum: st.isSum[i], done: false, started: false, as: '', af: '' }));
   // man-hours and durations for leaves
   for (let i = 0; i < n; i++) {
     const t = T[i], x = r[i];
     if (x.sum) continue;
     x.mh = NX.taskMH(t, p);
     let d = t.type === 'milestone' ? 0 : Math.max(0, Math.round(+t.dur || 0));
-    if (t.type !== 'milestone' && +t.crew > 0 && x.mh > 0) d = Math.max(1, Math.ceil(x.mh / (+t.crew * (+p.hpd || 8))));
+    if (t.type !== 'milestone' && +t.crew > 0 && x.mh > 0) d = Math.max(1, Math.ceil(x.mh / (+t.crew * K.get(x.cal).hpd)));
     x.dur = d;
     x.pct = NX.pctAt(t, statusN);
     x.emh = x.pct * x.mh;
@@ -178,31 +241,31 @@ NX.schedule = (p) => {
   const hasProgress = r.some(x => x.started);
   // forward pass
   for (const i of order) {
-    const t = T[i], x = r[i];
+    const t = T[i], x = r[i], k = K.get(x.cal);
     let es = 0;
     for (const L of x.preds) {
       if (!inOrder.has(L.a)) continue;
       const pr = r[L.a];
-      const v = L.type === 'SS' ? pr.es + L.lag : L.type === 'FF' ? pr.ef + L.lag - x.dur : L.type === 'SF' ? pr.es + L.lag - x.dur : pr.ef + L.lag;
+      const v = L.type === 'SS' ? pr.es + L.lag : L.type === 'FF' ? bwd(k, pr.ef + L.lag, x.dur) : L.type === 'SF' ? bwd(k, pr.es + L.lag, x.dur) : pr.ef + L.lag;
       if (v > es) es = v;
     }
     const cd = cal.idx(dn(t.cdate));
     if (cd != null) {
       if (t.cstr === 'SNET' && cd > es) es = cd;
       if (t.cstr === 'MSO') es = cd;
-      if (t.cstr === 'FNET' && cd + 1 - x.dur > es) es = cd + 1 - x.dur;
-      if (t.cstr === 'MFO') es = cd + (x.dur ? 1 : 0) - x.dur;
+      if (t.cstr === 'FNET') { const v = x.dur ? bwd(k, cd + 1, x.dur) : cd + 1; if (v > es) es = v; }
+      if (t.cstr === 'MFO') es = x.dur ? bwd(k, cd + 1, x.dur) : cd;
     }
     if (es < 0) es = 0;
     let ef;
     if (x.started && x.as) {
       es = cal.idx(dn(x.as));
-      if (x.done) ef = x.af ? cal.idx(dn(x.af)) + (x.dur ? 1 : 0) : es + x.dur;
-      else ef = Math.max(es + 1, (statusIdx ?? es) + Math.ceil(x.dur * (1 - x.pct)));
+      if (x.done) ef = x.af ? cal.idx(dn(x.af)) + (x.dur ? 1 : 0) : fwd(k, es, x.dur).e;
+      else ef = Math.max(es + 1, fwd(k, statusIdx ?? es, Math.ceil(x.dur * (1 - x.pct))).e);
       if (ef < es) ef = es;
     } else {
       if (statusIdx != null && hasProgress && es < statusIdx) es = statusIdx;
-      ef = es + x.dur;
+      const w = fwd(k, es, x.dur); es = w.s; ef = w.e;
     }
     x.es = es; x.ef = ef; inOrder.add(i);
   }
@@ -229,7 +292,9 @@ NX.schedule = (p) => {
       if (t.cstr === 'SNLT' && cd + span < lf) lf = cd + span;
       if (t.cstr === 'MSO') lf = cd + span;
     }
-    x.lf = lf; x.ls = lf - span; x.tf = x.ls - x.es;
+    if (!single && !x.started && x.dur > 0) { const k = K.get(x.cal); let g = 0; while (lf > 0 && !wk(k, lf - 1) && g++ < 400) lf--; x.lf = lf; x.ls = bwd(k, lf, x.dur); }
+    else { x.lf = lf; x.ls = lf - span; }
+    x.tf = x.ls - x.es;
     let ff = lim - x.ef;
     for (const L of x.succs) {
       const s = r[L.b];
@@ -269,7 +334,7 @@ NX.schedule = (p) => {
   const overall = leaves.reduce((s, x) => s + wt(x) * x.pct, 0) / totW;
   for (const x of r) x.weight = x.sum ? 0 : wt(x) / totW;
   return {
-    p, cal, st, r, links, order, cyc, end, startI, lim, statusIdx, totMH, useDur, overall,
+    p, cal, cals, K, single, wk: (i, idx) => { const k = K.get(r[i].cal); return !k || wk(k, idx); }, st, r, links, order, cyc, end, startI, lim, statusIdx, totMH, useDur, overall,
     startDate: cal.date(startI), finishDate: cal.fin(startI, end),
     es: i => cal.date(r[i].es), ef: i => cal.fin(r[i].es, r[i].ef)
   };
@@ -289,8 +354,10 @@ NX.curves = (S, period) => {
     const b = bl && bl[p.tasks[x.i].id];
     if (b) { es = cal.idx(dn(b.s)); ef = cal.idx(dn(b.f)) + (b.d ? 1 : 0); if (ef <= es) ef = es + 1; }
     if (ef <= es) { const d = cal.date(es); days.set(d, (days.get(d) || 0) + w); continue; }
-    const per = w / (ef - es);
-    for (let k = es; k < ef; k++) { const d = cal.date(k); days.set(d, (days.get(d) || 0) + per); }
+    const ks = []; for (let k = es; k < ef; k++) if (S.single || S.wk(x.i, k)) ks.push(k);
+    if (!ks.length) ks.push(es);
+    const per = w / ks.length;
+    for (const k of ks) { const d = cal.date(k); days.set(d, (days.get(d) || 0) + per); }
   }
   const earned = new Map();
   for (const x of leaves) {
@@ -711,6 +778,11 @@ NX.example = () => {
   const B = {}; p.tasks.forEach((t, i) => { if (!S0.r[i].sum) B[t.id] = { s: ds(S0.es(i)), f: ds(S0.ef(i)), d: S0.r[i].dur }; });
   p.baseline = B; p.baselineAt = p.start;
   p.currency = 'USD';
+  NX.cals(p);
+  p.cals[0].name = 'Site standard 5-day';
+  p.cals[0].shifts = [NX.dayShift(8)];
+  p.cals.push(NX.newCal({ id: 'cal-6x2', name: 'Tie-ins: 6-day, day and night', workdays: [1, 2, 3, 4, 5, 6], holidays: p.cals[0].holidays.map(h => ({ ...h })), shifts: NX.CAL_TEMPLATES.find(t => t.k === '6x2').shifts() }));
+  p.cals.push(NX.newCal({ id: 'cal-7d', name: 'Commissioning: 7-day', workdays: [0, 1, 2, 3, 4, 5, 6], shifts: [NX.dayShift(10)] }));
   [['Ahmed Rahman', 'Foreman', 38], ['Luis Ortega', 'Pipefitter', 31], ['Sanjay Kumar', 'Pipefitter', 30], ['Peter Novak', 'Welder', 34], ['Ravi Menon', 'Welder', 34], ['Tomasz Wilk', 'Welder', 33.5],
    ['James Okafor', 'Rigger', 28], ['Daniel Silva', 'Steel erector', 29], ['Mohammed Saleh', 'Steel erector', 29], ['Anil Thomas', 'Electrician', 32], ['Grace Mensah', 'Electrician', 32],
    ['Kevin Walsh', 'Instrument technician', 35], ['Arjun Nair', 'Scaffolder', 24], ['Marco Rossi', 'Crane operator', 36], ['Joseph Mathew', 'Helper', 18], ['Samuel Adeyemi', 'Helper', 18]]

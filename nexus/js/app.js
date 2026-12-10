@@ -105,6 +105,7 @@ const COLS = [
   { k: 'finish', h: 'Finish', w: 84 },
   { k: 'tf', h: 'Float', w: 50, cls: 'r' },
   { k: 'preds', h: 'Predecessors', w: 130, ed: 'text', leaf: 1 },
+  { k: 'cal', h: 'Calendar', w: 116, ed: 'cal', leaf: 1 },
   { k: 'qty', h: 'Qty', w: 66, ed: 'num', leaf: 1, cls: 'r', est: 1 },
   { k: 'unit', h: 'Unit', w: 64, ed: 'text', leaf: 1, est: 1 },
   { k: 'norm', h: 'Norm', w: 56, ed: 'num', leaf: 1, cls: 'r', est: 1 },
@@ -201,7 +202,7 @@ const App = window.NXApp = {
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
 </header>
 <nav class="tabs" role="tablist">
-  ${[['schedule', 'Schedule'], ['progress', 'Progress entry'], ['manpower', 'Manpower'], ['dash', 'Dashboard'], ['checks', 'Schedule checks'], ['norms', 'Man-hour norms'], ['settings', 'Project settings']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
+  ${[['schedule', 'Schedule'], ['progress', 'Progress entry'], ['manpower', 'Manpower'], ['calendars', 'Project calendars'], ['dash', 'Dashboard'], ['checks', 'Schedule checks'], ['norms', 'Man-hour norms'], ['settings', 'Project settings']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
 </nav>
 <div id="nx-banner" class="banner" hidden></div>
 <section class="pane" data-pane="schedule">
@@ -225,6 +226,7 @@ const App = window.NXApp = {
 </section>
 <section class="pane" data-pane="progress"></section>
 <section class="pane" data-pane="manpower"></section>
+<section class="pane" data-pane="calendars"></section>
 <section class="pane" data-pane="dash"></section>
 <section class="pane" data-pane="checks"></section>
 <section class="pane" data-pane="norms"></section>
@@ -369,6 +371,7 @@ const App = window.NXApp = {
       case 'finish': return D(S.ef(i)) + (x.af ? ' A' : '');
       case 'tf': return x.done ? '' : x.tf;
       case 'preds': return App.predStr(t.id);
+      case 'cal': return x.sum ? '' : NX.calOf(p, t).name;
       case 'qty': return x.sum ? '' : t.qty ? num(t.qty, 2) : '';
       case 'unit': return x.sum ? '' : t.unit;
       case 'norm': return x.sum ? '' : t.norm || '';
@@ -394,11 +397,14 @@ const App = window.NXApp = {
     const td = $(`#nx-grid tr[data-id="${id}"] td[data-c="${c}"]`, App.root); if (!td) return;
     let v = { code: t.code, name: t.name, dur: x.dur, start: NX.ds(App.S.es(i)), preds: App.predStr(id), qty: t.qty || '', unit: t.unit, norm: t.norm || '', pf: t.pf, crew: t.crew || '', mh: x.mh ? Math.round(x.mh * 10) / 10 : '' }[col.k];
     if (first != null) v = first;
-    const inp = document.createElement('input');
-    inp.className = 'ced'; inp.type = col.ed === 'date' ? 'date' : 'text'; inp.value = v ?? '';
+    if (col.ed === 'cal') v = NX.calOf(App.p, t).id;
+    const inp = document.createElement(col.ed === 'cal' ? 'select' : 'input');
+    if (col.ed === 'cal') { inp.innerHTML = App.p.cals.map(c => `<option value="${esc(c.id)}">${esc(c.name)}${c.id === App.p.defCal ? ' (default)' : ''}</option>`).join(''); inp.addEventListener('change', () => finish(true)); }
+    else inp.type = col.ed === 'date' ? 'date' : 'text';
+    inp.className = 'ced'; inp.value = v ?? '';
     if (col.ed === 'num') inp.inputMode = 'decimal';
     td.textContent = ''; td.appendChild(inp); inp.focus();
-    if (first == null && inp.select && inp.type !== 'date') inp.select();
+    if (first == null && inp.select && inp.type !== 'date' && col.ed !== 'cal') inp.select();
     let done = false;
     const finish = (save, move) => {
       if (done) return; done = true;
@@ -428,6 +434,7 @@ const App = window.NXApp = {
       case 'qty': case 'norm': case 'crew': if (Number.isFinite(n) && n >= 0) t[k] = n; break;
       case 'pf': if (Number.isFinite(n) && n >= 0) t.pf = v === '' ? 1 : n; break;
       case 'unit': t.unit = v; break;
+      case 'cal': { const cs = NX.cals(p), c = cs.find(o => o.id === v) || cs.find(o => o.name.toLowerCase() === String(v).replace(/\s*\(default\)$/i, '').trim().toLowerCase()); if (c) t.cal = c.id === p.defCal ? '' : c.id; else if (!quiet) App.toast('No calendar called ' + v); break; }
       case 'mh': if (Number.isFinite(n) && n >= 0) { if (t.qty > 0 && t.norm > 0) { if (!quiet) App.toast('Man-hours come from quantity × norm × factor. Clear the norm to type man-hours.'); } else t.mh = n; } break;
     }
   },
@@ -554,7 +561,7 @@ const App = window.NXApp = {
     bn.hidden = !p.example;
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
-    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, settings: App.renderSettings })[App.tab]();
+    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, settings: App.renderSettings })[App.tab]();
   },
 
   renderSchedule() {
@@ -668,6 +675,7 @@ const App = window.NXApp = {
         <label>Type <select data-f="type"><option value="task">Activity</option><option value="milestone">Milestone</option></select></label>
         <label>Constraint <select data-f="cstr"><option value="">As soon as possible</option><option value="SNET">Start on or after</option><option value="SNLT">Start on or before</option><option value="FNET">Finish on or after</option><option value="FNLT">Finish on or before</option><option value="MSO">Must start on</option><option value="MFO">Must finish on</option></select></label>
         <label>Constraint date <input type="date" data-f="cdate"></label>
+        <label>Calendar <select data-f="cal">${p.cals.map(c => `<option value="${c.id === p.defCal ? '' : esc(c.id)}">${esc(c.name)}${c.id === p.defCal ? ' (default)' : ''}</option>`).join('')}</select></label>
         <label>Actual start <input type="date" data-f="as"></label>
         <label>Actual finish <input type="date" data-f="af"></label>
         <label class="wide">Notes <input data-f="notes" placeholder="Scope, assumptions, constraints"></label>
@@ -675,7 +683,7 @@ const App = window.NXApp = {
       <div class="rel"><div><b>Predecessors</b>${rel(x.preds, 'p')}</div><div><b>Successors</b>${rel(x.succs, 's')}</div></div>`}
     </div>`;
     for (const f of $$('[data-f]', el)) {
-      f.value = t[f.dataset.f] || '';
+      f.value = f.dataset.f === 'cal' ? (t.cal && t.cal !== p.defCal && p.cals.some(c => c.id === t.cal) ? t.cal : '') : t[f.dataset.f] || '';
       f.addEventListener('change', () => App.commit(p => { const tt = p.tasks.find(o => o.id === t.id); tt[f.dataset.f] = f.value; if (f.dataset.f === 'type' && f.value === 'milestone') tt.dur = 0; if (f.dataset.f === 'type' && f.value === 'task' && !tt.dur) tt.dur = 1; }));
     }
   },
@@ -711,6 +719,118 @@ const App = window.NXApp = {
       const html = `<table class="tbl"><thead><tr><th>Date</th><th class="r">${t.qty ? esc(t.unit || 'Qty') : '% points'}</th><th class="r">Actual MH</th><th></th></tr></thead><tbody>${(t.rec || []).map((r, k) => `<tr><td>${esc(D(r.d))}</td><td class="r">${num(r.v, 2)}</td><td class="r">${r.ah === '' || r.ah == null ? '' : num(r.ah)}</td><td><button type="button" class="btn sm danger" data-rk="${k}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4">No entries.</td></tr>'}</tbody></table>`;
       const d = App.dialog(`${t.code} progress history`, html, []);
       d.querySelector('tbody').addEventListener('click', ev => { const rb = ev.target.closest('[data-rk]'); if (!rb) return; App.commit(p => { p.tasks.find(o => o.id === t.id).rec.splice(+rb.dataset.rk, 1); }, 'progress'); d.close(); });
+    });
+  },
+
+  /* ---------- project calendars ---------- */
+  renderCalendars() {
+    const el = $('[data-pane=calendars]', App.root), { p } = App;
+    const cals = NX.cals(p);
+    if (!cals.some(c => c.id === App.calSel)) App.calSel = p.defCal;
+    const c = cals.find(x => x.id === App.calSel), ci = cals.indexOf(c);
+    const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const useCount = id => p.tasks.filter((t, i) => !App.S.r[i].sum && NX.calOf(p, t).id === id).length;
+    const wdText = w => { const o = [1, 2, 3, 4, 5, 6, 0].filter(d => w.includes(d)); return o.length === 7 ? 'Every day' : o.map(d => DN[d]).join(' '); };
+    const h2 = v => num(v, 2);
+    const H = NX.calHours(c);
+    const sel = [...App.sel].filter(id => { const i = p.tasks.findIndex(t => t.id === id); return i >= 0 && !App.S.r[i].sum; });
+    // month preview
+    const m0 = App.calMonth || (p.start || NX.today()).slice(0, 7);
+    const hol = new Map(c.holidays.map(h => [NX.dn(h.d), h.n]));
+    const wd = new Set(c.workdays);
+    const month = (ym) => {
+      const [y, m] = ym.split('-').map(Number), first = Date.UTC(y, m - 1, 1) / NX.DAY, days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const lead = (NX.dow(first) + 6) % 7;
+      let cells = '';
+      for (let k = 0; k < lead; k++) cells += '<i></i>';
+      for (let d = 0; d < days; d++) { const n = first + d, isH = hol.has(n), w = wd.has(NX.dow(n)) && !isH; cells += `<i class="${w ? 'w' : isH ? 'h' : 'o'}" title="${esc(NX.fmtD(n))}${isH ? ' · ' + esc(hol.get(n) || 'Holiday') : w ? ' · working' : ' · rest day'}">${d + 1}</i>`; }
+      return `<div class="mon"><b>${NX.MON[m - 1]} ${y}</b><div class="mg">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<u>${x}</u>`).join('')}${cells}</div></div>`;
+    };
+    const addM = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
+    el.innerHTML = `<div class="ph"><div><h2>Project calendars</h2><p class="hint">Each calendar sets working days, shifts with their non-productive time, and holidays. Productive hours per day turn crew sizes into durations. Assign a calendar to an activity in the Calendar column on the Schedule tab or in its details.</p></div>
+      <div class="pc"><select id="cal-tpl" aria-label="Calendar template"><option value="">Blank: 5-day, day shift</option>${NX.CAL_TEMPLATES.map(t => `<option value="${t.k}">${esc(t.name)}</option>`).join('')}</select><button class="btn pri" id="cal-new">New calendar</button></div></div>
+    <div class="calw">
+      <div class="call">${cals.map(x => { const h = NX.calHours(x), n = useCount(x.id); return `<button class="calc${x.id === c.id ? ' on' : ''}" data-cal="${esc(x.id)}"><b>${esc(x.name)}${x.id === p.defCal ? ' <em class="tag">Default</em>' : ''}</b>
+        <span>${esc(wdText(x.workdays))}</span><span>${x.shifts.length} shift${x.shifts.length === 1 ? '' : 's'} · ${h2(h.prod)} productive h/day</span><span>${x.holidays.length} holiday${x.holidays.length === 1 ? '' : 's'} · ${n} activit${n === 1 ? 'y' : 'ies'}</span></button>`; }).join('')}</div>
+      <div class="cale">
+        <div class="card">
+          <div class="ph" style="margin-bottom:8px"><h3>Basis</h3><div class="pc">
+            ${c.id === p.defCal ? '<span class="tag">Project default</span>' : '<button class="btn sm" id="cal-def">Make default</button>'}
+            <button class="btn sm" id="cal-dup">Duplicate</button>
+            ${c.id === p.defCal ? '' : '<button class="btn sm danger" id="cal-del">Delete</button>'}</div></div>
+          <div class="cg">
+            <label>Calendar name <input data-c="name" value="${esc(c.name)}" required></label>
+            <div class="kpis kpis3">
+              <div class="kpi"><span>Shift time</span><b>${h2(H.len)} h</b><em>per working day</em></div>
+              <div class="kpi"><span>Non-productive</span><b>${h2(H.np)} h</b><em>${H.len ? Math.round(H.np / H.len * 100) : 0}% of shift time</em></div>
+              <div class="kpi"><span>Productive</span><b>${h2(H.prod)} h</b><em>${h2(H.prod * c.workdays.length)} h per week</em></div>
+            </div>
+          </div>
+          <fieldset style="margin-top:10px"><legend>Working days</legend>${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="chk"><input type="checkbox" data-wd="${d}" ${c.workdays.includes(d) ? 'checked' : ''}> ${DN[d]}</label>`).join('')}</fieldset>
+        </div>
+        <div class="card"><div class="ph" style="margin-bottom:8px"><h3>Shifts and non-productive time</h3><div class="pc"><button class="btn sm" id="sh-add">Add shift</button></div></div>
+          ${c.shifts.map((sh, si) => { const h = NX.shiftHours(sh); return `<div class="shift" data-si="${si}">
+            <div class="shh"><input data-sh="name" value="${esc(sh.name)}" aria-label="Shift name" class="shn">
+              <label>From <input type="time" data-sh="start" value="${esc(sh.start)}"></label><label>To <input type="time" data-sh="end" value="${esc(sh.end)}"></label>
+              <span class="hint" style="margin:0">${h2(h.len)} h shift · ${h2(h.np)} h non-productive · <b>${h2(h.prod)} h productive</b>${NX.hm(sh.end) <= NX.hm(sh.start) ? ' · ends next day' : ''}</span>
+              <button class="btn sm danger" data-shdel="${si}">Remove shift</button></div>
+            <table class="tbl np"><thead><tr><th>Non-productive from</th><th>To</th><th class="r">Hours</th><th>Reason</th><th></th></tr></thead><tbody>
+            ${(sh.np || []).map((x, ni) => `<tr data-ni="${ni}"><td><input type="time" data-np="from" value="${esc(x.from)}"></td><td><input type="time" data-np="to" value="${esc(x.to)}"></td><td class="r">${h2(NX.span(x.from, x.to) / 60)}${NX.inShift(sh, x) ? '' : ' <span class="warn" title="This period is outside the shift">outside shift</span>'}</td>
+              <td><input data-np="n" value="${esc(x.n)}" placeholder="e.g. Toolbox talk, lunch, prayer, handover" aria-label="Reason"></td><td class="r"><button class="btn sm danger" data-npdel="${ni}">Remove</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">No non-productive time. The whole shift counts as productive.</td></tr>'}
+            </tbody></table>
+            <button class="btn sm" data-npadd="${si}">Add non-productive period</button></div>`; }).join('') || '<p class="hint">No shifts. Add a shift so this calendar has productive hours; until then 8 hours a day is assumed.</p>'}
+        </div>
+        <div class="card"><h3>Holidays and non-working days</h3>
+          <form class="holf" id="hol-form" autocomplete="off"><label>From <input type="date" id="hol-a" required></label><label>To (optional) <input type="date" id="hol-b"></label><label class="grow">Description <input id="hol-n" placeholder="e.g. National Day, shutdown"></label><button class="btn pri" type="submit">Add</button></form>
+          <div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Day</th><th>Description</th><th></th></tr></thead><tbody>
+          ${c.holidays.slice().sort((a, b) => a.d.localeCompare(b.d)).map(h => `<tr><td>${esc(NX.fmtD(NX.dn(h.d)))}</td><td>${DN[NX.dow(NX.dn(h.d))]}</td><td>${esc(h.n || '')}</td><td class="r"><button class="btn sm danger" data-hdel="${esc(h.d)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="empty">No holidays on this calendar.</td></tr>'}
+          </tbody></table></div>
+        </div>
+        <div class="card"><div class="ph" style="margin-bottom:8px"><h3>Preview</h3><div class="pc"><button class="btn sm" data-mv="-3" aria-label="Earlier months">‹</button><button class="btn sm" data-mv="3" aria-label="Later months">›</button></div></div>
+          <div class="mons">${[0, 1, 2].map(k => month(addM(m0, k))).join('')}</div>
+          <p class="legend"><i class="w"></i>Working <i class="o"></i>Rest day <i class="h"></i>Holiday</p></div>
+        <div class="card"><h3>Activities on this calendar</h3><p class="hint">${useCount(c.id)} activit${useCount(c.id) === 1 ? 'y uses' : 'ies use'} ${esc(c.name)}.${sel.length ? '' : ' Select activities on the Schedule tab to assign them here in one go.'}</p>
+          ${sel.length ? `<button class="btn" id="cal-asg">Assign to the ${sel.length} selected activit${sel.length === 1 ? 'y' : 'ies'}</button>` : ''}</div>
+      </div>
+    </div>`;
+    const save = (fn, msg) => { App.commit(p => { const cc = NX.cals(p).find(x => x.id === c.id); fn(cc, p); NX.cals(p); }, 'settings'); if (msg) App.toast(msg); };
+    $('#cal-new', el).addEventListener('click', () => {
+      const t = NX.CAL_TEMPLATES.find(x => x.k === $('#cal-tpl', el).value);
+      const nc = NX.newCal(t ? { name: t.name, workdays: t.workdays.slice(), shifts: t.shifts() } : {});
+      App.calSel = nc.id; App.commit(p => { NX.cals(p).push(nc); }, 'settings'); App.toast('Calendar added');
+    });
+    el.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.cal) { App.calSel = b.dataset.cal; return App.renderCalendars(); }
+      if (b.dataset.mv) { App.calMonth = addM(m0, +b.dataset.mv); return App.renderCalendars(); }
+      if (b.id === 'cal-def') return save((cc, p) => { p.defCal = cc.id; for (const t of p.tasks) if (t.cal === cc.id) t.cal = ''; }, `${c.name} is now the default calendar`);
+      if (b.id === 'cal-dup') { const nc = JSON.parse(JSON.stringify(c)); nc.id = 'cal-' + NX.uid(); nc.name = c.name + ' (copy)'; App.calSel = nc.id; App.commit(p => { NX.cals(p).splice(ci + 1, 0, nc); }, 'settings'); return App.toast('Calendar duplicated'); }
+      if (b.id === 'cal-del') {
+        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = useCount(c.id) ? `Delete; move ${useCount(c.id)} activities to default` : 'Click again to delete'; return; }
+        App.calSel = p.defCal; App.commit(p => { p.cals = p.cals.filter(x => x.id !== c.id); for (const t of p.tasks) if (t.cal === c.id) t.cal = ''; }, 'settings'); return App.toast('Calendar deleted');
+      }
+      if (b.id === 'cal-asg') { const ids = new Set(sel); return save((cc, p) => { for (const t of p.tasks) if (ids.has(t.id)) t.cal = cc.id === p.defCal ? '' : cc.id; }, `Assigned ${sel.length} activit${sel.length === 1 ? 'y' : 'ies'} to ${c.name}`); }
+      if (b.id === 'sh-add') return save(cc => { const last = cc.shifts[cc.shifts.length - 1]; cc.shifts.push(last ? { name: 'Night shift', start: last.end, end: last.start, np: [{ from: last.end, to: NX.hhmm(NX.hm(last.end) + 30), n: 'Toolbox talk and permits' }] } : NX.dayShift(8)); });
+      if (b.dataset.shdel != null) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm'; return; } return save(cc => { cc.shifts.splice(+b.dataset.shdel, 1); }); }
+      if (b.dataset.npadd != null) return save(cc => { const sh = cc.shifts[+b.dataset.npadd]; const st = NX.hm(sh.start) + 4 * 60; sh.np = sh.np || []; sh.np.push({ from: NX.hhmm(st), to: NX.hhmm(st + 15), n: '' }); });
+      if (b.dataset.npdel != null) { const si = +b.closest('[data-si]').dataset.si; return save(cc => { cc.shifts[si].np.splice(+b.dataset.npdel, 1); }); }
+      if (b.dataset.hdel) return save(cc => { cc.holidays = cc.holidays.filter(h => h.d !== b.dataset.hdel); });
+    };
+    el.onchange = e => {
+      const t = e.target;
+      if (t.dataset.c === 'name') { const v = t.value.trim(); if (!v) { App.toast('Give the calendar a name'); return App.renderCalendars(); } return save(cc => { cc.name = v; }); }
+      if (t.dataset.wd != null) { const w = $$('[data-wd]', el).filter(x => x.checked).map(x => +x.dataset.wd); if (!w.length) { App.toast('Keep at least one working day'); return App.renderCalendars(); } return save(cc => { cc.workdays = w; }); }
+      const si = t.closest('[data-si]'); if (!si) return;
+      const k = +si.dataset.si;
+      if (t.dataset.sh) { const v = t.dataset.sh === 'name' ? t.value.trim() || 'Shift' : t.value; if (t.type === 'time' && !v) return App.renderCalendars(); return save(cc => { cc.shifts[k][t.dataset.sh] = v; }); }
+      if (t.dataset.np) { const ni = +t.closest('[data-ni]').dataset.ni; if (t.type === 'time' && !t.value) return App.renderCalendars(); return save(cc => { cc.shifts[k].np[ni][t.dataset.np] = t.dataset.np === 'n' ? t.value.trim() : t.value; }); }
+    };
+    $('#hol-form', el).addEventListener('submit', e => {
+      e.preventDefault();
+      const a = NX.dn($('#hol-a', el).value), b0 = NX.dn($('#hol-b', el).value), n = $('#hol-n', el).value.trim();
+      if (a == null) return App.toast('Pick a date');
+      const b = b0 != null && b0 >= a ? Math.min(b0, a + 366) : a;
+      save(cc => { const have = new Set(cc.holidays.map(h => h.d)); for (let d = a; d <= b; d++) { const s = NX.ds(d); if (!have.has(s)) cc.holidays.push({ d: s, n }); } }, `Added ${b - a + 1} day${b > a ? 's' : ''}`);
     });
   },
 
@@ -913,21 +1033,17 @@ const App = window.NXApp = {
         <label>Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
         <label>Status (data) date <input type="date" data-s="status" value="${esc(p.status)}"></label>
         <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
-        <label>Hours per working day <input type="number" step="0.5" min="1" max="24" data-s="hpd" value="${esc(p.hpd)}"></label>
+        <label>Default calendar <select data-s="defCal">${NX.cals(p).map(c => `<option value="${esc(c.id)}" ${c.id === p.defCal ? 'selected' : ''}>${esc(c.name)} · ${num(NX.calHpd(c), 2)} h/day</option>`).join('')}</select></label>
         <label>Critical when total float ≤ <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
-        <label>Currency for craft rates <input data-s="currency" maxlength="6" placeholder="e.g. USD, AED, INR" value="${esc(p.currency || '')}"></label>
+        <label>Project cost currency <select data-s="currency"><option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === p.currency ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}</select></label>
       </div>
-      <fieldset><legend>Working days</legend>${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="chk"><input type="checkbox" data-wd="${d}" ${p.cal.workdays.includes(d) ? 'checked' : ''}> ${DN[d]}</label>`).join('')}</fieldset>
-      <label class="wide">Holidays and non-working days (one date per line, YYYY-MM-DD)<textarea id="nx-hol" rows="5">${esc((p.cal.holidays || []).join('\n'))}</textarea></label>
       <div class="pc"><button class="btn pri" id="nx-sset">Save settings</button><button class="btn danger" id="nx-sdel">Delete this project</button></div>
-      <p class="hint">Durations, lags and float are in working days. Changing the calendar moves every date.</p></div>`;
+      <p class="hint">Working days, shifts, non-productive time and holidays are set on the <button class="lnk" style="display:inline" data-go="calendars">Project calendars</button> tab. Durations are in working days of each activity's calendar; float is in days of the combined calendar.</p></div>`;
+    $('[data-go]', el).addEventListener('click', () => { App.tab = 'calendars'; App.render(); });
     $('#nx-sset', el).addEventListener('click', () => {
       const v = k => el.querySelector(`[data-s=${k}]`).value;
-      const wd = $$('[data-wd]', el).filter(c => c.checked).map(c => +c.dataset.wd);
-      if (!wd.length) return App.toast('Pick at least one working day');
       if (!NX.dn(v('start'))) return App.toast('Enter a valid start date');
-      const hol = $('#nx-hol', el).value.split(/[\s,;]+/).filter(s => NX.dn(s) != null);
-      App.commit(p => { p.name = v('name').trim() || p.name; p.start = v('start'); p.status = v('status') || p.status; p.deadline = v('deadline'); p.hpd = Math.max(1, +v('hpd') || 8); p.critTF = +v('critTF') || 0; p.currency = v('currency').trim().toUpperCase(); p.cal.workdays = wd; p.cal.holidays = hol; }, 'settings');
+      App.commit(p => { p.name = v('name').trim() || p.name; p.start = v('start'); p.status = v('status') || p.status; p.deadline = v('deadline'); p.defCal = v('defCal'); p.critTF = +v('critTF') || 0; p.currency = v('currency'); NX.cals(p); }, 'settings');
       App.toast('Settings saved');
     });
     $('#nx-sdel', el).addEventListener('click', e => {
