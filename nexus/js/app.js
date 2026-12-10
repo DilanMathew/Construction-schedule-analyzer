@@ -201,7 +201,7 @@ const App = window.NXApp = {
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
 </header>
 <nav class="tabs" role="tablist">
-  ${[['schedule', 'Schedule'], ['progress', 'Progress entry'], ['dash', 'Dashboard'], ['checks', 'Schedule checks'], ['norms', 'Man-hour norms'], ['settings', 'Project settings']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
+  ${[['schedule', 'Schedule'], ['progress', 'Progress entry'], ['manpower', 'Manpower'], ['dash', 'Dashboard'], ['checks', 'Schedule checks'], ['norms', 'Man-hour norms'], ['settings', 'Project settings']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
 </nav>
 <div id="nx-banner" class="banner" hidden></div>
 <section class="pane" data-pane="schedule">
@@ -224,6 +224,7 @@ const App = window.NXApp = {
   <div class="detail" id="nx-detail"></div>
 </section>
 <section class="pane" data-pane="progress"></section>
+<section class="pane" data-pane="manpower"></section>
 <section class="pane" data-pane="dash"></section>
 <section class="pane" data-pane="checks"></section>
 <section class="pane" data-pane="norms"></section>
@@ -553,7 +554,7 @@ const App = window.NXApp = {
     bn.hidden = !p.example;
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
-    ({ schedule: App.renderSchedule, progress: App.renderProgress, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, settings: App.renderSettings })[App.tab]();
+    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, settings: App.renderSettings })[App.tab]();
   },
 
   renderSchedule() {
@@ -713,6 +714,84 @@ const App = window.NXApp = {
     });
   },
 
+  /* ---------- manpower ---------- */
+  renderManpower() {
+    const el = $('[data-pane=manpower]', App.root), { p } = App;
+    const people = p.people || [], cur = p.currency ? ' ' + p.currency : '';
+    const money = v => (+v || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const q = (App.mpq || '').toLowerCase(), cf = App.mpc || '';
+    const crafts = [...new Set([...people.map(x => x.craft).filter(Boolean), ...NX.CRAFTS])];
+    const used = [...new Set(people.map(x => x.craft || 'Unassigned'))].sort();
+    const list = people.filter(x => (!cf || (x.craft || 'Unassigned') === cf) && (!q || (x.id + ' ' + x.name + ' ' + x.craft).toLowerCase().includes(q)));
+    const by = used.map(c => { const g = people.filter(x => (x.craft || 'Unassigned') === c); const sum = g.reduce((s, x) => s + (+x.rate || 0), 0); return { c, n: g.length, avg: g.length ? sum / g.length : 0, sum }; }).sort((a, b) => b.n - a.n || a.c.localeCompare(b.c));
+    const hourly = people.reduce((s, x) => s + (+x.rate || 0), 0);
+    el.innerHTML = `<div class="ph"><div><h2>Manpower</h2><p class="hint">Everyone working on the project. Each person gets a unique ID automatically; IDs are never reused after a deletion. Click a name, craft or rate to change it.</p></div>
+      <div class="pc"><button class="btn" id="mp-csv">Export manpower CSV</button></div></div>
+    <div class="kpis" style="margin-bottom:14px">
+      <div class="kpi"><span>Headcount</span><b>${people.length}</b><em>${used.length} craft type${used.length === 1 ? '' : 's'}</em></div>
+      <div class="kpi"><span>Average craft rate</span><b>${people.length ? money(hourly / people.length) : '–'}</b><em>per hour${esc(cur)}</em></div>
+      <div class="kpi"><span>Crew cost per hour</span><b>${money(hourly)}</b><em>all people${esc(cur)}</em></div>
+      <div class="kpi"><span>Crew cost per day</span><b>${money(hourly * (+p.hpd || 8))}</b><em>at ${esc(p.hpd || 8)} h/day${esc(cur)}</em></div>
+    </div>
+    <form class="mpadd card" id="mp-form" autocomplete="off">
+      <h3>Add a person</h3>
+      <div class="mpf">
+        <label>ID<input value="${esc(NX.mpId(Math.max(+p.mpSeq || 0, people.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0)) + 1))}" disabled></label>
+        <label>Name<input id="mp-name" required placeholder="Full name"></label>
+        <label>Craft type<input id="mp-craft" list="mp-crafts" required placeholder="e.g. Welder"></label>
+        <label>Craft rate (per hour${esc(cur)})<input id="mp-rate" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="0.00"></label>
+        <button class="btn pri" type="submit">Add person</button>
+      </div>
+      <datalist id="mp-crafts">${crafts.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    </form>
+    <div class="mpgrid">
+      <div>
+        <div class="pc" style="margin:14px 0 8px"><input type="search" id="mp-q" placeholder="Search ID, name or craft" value="${esc(App.mpq || '')}" aria-label="Search manpower">
+          <select id="mp-cf" aria-label="Filter by craft"><option value="">All crafts</option>${used.map(c => `<option ${c === cf ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+          <span class="hint" style="margin:0">${list.length} of ${people.length} shown</span></div>
+        <div class="scroll"><table class="tbl mp"><thead><tr><th>ID</th><th>Name</th><th>Craft type</th><th class="r">Rate / hour${esc(cur)}</th><th>Added</th><th></th></tr></thead><tbody>
+        ${list.map(x => `<tr data-id="${esc(x.id)}"><td class="mono">${esc(x.id)}</td>
+          <td><input class="cell" data-f="name" value="${esc(x.name)}" aria-label="Name of ${esc(x.id)}"></td>
+          <td><input class="cell" data-f="craft" list="mp-crafts" value="${esc(x.craft)}" aria-label="Craft of ${esc(x.id)}"></td>
+          <td class="r"><input class="cell r" data-f="rate" type="number" min="0" step="0.01" value="${esc(x.rate)}" aria-label="Rate of ${esc(x.id)}"></td>
+          <td class="mute">${esc(D(x.added))}</td>
+          <td class="r"><button class="btn sm danger" data-del="${esc(x.id)}">Delete</button></td></tr>`).join('') || `<tr><td colspan="6" class="empty">${people.length ? 'Nobody matches the search.' : 'No people yet. Add the first person above.'}</td></tr>`}
+        </tbody></table></div>
+      </div>
+      <div class="card"><h3>By craft</h3><table class="tbl" style="margin-top:6px"><thead><tr><th>Craft</th><th class="r">People</th><th class="r">Avg rate</th><th class="r">Cost / hour</th></tr></thead><tbody>
+        ${by.map(b => `<tr><td><button class="lnk" data-cf="${esc(b.c)}">${esc(b.c)}</button></td><td class="r">${b.n}</td><td class="r">${money(b.avg)}</td><td class="r">${money(b.sum)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No people yet.</td></tr>'}
+        </tbody>${by.length ? `<tfoot><tr><td><b>Total</b></td><td class="r"><b>${people.length}</b></td><td class="r"><b>${people.length ? money(hourly / people.length) : ''}</b></td><td class="r"><b>${money(hourly)}</b></td></tr></tfoot>` : ''}</table></div>
+    </div>`;
+    $('#mp-form', el).addEventListener('submit', e => {
+      e.preventDefault();
+      const name = $('#mp-name', el).value.trim(), craft = $('#mp-craft', el).value.trim(), rate = parseFloat($('#mp-rate', el).value);
+      if (!name || !craft || !(rate >= 0)) return App.toast('Enter a name, a craft type and a rate');
+      let made;
+      App.commit(p => { made = NX.addPerson(p, { name, craft, rate }); }, 'settings');
+      App.toast(`Added ${made.id} ${made.name}`);
+      setTimeout(() => { const n = $('#mp-name', App.root); if (n) n.focus(); }, 0);
+    });
+    $('#mp-q', el).addEventListener('input', e => { App.mpq = e.target.value; const pos = e.target.selectionStart; App.renderManpower(); const n = $('#mp-q', el); n.focus(); n.setSelectionRange(pos, pos); });
+    $('#mp-cf', el).addEventListener('change', e => { App.mpc = e.target.value; App.renderManpower(); });
+    el.onclick = e => {
+      const c = e.target.closest('[data-cf]'); if (c) { App.mpc = c.dataset.cf; App.renderManpower(); return; }
+      const b = e.target.closest('[data-del]'); if (!b) return;
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm'; return; }
+      const id = b.dataset.del;
+      App.commit(p => { p.people = (p.people || []).filter(x => x.id !== id); }, 'settings');
+      App.toast(`Deleted ${id}`);
+    };
+    el.querySelector('tbody').addEventListener('change', e => {
+      const inp = e.target.closest('.cell'); if (!inp) return;
+      const id = inp.closest('tr').dataset.id, f = inp.dataset.f;
+      let v = inp.value.trim();
+      if (f === 'name' && !v) { App.toast('Name cannot be empty'); return App.renderManpower(); }
+      if (f === 'rate') { v = parseFloat(v); if (!(v >= 0)) { App.toast('Enter a rate of 0 or more'); return App.renderManpower(); } }
+      App.commit(p => { const x = p.people.find(o => o.id === id); if (x) x[f] = v; }, 'settings');
+    });
+    $('#mp-csv', el).addEventListener('click', () => { const t = NX.toCSV(NX.manpowerRows(p)); saveFile(App.fname('csv').replace(/\.csv$/, '-manpower.csv'), t, t); });
+  },
+
   /* ---------- dashboard ---------- */
   renderDash() {
     const el = $('[data-pane=dash]', App.root), { p, S } = App;
@@ -836,6 +915,7 @@ const App = window.NXApp = {
         <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
         <label>Hours per working day <input type="number" step="0.5" min="1" max="24" data-s="hpd" value="${esc(p.hpd)}"></label>
         <label>Critical when total float ≤ <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
+        <label>Currency for craft rates <input data-s="currency" maxlength="6" placeholder="e.g. USD, AED, INR" value="${esc(p.currency || '')}"></label>
       </div>
       <fieldset><legend>Working days</legend>${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="chk"><input type="checkbox" data-wd="${d}" ${p.cal.workdays.includes(d) ? 'checked' : ''}> ${DN[d]}</label>`).join('')}</fieldset>
       <label class="wide">Holidays and non-working days (one date per line, YYYY-MM-DD)<textarea id="nx-hol" rows="5">${esc((p.cal.holidays || []).join('\n'))}</textarea></label>
@@ -847,7 +927,7 @@ const App = window.NXApp = {
       if (!wd.length) return App.toast('Pick at least one working day');
       if (!NX.dn(v('start'))) return App.toast('Enter a valid start date');
       const hol = $('#nx-hol', el).value.split(/[\s,;]+/).filter(s => NX.dn(s) != null);
-      App.commit(p => { p.name = v('name').trim() || p.name; p.start = v('start'); p.status = v('status') || p.status; p.deadline = v('deadline'); p.hpd = Math.max(1, +v('hpd') || 8); p.critTF = +v('critTF') || 0; p.cal.workdays = wd; p.cal.holidays = hol; }, 'settings');
+      App.commit(p => { p.name = v('name').trim() || p.name; p.start = v('start'); p.status = v('status') || p.status; p.deadline = v('deadline'); p.hpd = Math.max(1, +v('hpd') || 8); p.critTF = +v('critTF') || 0; p.currency = v('currency').trim().toUpperCase(); p.cal.workdays = wd; p.cal.holidays = hol; }, 'settings');
       App.toast('Settings saved');
     });
     $('#nx-sdel', el).addEventListener('click', e => {

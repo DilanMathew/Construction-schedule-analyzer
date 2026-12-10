@@ -53,11 +53,24 @@ NX.newProject = (name) => ({
   start: today(), status: today(), deadline: '',
   cal: { workdays: [1,2,3,4,5], holidays: [] }, hpd: 8,
   locked: false, baseline: null, updated: Date.now(),
-  tasks: [], links: []
+  tasks: [], links: [], people: [], mpSeq: 0, currency: ''
 });
 
 NX.newTask = (o) => Object.assign({ id: uid(), code: '', name: 'New activity', lvl: 0, type: 'task', dur: 5,
   qty: 0, unit: '', norm: 0, pf: 1, mh: 0, crew: 0, cstr: '', cdate: '', rec: [], as: '', af: '', notes: '' }, o || {});
+
+/* ---------- manpower ---------- */
+NX.CRAFTS = ['Pipefitter', 'Welder', 'Rigger', 'Steel erector', 'Electrician', 'Instrument technician', 'Mechanical fitter', 'Scaffolder', 'Carpenter', 'Steel fixer', 'Mason', 'Concrete worker', 'Painter', 'Insulator', 'Crane operator', 'Equipment operator', 'Helper', 'Foreman', 'Supervisor', 'QC inspector', 'HSE officer', 'Engineer'];
+NX.mpId = n => 'MP-' + String(n).padStart(4, '0');
+/* Next ID is one past the highest ever issued, so IDs are never reused after a deletion. */
+NX.addPerson = (p, o) => {
+  p.people = p.people || [];
+  const top = p.people.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0);
+  p.mpSeq = Math.max(+p.mpSeq || 0, top) + 1;
+  const x = { id: NX.mpId(p.mpSeq), name: String(o.name || '').trim(), craft: String(o.craft || '').trim(), rate: +o.rate || 0, added: o.added || today() };
+  p.people.push(x); return x;
+};
+NX.manpowerRows = (p) => [['ID', 'Name', 'Craft type', 'Craft rate (per hour)' + (p.currency ? ' ' + p.currency : ''), 'Added'], ...(p.people || []).map(x => [x.id, x.name, x.craft, x.rate, x.added || ''])];
 
 /* Assign missing activity codes and make them unique. */
 NX.fixCodes = (p) => {
@@ -615,6 +628,7 @@ NX.toXLSX = (S, XLSX) => {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cr), 'Critical path');
   const mh = [['WBS', 'Name', 'Man-hours', 'Earned MH', '% complete', 'Weight %'], ...p.tasks.map((t, i) => [st.wbs[i], '  '.repeat(t.lvl) + t.name, Math.round(r[i].mh), Math.round(r[i].emh), Math.round(r[i].pct * 1000) / 10, r[i].sum ? '' : Math.round(r[i].weight * 10000) / 100])];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mh), 'Man-hours');
+  if ((p.people || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.manpowerRows(p)), 'Manpower');
   const sc = [['Week ending', 'Planned ' + cur.unit, 'Planned cum', 'Planned %', 'Earned cum', 'Earned %'], ...cur.pts.map(x => [ds(x.end), Math.round(x.pplan), Math.round(x.plan), cur.total ? Math.round(x.plan / cur.total * 1000) / 10 : 0, x.earned == null ? '' : Math.round(x.earned), x.earned == null || !cur.total ? '' : Math.round(x.earned / cur.total * 1000) / 10])];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sc), 'S-curve');
   return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
@@ -696,6 +710,11 @@ NX.example = () => {
   // baseline from the original plan
   const B = {}; p.tasks.forEach((t, i) => { if (!S0.r[i].sum) B[t.id] = { s: ds(S0.es(i)), f: ds(S0.ef(i)), d: S0.r[i].dur }; });
   p.baseline = B; p.baselineAt = p.start;
+  p.currency = 'USD';
+  [['Ahmed Rahman', 'Foreman', 38], ['Luis Ortega', 'Pipefitter', 31], ['Sanjay Kumar', 'Pipefitter', 30], ['Peter Novak', 'Welder', 34], ['Ravi Menon', 'Welder', 34], ['Tomasz Wilk', 'Welder', 33.5],
+   ['James Okafor', 'Rigger', 28], ['Daniel Silva', 'Steel erector', 29], ['Mohammed Saleh', 'Steel erector', 29], ['Anil Thomas', 'Electrician', 32], ['Grace Mensah', 'Electrician', 32],
+   ['Kevin Walsh', 'Instrument technician', 35], ['Arjun Nair', 'Scaffolder', 24], ['Marco Rossi', 'Crane operator', 36], ['Joseph Mathew', 'Helper', 18], ['Samuel Adeyemi', 'Helper', 18]]
+    .forEach(([name, craft, rate]) => NX.addPerson(p, { name, craft, rate, added: p.start }));
   p.deadline = ds(S0.finishDate);
   return p;
 };
