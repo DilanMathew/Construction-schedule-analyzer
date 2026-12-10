@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Man-hour norms</title>
+<meta name="claude:search" content="A reference rate book of 397 indicative man-hour norms across 28 construction trades, from piping welds and equipment setting to cable pulling, loop checks, solar, MEP and civil work. Search and filter the tables, pick a norm and turn a quantity into man-hours and a crew duration, then build a multi-line labour estimate you can copy. Looks like a site estimator's handbook with a safety-yellow calculator band.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE work tool: an estimator's rate book, dense and exact
+   IDEA the site handbook / rate book with a hi-vis calculator tab
+   PICTURE live result: big man-hours figure and a strip of crew-day blocks
+   COLOUR white ground, near-black ink, safety yellow band, steel blue accent
+   TYPE Barlow Condensed (site signage) + Barlow
+   LAYOUT title, then yellow calculator band (inputs left, result right); filter bar; trade tables; notes. Phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#1b1d1f,#eceae4);--mute:light-dark(#5d6166,#a3a6aa);--line:light-dark(#dfe1e3,#2c3034);--panel:light-dark(#f4f5f6,#1b1e21);--hv:light-dark(#ffd200,#e8bd00);--hvink:#1b1d1f;--acc:light-dark(#1f5fa8,#7fb2ee);--hl:light-dark(#fff6c2,#3a3410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:30px;margin-bottom:12px}
+h3{font-size:22px;margin:28px 0 8px}
+a{color:var(--acc)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:20px}
+.lede{max-width:68ch;margin:12px 0 0;font-size:17px}
+.note{font-size:14px;color:var(--mute);max-width:80ch;margin:10px 0 0}
+.calc{background:var(--hv);color:var(--hvink)}
+.calc .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,44px)}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;align-content:start}
+.f .full{grid-column:1/-1}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input,select,button{font:inherit;font-size:16px}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid #1b1d1f;border-radius:6px;background:#fff;color:#1b1d1f}
+.calc input:focus,.calc select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.normline{font-size:14px;margin-top:4px}
+.res{background:#1b1d1f;color:#fff;border-radius:10px;padding:clamp(18px,2.5vw,28px);display:flex;flex-direction:column;gap:14px}
+.big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(56px,9vw,96px);line-height:.95;white-space:nowrap;color:#ffd200}
+.big small{font-size:.35em;color:#fff;margin-left:8px}
+.sum{font-size:15px;color:#d6d8da;margin:0}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px}
+.kp div{border-top:1px solid #45494d;padding-top:6px}
+.kp b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:28px;white-space:nowrap}
+.kp span{font-size:13px;color:#b9bcbf}
+.days{display:flex;flex-wrap:wrap;gap:3px}
+.days i{width:12px;height:12px;border-radius:2px;background:#ffd200}
+.days i.p{background:linear-gradient(90deg,#ffd200 var(--w),#3a3e42 var(--w))}
+.days i.wk{margin-right:5px}
+.dlbl{font-size:13px;color:#b9bcbf}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button{min-height:44px;padding:8px 16px;border-radius:6px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;font-weight:600}
+button.pri{background:#ffd200;color:#1b1d1f;border-color:#ffd200}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(1px)}
+.est{margin-top:4px}
+.est table{width:100%;border-collapse:collapse;font-size:14px}
+.est td,.est th{padding:6px 4px;border-bottom:1px solid #3a3e42;text-align:left}
+.est .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.est tfoot td{font-weight:700;border:0}
+.x{min-height:32px;padding:2px 8px;border:0;color:#b9bcbf}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar input{flex:1 1 240px;border-color:var(--line);background:var(--panel);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-weight:500;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.count{font-size:14px;color:var(--mute);white-space:nowrap}
+.toc{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;margin:6px 0 10px}
+.toc a{white-space:nowrap;text-decoration:none}
+.toc a:hover{text-decoration:underline}
+.sec{margin-top:30px}
+.sec>h2{border-bottom:3px solid var(--hv);padding-bottom:6px}
+.scroll{overflow-x:auto}
+table.n{width:100%;border-collapse:collapse;font-size:15px}
+table.n th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:1.5px solid var(--ink);padding:6px 8px}
+table.n td{padding:7px 8px;border-bottom:1px solid var(--line)}
+table.n tr.r{cursor:pointer}
+table.n tr.r:hover td{background:var(--panel)}
+table.n tr.on td{background:var(--hl)}
+table.n .u{white-space:nowrap;color:var(--mute);width:7em}
+table.n .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;width:6em}
+table.n th.v{text-align:right}
+.empty{padding:24px;background:var(--panel);border-radius:8px;display:none}
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);border-top:1px solid var(--line)}
+.formula{font-family:"Barlow Condensed",sans-serif;font-size:24px;background:var(--panel);border-left:6px solid var(--hv);padding:12px 16px;margin:10px 0}
+dl{margin:0}dt{font-weight:600;margin-top:14px}dd{margin:4px 0 0}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+@media(max-width:820px){.calc .wrap,.how{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){html{scroll-padding-top:170px}table.n{font-size:14px}table.n td,table.n th{padding:6px 4px}table.n .u{width:auto}.f{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.days i{animation:pop .25s ease-out both}@keyframes pop{from{transform:scaleY(.2);opacity:0}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Man-hour norms for construction estimating</h1>
+<p class="lede">397 indicative norms across 28 trades, from butt welds and pipe erection to cable pulling, loop checks and engineering deliverables. Pick a norm, enter a quantity and turn it into man-hours and a crew duration.</p>
+<p class="note"><strong>Indicative values only.</strong> Typical planning figures for direct craft labour (engineering and procurement items are office man-hours), rounded from commonly published estimating ranges. Real productivity depends on country, site, crew, method, access and specification: calibrate against your own records and apply a productivity factor.</p>
+</div></header>
+
+<section class="band calc" aria-label="Estimator"><div class="wrap">
+<form class="f" id="f" autocomplete="off">
+<div class="full"><label for="norm">Activity norm</label><select id="norm"></select><div class="normline" id="nl"></div></div>
+<div><label for="qty">Quantity</label><input id="qty" type="number" min="0" step="any" inputmode="decimal" value="1200"></div>
+<div><label for="pf">Productivity factor</label><input id="pf" type="number" min="0" step="0.05" inputmode="decimal" value="1.25"></div>
+<div><label for="crew">Crew size</label><input id="crew" type="number" min="1" step="1" inputmode="numeric" value="6"></div>
+<div><label for="hpd">Hours per day</label><input id="hpd" type="number" min="1" max="24" step="0.5" inputmode="decimal" value="10"></div>
+<div class="full"><label for="cn">Custom norm (MH / unit, optional)</label><input id="cn" type="number" min="0" step="any" inputmode="decimal" placeholder="Leave blank to use the selected norm"></div>
+</form>
+<div class="res" aria-live="polite">
+<div class="big" id="mh">0<small>man-hours</small></div>
+<p class="sum" id="sum"></p>
+<div class="kp"><div><b id="dd">0</b><span>working days</span></div><div><b id="wk">0</b><span>weeks at 5 days</span></div><div><b id="cd">0</b><span>crew-days</span></div></div>
+<div><div class="days" id="days" aria-hidden="true"></div><div class="dlbl" id="dl"></div></div>
+<div class="btns"><button class="pri" type="button" id="add">Add to estimate</button><button type="button" id="rst">Reset</button></div>
+<div class="est"><table><thead><tr><th>Line</th><th class="n">Qty</th><th class="n">MH</th><th></th></tr></thead><tbody id="eb"></tbody><tfoot><tr><td>Total</td><td></td><td class="n" id="et">0</td><td></td></tr></tfoot></table>
+<div class="btns" style="margin-top:10px"><button type="button" id="cp">Copy estimate</button><button type="button" id="clr">Clear lines</button><span class="dlbl" id="msg" style="align-self:center"></span></div>
+<div class="dlbl" id="smp"></div></div>
+</div>
+</div></section>
+
+<div class="bar"><div class="wrap">
+<input id="q" type="search" placeholder="Search activities, units or trades, e.g. valve, m², loop" aria-label="Search norms">
+<div class="chips" id="chips"></div>
+<span class="count" id="cnt"></span>
+</div></div>
+
+<main class="band" style="padding-top:16px"><div class="wrap">
+<nav class="toc" id="toc" aria-label="Trades"></nav>
+<p class="note" style="margin-top:0">Click any row to load it into the estimator.</p>
+<div id="tables"></div>
+<div class="empty" id="none">No norms match that search. Try a broader word such as "weld", "cable" or "concrete".</div>
+</div></main>
+
+<section class="band how"><div>
+<h2>How a norm turns into a duration</h2>
+<p>A norm is the man-hours needed to install one unit of work under reference conditions. The estimate for an activity is:</p>
+<div class="formula">Man-hours = Quantity × Norm × Productivity factor</div>
+<p>Example: 1,200 inch-dia of field butt welds in carbon steel, standard wall, at 1.2 MH per inch-dia with a site factor of 1.25 gives 1,200 × 1.2 × 1.25 = <strong>1,800 man-hours</strong>. A crew of 6 working 10-hour days needs 1,800 ÷ (6 × 10) = <strong>30 working days</strong>.</p>
+<p>A factor above 1 means slower than reference: congested plant, hot or cold climate, shutdown work, poor access or a new crew. Below 1 means better than reference, such as repetitive shop work.</p>
+</div><div>
+<h2>Common questions</h2>
+<dl>
+<dt>What is a man-hour norm?</dt><dd>The labour needed for one unit of work, such as one inch-diameter of butt weld or one tonne of structural steel, under reference conditions.</dd>
+<dt>What is an inch-dia?</dt><dd>Inch-diameter is the standard unit for piping weld work: nominal pipe size in inches times the number of joints. Ten 6-inch welds are 60 inch-dia.</dd>
+<dt>Are these accurate for my project?</dt><dd>They are planning values. Site productivity can differ by a factor of two or more between regions and projects, so use them for early estimates and calibrate with your own historical data.</dd>
+<dt>Can I use my own norms?</dt><dd>Yes. Type a custom norm in the estimator and it replaces the selected one for that line.</dd>
+</dl>
+</div></section>
+
+<footer class="band"><div class="wrap">Norm values compiled from the public table at <a href="https://planline.app/man-hour-norms/">planline.app/man-hour-norms</a> (updated 10 October 2026). Indicative only; check them against your own project records.</div></footer>
+
+<script>
+{
+const D=[{"s":"Oil & gas (EPCM)","t":"Piping fabrication (shop)","r":[["Butt weld, CS, STD (shop)","inch-dia",0.7],["Butt weld, CS, XS / Sch 80 (shop)","inch-dia",0.94],["Butt weld, CS, Sch 160 (shop)","inch-dia",1.4],["Butt weld, SS, STD (shop)","inch-dia",0.98],["Butt weld, SS, XS / Sch 80 (shop)","inch-dia",1.3],["Butt weld, SS, Sch 160 (shop)","inch-dia",2],["Butt weld, alloy/Cr-Mo, STD (shop)","inch-dia",1.3],["Butt weld, alloy/Cr-Mo, XS / Sch 80 (shop)","inch-dia",1.7],["Butt weld, alloy/Cr-Mo, Sch 160 (shop)","inch-dia",2.5],["Butt weld, duplex, STD (shop)","inch-dia",1.5],["Butt weld, duplex, XS / Sch 80 (shop)","inch-dia",2],["Butt weld, duplex, Sch 160 (shop)","inch-dia",2.9],["Socket weld, CS (shop)","inch-dia",0.45],["Socket weld, SS (shop)","inch-dia",0.63],["Cut and bevel, CS (shop)","inch-dia",0.25],["Branch / olet connection, CS (shop)","inch-dia",1],["Spool fabrication all-in, CS (shop)","inch-dia",1.8]]},{"s":"Oil & gas (EPCM)","t":"Welding & NDT","r":[["Butt weld, CS, STD (field)","inch-dia",1.2],["Butt weld, CS, XS / Sch 80 (field)","inch-dia",1.6],["Butt weld, CS, Sch 160 (field)","inch-dia",2.4],["Butt weld, SS, STD (field)","inch-dia",1.7],["Butt weld, SS, XS / Sch 80 (field)","inch-dia",2.3],["Butt weld, SS, Sch 160 (field)","inch-dia",3.4],["Butt weld, alloy/Cr-Mo, STD (field)","inch-dia",2.2],["Butt weld, alloy/Cr-Mo, XS / Sch 80 (field)","inch-dia",2.9],["Butt weld, alloy/Cr-Mo, Sch 160 (field)","inch-dia",4.3],["Butt weld, duplex, STD (field)","inch-dia",2.5],["Butt weld, duplex, XS / Sch 80 (field)","inch-dia",3.4],["Butt weld, duplex, Sch 160 (field)","inch-dia",5],["Socket weld, CS (field)","inch-dia",0.75],["Socket weld, SS (field)","inch-dia",1],["Radiography (RT), per film","sheet",0.6],["Radiography (RT), joint up to 6\"","joint",1.2],["Radiography (RT), joint 8\" to 24\"","joint",3],["Ultrasonic test (UT), per joint","joint",1.5],["Dye penetrant test (PT), per joint","joint",0.5],["Magnetic particle test (MT), per joint","joint",0.6],["Positive material identification (PMI)","point",0.25],["PWHT, 2\" joint (local heat treatment)","joint",3],["PWHT, 6\" joint (local heat treatment)","joint",5],["PWHT, 12\" joint (local heat treatment)","joint",8],["PWHT, 24\" joint (local heat treatment)","joint",14]]},{"s":"Oil & gas (EPCM)","t":"Piping erection","r":[["Pipe erection, up to 6\" (average)","m",1.5],["Pipe erection, 8\" to 16\" (average)","m",3.5],["Small-bore pipe erection, up to 1-1/2\"","m",0.6],["Pipe handling and erection, 2\" NPS","m",0.8],["Pipe handling and erection, 4\" NPS","m",1.2],["Pipe handling and erection, 6\" NPS","m",1.6],["Pipe handling and erection, 8\" NPS","m",2],["Pipe handling and erection, 12\" NPS","m",3],["Pipe handling and erection, 16\" NPS","m",3.8],["Pipe handling and erection, 20\" NPS","m",4.8],["Pipe handling and erection, 24\" NPS","m",5.8],["Pipe handling and erection, 36\" NPS","m",9],["Spool erection, prefabricated","MT",25],["Valve installation, up to 6\" (average)","each",2.5],["Valve, screwed / socket weld, up to 1-1/2\"","each",1],["Manual valve, flanged, 2\"","each",1.5],["Manual valve, flanged, 6\"","each",4.5],["Manual valve, flanged, 12\"","each",10],["Manual valve, flanged, 24\"","each",30],["Motor-operated valve (MOV), 4\"","each",10],["Motor-operated valve (MOV), 8\"","each",18],["Motor-operated valve (MOV), 16\"","each",30],["Pressure safety valve, up to 4\"","each",6],["Flanged joint bolt-up, 2\"","joint",1],["Flanged joint bolt-up, 6\"","joint",2],["Flanged joint bolt-up, 12\"","joint",4],["Flanged joint bolt-up, 24\"","joint",9],["Controlled torquing / tensioning, per joint","joint",3],["Pipe supports, fabricate and fix","kg",0.12],["Standard support (shoe, guide, clamp)","each",2.5],["Spring hanger / variable support","each",8],["Hydrotest and flushing (average)","m",0.12],["Pneumatic test","m",0.1],["Water flushing","m",0.08],["Reinstatement after test, per test pack","each",16]]},{"s":"Oil & gas (EPCM)","t":"Mechanical equipment","r":[["Pump set installation and alignment (average)","each",40],["Pump set, motor up to 15 kW","each",30],["Pump set, motor 15 to 75 kW","each",50],["Pump set, motor 75 to 250 kW","each",90],["Pump set, motor above 250 kW","each",160],["Vertical can / turbine pump","each",120],["Centrifugal compressor train","MT",30],["Reciprocating compressor","MT",35],["Static equipment erection (average)","MT",12],["Horizontal vessel / drum","MT",10],["Column / tower, single lift","MT",14],["Column dressing (platforms, ladders)","MT",40],["Shell-and-tube exchanger","MT",12],["Exchanger bundle pull / reinsert","each",24],["Air-cooled exchanger, assembly and erection","MT",20],["Fired heater, erection","MT",45],["Refractory castable lining","m³",30],["Packaged skid","MT",8],["Column trays, up to 2 m diameter","each",6],["Column trays, above 2 m diameter","each",12]]},{"s":"Oil & gas (EPCM)","t":"Tanks","r":[["API 650 bottom plates, lay and weld","MT",22],["API 650 shell plates, erect and weld","MT",30],["Fixed cone roof incl. structure","MT",35],["Floating roof (external / internal)","MT",50],["Tank nozzle, up to 6\"","each",6],["Tank nozzle, 8\" and above","each",14],["Tank manway","each",10],["Spiral stairway and platforms","MT",45],["Vacuum box test of bottom welds","m",0.1],["Tank hydrotest, fill, hold and drain","each",80]]},{"s":"Oil & gas (EPCM)","t":"Electrical","r":[["Power cable laying, up to 4C x 95 mm²","m",0.15],["LV cable laying, up to 4C x 16 mm²","m",0.08],["LV cable laying, 4C x 120 to 240 mm²","m",0.25],["Control cable laying","m",0.06],["HV cable, 6.6 / 11 kV, 3C x 95 to 240 mm²","m",0.35],["LV cable termination (average)","each",1.5],["Gland and terminate LV cable, up to 16 mm²","each",1],["Gland and terminate LV cable, 25 to 95 mm²","each",2],["Gland and terminate LV cable, 120 to 240 mm²","each",3.5],["HV termination kit, 11 kV","each",8],["Cable tray installation (average)","m",0.6],["Cable tray, 150 mm wide","m",0.4],["Cable tray, 600 mm wide","m",0.9],["Conduit with wiring","m",0.35],["Earthing strip / conductor","m",0.3],["Earth pit with electrode","each",6],["Transformer, up to 500 kVA","each",30],["Transformer, 1 to 2.5 MVA","each",60],["Transformer, 5 to 10 MVA","each",150],["Transformer, 20 to 40 MVA","each",350],["Panel / switchboard installation (average)","each",16],["LV switchgear, per panel","each",12],["MV switchgear, per panel","each",24],["MCC, per vertical section","each",10],["Motor connection, up to 75 kW","each",4],["Light fixture installation","each",1.5],["Electrical heat tracing cable","m",0.25],["CP impressed-current anode bed","each",40],["CP transformer-rectifier","each",24],["CP test point","each",4]]},{"s":"Oil & gas (EPCM)","t":"Instrumentation & control","r":[["Field instrument installation (average)","each",4],["Pressure transmitter / switch","each",4],["Differential pressure / flow transmitter","each",6],["Level transmitter (DP / radar)","each",8],["Temperature element with thermowell","each",3],["Pressure gauge","each",1.5],["Inline flowmeter, up to 4\"","each",8],["Control valve, 2\" (install and hook-up)","each",4],["Control valve, 4\" (install and hook-up)","each",7],["Control valve, 8\" (install and hook-up)","each",14],["Control valve, 12\" (install and hook-up)","each",22],["Process analyser","each",24],["Impulse tubing, SS, 1/2\"","m",0.8],["Instrument cable, single pair / triad","m",0.05],["Instrument multicore cable","m",0.12],["Instrument junction box","each",6],["Instrument termination, per core","each",0.2],["DCS system cabinet","each",24],["SIS / ESD cabinet","each",24],["Instrument bench calibration","each",2],["Loop check","loop",3],["Gas detector","each",3],["Flame detector","each",4]]},{"s":"Oil & gas (EPCM)","t":"Insulation","r":[["Pipe insulation with cladding (average)","m",0.8],["Hot insulation with cladding, 2\" pipe","m",0.5],["Hot insulation with cladding, 4\" pipe","m",0.7],["Hot insulation with cladding, 8\" pipe","m",1.1],["Hot insulation with cladding, 12\" pipe","m",1.5],["Hot insulation with cladding, 24\" pipe","m",2.6],["Cold insulation with vapour barrier, 2\" pipe","m",0.9],["Cold insulation with vapour barrier, 4\" pipe","m",1.3],["Cold insulation with vapour barrier, 8\" pipe","m",2],["Cold insulation with vapour barrier, 12\" pipe","m",2.7],["Cold insulation with vapour barrier, 24\" pipe","m",4.7],["Equipment hot insulation","m²",1.2],["Equipment cold insulation","m²",2.2]]},{"s":"Oil & gas (EPCM)","t":"Painting & coating","r":[["Abrasive blasting to Sa 2.5","m²",0.25],["Three-coat system, shop","m²",0.4],["Three-coat system, field incl. surface prep","m²",0.7],["Field touch-up of shop coating","m²",0.5],["Pipe painting, up to 4\"","m",0.15],["Galvanising touch-up (zinc-rich)","m²",0.5],["Thermal-sprayed aluminium (TSA)","m²",1]]},{"s":"Oil & gas (EPCM)","t":"Fireproofing","r":[["Cementitious fireproofing, 25 mm","m²",1.2],["Cementitious fireproofing, 50 mm","m²",1.8],["Intumescent, thin-film","m²",0.8],["Epoxy intumescent (hydrocarbon fire)","m²",1.2],["Concrete encasement fireproofing","m³",20]]},{"s":"Oil & gas (EPCM)","t":"Scaffolding","r":[["Scaffold erection, system","m³",0.12],["Scaffold dismantling, system","m³",0.06],["Scaffold, tube and clamp, erect and dismantle","m³",0.25],["Hanging / cantilever scaffold","m²",1.5]]},{"s":"Oil & gas (EPCM)","t":"Civil & foundations","r":[["Site clearing and grubbing","m²",0.02],["Bulk excavation, mechanical","m³",0.1],["Bored pile, 600 mm diameter","m",1.2],["Bored pile, 1000 mm diameter","m",2],["Driven precast concrete pile","m",0.6],["Blinding / lean concrete","m³",3],["Formwork, foundations","m²",1.6],["Reinforcement, foundations","MT",22],["Concrete, equipment foundation","m³",5],["Concrete, pipe rack column / foundation","m³",8],["Precast pipe sleeper, set in place","m",1.5],["Anchor bolt setting","each",1.5],["Cementitious grout under baseplate","m³",30],["Epoxy grout under machinery","m³",60],["Concrete paving, 150 mm","m²",0.6],["Bund / dyke wall, concrete","m³",9],["Chain-link security fence","m",1.2],["Manhole / sump pit","each",24]]},{"s":"Oil & gas (EPCM)","t":"Structural steel","r":[["Steel fabrication, light (<30 kg/m)","MT",45],["Steel fabrication, medium (30 to 75 kg/m)","MT",35],["Steel fabrication, heavy (>75 kg/m)","MT",25],["Steel erection, light","MT",28],["Steel erection, medium","MT",20],["Steel erection, heavy","MT",14],["Pipe rack steel erection","MT",18],["Miscellaneous steel (brackets, platforms)","MT",60],["Grating installation","m²",0.8],["Handrail and toe plate","m",1],["Stairs and stair towers","MT",50]]},{"s":"Oil & gas (EPCM)","t":"Cross-country pipelines","r":[["ROW clearing and grading","km",300],["Pipe stringing","joint",0.8],["Mainline weld, 8\" (spread crew)","joint",6],["Mainline weld, 12\" (spread crew)","joint",9],["Mainline weld, 16\" (spread crew)","joint",12],["Mainline weld, 24\" (spread crew)","joint",18],["Mainline weld, 36\" (spread crew)","joint",30],["Mainline weld, 48\" (spread crew)","joint",42],["AUT of mainline weld","joint",1.5],["Field joint coating (HSS / FBE)","joint",2],["Trenching, mechanical","m",0.25],["Lowering-in","m",0.15],["Backfill","m",0.15],["ROW reinstatement","km",200],["HDD crossing, up to 24\"","m",4],["Road crossing, auger bore with casing","each",120],["River crossing, open-cut","m",15],["Tie-in weld","each",40],["Hydrotest","km",60],["Pipeline CP test point","each",6],["Block valve station","each",400],["Pig launcher / receiver","each",300]]},{"s":"Oil & gas (EPCM)","t":"Pre-commissioning & commissioning","r":[["System walkdown and punch listing","system",16],["Punch-list clearance","system",24],["Motor solo run, LV","each",4],["Motor solo run, HV","each",8],["Loop function test","loop",2],["Cause and effect / SIF test","each",6],["DCS / SIS I/O commissioning","point",0.5],["Nitrogen / helium leak test","system",24],["Drying and inerting","system",40],["Package unit commissioning","module",80],["Compressor run-in","each",200],["Pre-startup safety review","each",24],["Performance test run","system",160]]},{"s":"Engineering & procurement","t":"Engineering deliverables","r":[["Engineering drawing, A1 sheet (general)","sheet",40],["Document review and comments","doc",4],["Design calculation note","doc",24],["Bill of quantities preparation","sheet",3],["Process flow diagram (PFD)","sheet",80],["P&ID, new sheet","sheet",120],["Plot plan","sheet",120],["Piping GA drawing","sheet",80],["Isometric, model-extracted","sheet",3],["Isometric, manual drafting","sheet",8],["Pipe stress analysis, critical line","each",16],["3D model, per plant area","each",400],["Material take-off (MTO), per area","doc",40],["Process datasheet","doc",12],["Mechanical equipment datasheet","doc",16],["Instrument datasheet","doc",4],["Technical specification","doc",80],["Structural steel drawing","sheet",40],["Foundation / civil drawing","sheet",30],["Single-line diagram (SLD)","sheet",40],["Cable schedule","sheet",4],["Cable tray / lighting layout","sheet",40],["Instrument index, per 100 tags","doc",16],["I/O list","sheet",6],["Loop diagram","sheet",3],["Instrument hook-up drawing","sheet",8],["Cause and effect chart","sheet",16],["Control narrative","doc",60],["HAZOP, per node","each",12]]},{"s":"Engineering & procurement","t":"Procurement & inspection","r":[["Material requisition","doc",16],["RFQ package","set",24],["Technical bid evaluation","doc",32],["Commercial bid evaluation","doc",8],["Purchase order issue","each",16],["Vendor document review","doc",3],["Expediting, per PO-month","each",4],["Inspection visit","each",12],["Factory acceptance test (FAT)","each",40]]},{"s":"Engineering & procurement","t":"Software & IT","r":[["Development effort per function point","FP",8],["UI screen, medium complexity","screen",16],["API endpoint with tests","endpoint",12],["Test case writing","test case",1],["Test case execution","test case",0.5],["Technical documentation","page",2]]},{"s":"Power & renewables","t":"Solar PV","r":[["Driven pile / post for PV structure","each",0.4],["Fixed-tilt structure assembly","MT",25],["Single-axis tracker row assembly","each",16],["PV module installation","each",0.15],["DC string cabling","m",0.03],["Cable trench, excavate and backfill","m",0.4],["Combiner box","each",4],["String inverter","each",4],["Central inverter / inverter skid","each",60],["MV transformer, 2.5 to 4 MVA","each",60],["Plant SCADA and monitoring","system",80],["String test (Voc, IV curve)","each",0.4]]},{"s":"Power & renewables","t":"Wind","r":[["WTG foundation reinforcement","MT",30],["WTG foundation concrete, pumped","m³",2],["Anchor cage assembly","each",120],["Tower section erection","each",60],["Nacelle lift","each",100],["Rotor / blade set installation","set",120],["WTG erection complete, 3 to 5 MW","each",600],["Collector cable, 33 kV","m",0.2],["WTG commissioning","each",200]]},{"s":"Power & renewables","t":"Transmission & substations","r":[["Tower foundation concrete","m³",6],["Lattice tower erection","MT",30],["Conductor stringing, per circuit","km",400],["OPGW / earth wire stringing","km",120],["Insulator string","each",2],["Tower earthing","each",6],["Circuit breaker, 132 kV","each",40],["Disconnector / isolator","each",24],["CT / VT","each",8],["Power transformer, 100 MVA","each",600],["Gantry / equipment support steel","MT",30],["Busbar / tubular bus","m",1.5],["Control and relay panel","each",24],["Substation earth mat conductor","m",0.4],["Protection testing, per bay","each",40]]},{"s":"Buildings & infrastructure","t":"Building MEP","r":[["Water supply pipe, up to 1\"","m",0.6],["Water supply pipe, 1-1/2\" to 4\"","m",1],["uPVC drainage pipe","m",0.5],["WC with cistern","each",4],["Wash basin with taps","each",3],["Shower set","each",4],["Booster pump set","each",16],["HVAC ducting, fabricate and install","m²",1.2],["Galvanised ductwork","kg",0.12],["Diffuser / grille","each",1],["Fan coil unit","each",6],["Split AC unit","each",6],["AHU, up to 10,000 m³/h","each",24],["AHU, above 10,000 m³/h","each",60],["Chiller, 300 to 500 TR","each",200],["Chilled water pipe, 2\" to 6\"","m",1.5],["Sprinkler pipe","m",0.8],["Sprinkler head","each",0.8],["Fire pump set","each",60],["Fire alarm detector","each",1],["Lighting point wiring","point",1.2],["Power socket point wiring","point",1.5],["BMS point","point",1.5],["Passenger lift, up to 10 stops","each",400]]},{"s":"Buildings & infrastructure","t":"Roads & drainage","r":[["Subgrade preparation","m²",0.04],["Granular sub-base","m³",0.3],["Wet-mix macadam base","m³",0.4],["Asphalt paving","MT",0.3],["Concrete pavement (PQC)","m³",3],["Precast kerb","m",0.8],["Footpath paver blocks","m²",1],["Storm drain pipe, 600 mm","m",2],["Box culvert","m³",10],["Drainage manhole","each",24],["Road marking, thermoplastic","m²",0.15]]},{"s":"Buildings & infrastructure","t":"Interiors & fit-out","r":[["Gypsum false ceiling","m²",0.8],["Drywall partition","m²",1.2],["Door installation with hardware","each",4],["Carpet tiles","m²",0.3],["Vinyl flooring","m²",0.4],["Raised access floor","m²",0.6],["Glazed partition","m²",2],["Built-in joinery / cabinets","m",4],["Interior emulsion painting, 2 coats","m²",0.2]]},{"s":"General construction","t":"Earthworks","r":[["Excavation, manual, ordinary soil","m³",2.5],["Excavation, mechanical (operator + helper)","m³",0.15],["Backfilling and compaction in layers","m³",0.8]]},{"s":"General construction","t":"Concrete","r":[["Plain cement concrete (PCC), mix, place, compact","m³",6],["Reinforced concrete, place and compact (manual)","m³",8],["Reinforced concrete, pumped","m³",2.5],["Formwork, fabricate, erect and strip","m²",1.8],["Reinforcement, cut, bend and fix","MT",25]]},{"s":"General construction","t":"Masonry & finishes","r":[["Brick masonry, 230 mm wall","m³",15],["Concrete block masonry, 200 mm","m²",1.4],["Cement plaster, 12 mm","m²",0.6],["Industrial floor (VDF) finishing","m²",0.35],["Floor tiling with bedding","m²",1],["Painting, primer + 2 coats","m²",0.25],["Waterproofing membrane","m²",0.4]]},{"s":"General construction","t":"Structural steel","r":[["Steel fabrication (shop)","MT",35],["Steel erection and bolting","MT",20],["Blasting and painting of steel","MT",8],["Roof / wall sheeting","m²",0.35],["Grating and handrail installation","m²",1.2]]}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('en-GB',{maximumFractionDigits:d,minimumFractionDigits:0}):'0';
+const $=id=>document.getElementById(id);
+const slug=s=>s.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const sectors=[...new Set(D.map(t=>t.s))];
+const all=[];D.forEach((t,i)=>{t.id=slug(t.s+'-'+t.t);t.r.forEach((r,j)=>all.push({id:'n'+i+'-'+j,t:t.t,s:t.s,a:r[0],u:r[1],v:r[2]}))});
+const byId=Object.fromEntries(all.map(n=>[n.id,n]));
+const DEF='n1-0';
+let store={};try{store=JSON.parse(localStorage.getItem('mhn')||'{}')||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('mhn',JSON.stringify(store))}catch(e){}};
+$('norm').innerHTML=D.map((t,i)=>`<optgroup label="${esc(t.t+' · '+t.s)}">${t.r.map((r,j)=>`<option value="n${i}-${j}">${esc(r[0])} (${esc(r[2])} MH/${esc(r[1])})</option>`).join('')}</optgroup>`).join('');
+let sec='All';
+$('chips').innerHTML=['All',...sectors].map(s=>`<button type="button" class="chip" aria-pressed="${s==='All'}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+$('tables').innerHTML=sectors.map(s=>`<section class="sec" data-sec="${esc(s)}"><h2 id="${slug(s)}">${esc(s)}</h2>${D.map((t,i)=>t.s!==s?'':`<div class="tr" data-t="${i}"><h3 id="${t.id}">${esc(t.t)}</h3><div class="scroll"><table class="n"><thead><tr><th>Activity</th><th>Unit</th><th class="v">MH / unit</th></tr></thead><tbody>${t.r.map((r,j)=>`<tr class="r" data-id="n${i}-${j}" tabindex="0"><td>${esc(r[0])}</td><td class="u">${esc(r[1])}</td><td class="v">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></div>`).join('')}</section>`).join('');
+const rows=[...document.querySelectorAll('tr.r')].map(el=>({el,n:byId[el.dataset.id],k:(byId[el.dataset.id].a+' '+byId[el.dataset.id].u+' '+byId[el.dataset.id].t+' '+byId[el.dataset.id].s).toLowerCase()}));
+function filter(){
+ const q=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);let c=0;const vis={};
+ rows.forEach(r=>{const ok=(sec==='All'||r.n.s===sec)&&q.every(w=>r.k.includes(w));r.el.hidden=!ok;if(ok){c++;vis[r.n.t+'|'+r.n.s]=1}});
+ document.querySelectorAll('.tr').forEach(el=>{const t=D[el.dataset.t];el.hidden=!vis[t.t+'|'+t.s]});
+ document.querySelectorAll('.sec').forEach(el=>{el.hidden=!el.querySelector('.tr:not([hidden])')});
+ $('none').style.display=c?'none':'block';
+ $('cnt').textContent=`${c} of ${all.length} norms`;
+ $('toc').innerHTML=D.filter(t=>vis[t.t+'|'+t.s]).map(t=>`<a href="#${t.id}">${esc(t.t)}${sectors.length&&D.filter(x=>x.t===t.t).length>1?' ('+esc(t.s.split(' ')[0])+')':''}</a>`).join('');
+}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:0};
+function calc(){
+ const n=byId[$('norm').value]||byId[DEF];const cn=$('cn').value.trim()===''?null:num('cn');
+ const norm=cn??n.v,q=num('qty'),pf=num('pf'),crew=Math.max(1,num('crew')),h=Math.max(.5,num('hpd'));
+ const mh=q*norm*pf,days=mh/(crew*h);
+ return{n,norm,cn,q,pf,crew,h,mh,days};
+}
+function render(){
+ const c=calc();
+ $('nl').textContent=`${c.n.t} · ${c.n.s} · reference norm ${c.n.v} MH per ${c.n.u}${c.cn!=null?' · custom norm in use':''}`;
+ $('mh').innerHTML=`${fmt(c.mh)}<small>man-hours</small>`;
+ $('sum').textContent=`${fmt(c.q,2)} ${c.n.u} × ${fmt(c.norm,3)} MH/${c.n.u} × ${fmt(c.pf,2)} factor, with ${fmt(c.crew)} people on ${fmt(c.h,1)}-hour days`;
+ $('dd').textContent=fmt(c.days,1);$('wk').textContent=fmt(c.days/5,1);$('cd').textContent=fmt(c.days*c.crew,1);
+ const cap=100,full=Math.floor(c.days),part=c.days-full,shown=Math.min(Math.ceil(c.days),cap);
+ let h='';for(let i=0;i<shown;i++){const p=i===full&&part>0;h+=`<i class="${p?'p':''}${(i+1)%5===0?' wk':''}"${p?` style="--w:${(part*100).toFixed(0)}%"`:''}></i>`}
+ $('days').innerHTML=h;
+ $('dl').textContent=c.days>cap?`First ${cap} of ${fmt(Math.ceil(c.days))} working days shown, grouped in weeks of 5`:'Each block is one working day, grouped in weeks of 5';
+ document.querySelectorAll('tr.on').forEach(e=>e.classList.remove('on'));
+ document.querySelector(`tr.r[data-id="${c.n.id}"]`)?.classList.add('on');
+ store.f={norm:c.n.id,qty:$('qty').value,pf:$('pf').value,crew:$('crew').value,hpd:$('hpd').value,cn:$('cn').value};save();
+}
+const SAMPLE=[{id:'n1-0',a:'Butt weld, CS, STD (field)',u:'inch-dia',q:1200,norm:1.2,pf:1.25},{id:'n2-1',a:'Pipe erection, 8" to 16" (average)',u:'m',q:850,norm:3.5,pf:1.25},{id:'n6-20',a:'Loop check',u:'loop',q:240,norm:3,pf:1.1}];
+let lines=Array.isArray(store.lines)?store.lines:SAMPLE.map(l=>({...l}));
+let sample=!Array.isArray(store.lines);
+function drawEst(){
+ $('eb').innerHTML=lines.length?lines.map((l,i)=>`<tr><td>${esc(l.a)}</td><td class="n">${esc(fmt(l.q,2))} ${esc(l.u)}</td><td class="n">${esc(fmt(l.q*l.norm*l.pf))}</td><td><button type="button" class="x" data-i="${i}" aria-label="Remove line">×</button></td></tr>`).join(''):'<tr><td colspan="4">No lines yet. Set up an activity above and add it.</td></tr>';
+ $('et').textContent=fmt(lines.reduce((s,l)=>s+l.q*l.norm*l.pf,0));
+ $('smp').textContent=sample&&lines.length?'Example lines shown; clear them to start your own.':'';
+}
+const keep=()=>{sample=false;store.lines=lines;save();drawEst()};
+const f0=store.f||{};
+$('norm').value=byId[f0.norm]?f0.norm:DEF;
+['qty','pf','crew','hpd','cn'].forEach(k=>{if(f0[k]!=null)$(k).value=f0[k]});
+$('f').addEventListener('input',render);
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('add').addEventListener('click',()=>{const c=calc();if(sample){lines=[];}lines.push({id:c.n.id,a:c.n.a+(c.cn!=null?' (custom norm)':''),u:c.n.u,q:c.q,norm:c.norm,pf:c.pf});keep()});
+$('rst').addEventListener('click',()=>{$('norm').value=DEF;$('qty').value=1200;$('pf').value=1.25;$('crew').value=6;$('hpd').value=10;$('cn').value='';render()});
+$('eb').addEventListener('click',e=>{const b=e.target.closest('.x');if(b){lines.splice(+b.dataset.i,1);keep()}});
+$('clr').addEventListener('click',()=>{lines=[];keep()});
+$('cp').addEventListener('click',async()=>{
+ const t=['Activity\tQty\tUnit\tNorm (MH/unit)\tFactor\tMan-hours',...lines.map(l=>[l.a,l.q,l.u,l.norm,l.pf,Math.round(l.q*l.norm*l.pf)].join('\t')),`Total\t\t\t\t\t${Math.round(lines.reduce((s,l)=>s+l.q*l.norm*l.pf,0))}`].join('\n');
+ try{await navigator.clipboard.writeText(t);$('msg').textContent='Copied as tab-separated rows'}catch(e){$('msg').textContent='Copy was blocked by the browser'}
+});
+const pick=id=>{$('norm').value=id;$('cn').value='';render();$('norm').scrollIntoView({behavior:'smooth',block:'center'});$('qty').focus({preventScroll:true})};
+$('tables').addEventListener('click',e=>{const r=e.target.closest('tr.r');if(r)pick(r.dataset.id)});
+$('tables').addEventListener('keydown',e=>{const r=e.target.closest('tr.r');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(r.dataset.id)}});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;sec=b.dataset.s;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));filter()});
+$('q').addEventListener('input',filter);
+filter();render();drawEst();
+}
+</script>
+</body>
+</html>
