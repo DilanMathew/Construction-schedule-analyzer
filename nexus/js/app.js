@@ -182,7 +182,7 @@ const App = window.NXApp = {
   shell() {
     return `<div class="nx">
 <header class="nx-top">
-  <a class="brand" href="#home" aria-label="Nexus home">${window.NX_LOGO || ''}<span>Nexus</span></a>
+  <span class="brand">${window.NX_LOGO || ''}<span>Nexus</span></span>
   <input id="nx-name" class="pname" aria-label="Project name">
   <div class="tb">
     <button class="btn" data-act="projects">Projects</button>
