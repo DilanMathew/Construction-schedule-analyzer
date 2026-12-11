@@ -316,6 +316,11 @@ label.inl input{width:90px}
 .cg>label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;max-width:420px}
 .kpis3{grid-template-columns:repeat(4,minmax(0,1fr))}
 .pk{margin-top:6px}
+.calacts{max-height:420px;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:8px}
+.calacts thead th{position:sticky;top:0;background:var(--surf);z-index:1}
+.calacts td.neg{color:var(--red)}
+.calacts .lnk{display:inline;text-align:left}
+.cwarn{margin:6px 0 0;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--ink);font-size:13px}
 .pk h4{margin:4px 0;font-size:13px;font-weight:600}
 .pk+.pk{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
 .shift{overflow-x:auto;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;background:var(--panel2)}

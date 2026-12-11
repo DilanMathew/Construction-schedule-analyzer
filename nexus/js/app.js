@@ -213,7 +213,7 @@ const App = window.NXApp = {
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
 </header>
 <nav class="tabs" role="tablist">
-  ${[['settings', 'Project settings'], ['calendars', 'Project calendar'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['manpower', 'Resources']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg>${l}</button>`).join('')}
+  ${[['settings', 'Project settings'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg>${l}</button>`).join('')}
 </nav>
 <div id="nx-banner" class="banner" hidden></div>
 <section class="pane" data-pane="schedule">
@@ -574,7 +574,7 @@ const App = window.NXApp = {
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
     const n = $('#nx-name', R); if (document.activeElement !== n) n.value = p.name;
     const bn = $('#nx-banner', R);
-    bn.hidden = !p.example;
+    bn.hidden = !p.example || App.tab !== 'schedule';
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
     ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, settings: App.renderSettings })[App.tab]();
@@ -847,7 +847,7 @@ const App = window.NXApp = {
     };
     const addM = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
     el.innerHTML = `<div class="ph"><div><h2>Project calendar</h2><p class="hint">Each calendar sets working days, shifts with their non-productive and indirect time, and holidays. Productive hours per day turn crew sizes into durations. Assign a calendar to an activity in the Calendar column on the Scheduler tab or in its details.</p></div>
-      <div class="pc"><select id="cal-tpl" aria-label="Calendar template"><option value="">Blank: 5-day, day shift</option>${NX.CAL_TEMPLATES.map(t => `<option value="${t.k}">${esc(t.name)}</option>`).join('')}</select><button class="btn pri" id="cal-new">New calendar</button></div></div>
+      <div class="pc"><select id="cal-tpl" aria-label="Calendar template">${[['Day shift', 'day'], ['24-hour working', '24h'], ['Other', 'other']].map(([g, k]) => `<optgroup label="${g}">${NX.CAL_TEMPLATES.filter(t => t.g === k).map(t => `<option value="${t.k}" ${t.k === (App.calTpl || '5d') ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn pri" id="cal-new">New calendar</button></div></div>
     <div class="calw">
       <div class="call">${cals.map(x => { const h = NX.calHours(x), n = useCount(x.id); return `<button class="calc${x.id === c.id ? ' on' : ''}" data-cal="${esc(x.id)}"><b>${esc(x.name)}${x.id === p.defCal ? ' <em class="tag">Default</em>' : ''}</b>
         <span>${esc(wdText(x.workdays))}</span><span>${x.shifts.length} shift${x.shifts.length === 1 ? '' : 's'} · ${h2(h.prod)} productive h/day</span><span>${x.holidays.length} holiday${x.holidays.length === 1 ? '' : 's'} · ${n} activit${n === 1 ? 'y' : 'ies'}</span></button>`; }).join('')}</div>
@@ -866,6 +866,7 @@ const App = window.NXApp = {
               <div class="kpi"><span>Productive</span><b>${h2(H.prod)} h</b><em>${h2(H.prod * c.workdays.length)} h per week</em></div>
             </div>
           </div>
+          ${!c.workdays.length || !c.shifts.length ? `<p class="cwarn">${!c.workdays.length ? 'Tick at least one working day. ' : ''}${!c.shifts.length ? 'Add a shift below so this calendar has productive hours; until then 8 hours a day is assumed.' : ''}</p>` : ''}
           <fieldset style="margin-top:10px"><legend>Working days</legend>${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="chk"><input type="checkbox" data-wd="${d}" ${c.workdays.includes(d) ? 'checked' : ''}> ${DN[d]}</label>`).join('')}</fieldset>
         </div>
         <div class="card"><div class="ph" style="margin-bottom:8px"><h3>Shifts, non-productive and indirect time</h3><div class="pc"><button class="btn sm" id="sh-add">Add shift</button></div></div>
@@ -891,14 +892,21 @@ const App = window.NXApp = {
           <div class="mons">${[0, 1, 2].map(k => month(addM(m0, k))).join('')}</div>
           <p class="legend"><i class="w"></i>Working <i class="o"></i>Rest day <i class="h"></i>Holiday</p></div>
         <div class="card"><h3>Activities on this calendar</h3><p class="hint">${useCount(c.id)} activit${useCount(c.id) === 1 ? 'y uses' : 'ies use'} ${esc(c.name)}.${sel.length ? '' : ' Select activities on the Scheduler tab to assign them here in one go.'}</p>
-          ${sel.length ? `<button class="btn" id="cal-asg">Assign to the ${sel.length} selected activit${sel.length === 1 ? 'y' : 'ies'}</button>` : ''}</div>
+          ${sel.length ? `<button class="btn" id="cal-asg">Assign to the ${sel.length} selected activit${sel.length === 1 ? 'y' : 'ies'}</button>` : ''}
+          ${(() => { const rows = p.tasks.map((t, i) => [t, App.S.r[i], i]).filter(([t, x]) => !x.sum && NX.calOf(p, t).id === c.id);
+            return rows.length ? `<div class="scroll calacts"><table class="tbl"><thead><tr><th>Code</th><th>Activity</th><th>WBS</th><th>Start</th><th>Finish</th><th class="r">Duration</th><th class="r">Float</th></tr></thead><tbody>
+            ${rows.map(([t, x, i]) => `<tr><td class="mono">${esc(t.code)}</td><td><button class="lnk" data-act="goto" data-id="${esc(t.id)}" title="Open on the Scheduler tab">${esc(t.name)}</button></td><td class="mute">${esc(App.S.st.wbs[i])}</td><td>${esc(D(App.S.es(i)))}</td><td>${esc(D(App.S.ef(i)))}</td><td class="r">${x.dur} d</td><td class="r${!x.done && x.tf < 0 ? ' neg' : ''}">${x.done ? 'Done' : x.tf + ' d'}</td></tr>`).join('')}
+            </tbody></table></div>` : ''; })()}</div>
       </div>
     </div>`;
     const save = (fn, msg) => { App.commit(p => { const cc = NX.cals(p).find(x => x.id === c.id); fn(cc, p); NX.cals(p); }, 'settings'); if (msg) App.toast(msg); };
     $('#cal-new', el).addEventListener('click', () => {
-      const t = NX.CAL_TEMPLATES.find(x => x.k === $('#cal-tpl', el).value);
-      const nc = NX.newCal(t ? { name: t.name, workdays: t.workdays.slice(), shifts: t.shifts() } : {});
-      App.calSel = nc.id; App.commit(p => { NX.cals(p).push(nc); }, 'settings'); App.toast('Calendar added');
+      const t = NX.CAL_TEMPLATES.find(x => x.k === $('#cal-tpl', el).value) || NX.CAL_TEMPLATES[0];
+      App.calTpl = t.k;
+      const nc = NX.newCal({ name: t.k === 'custom' ? 'Custom calendar' : t.name, workdays: t.workdays.slice(), shifts: t.shifts() });
+      App.calSel = nc.id; App.commit(p => { NX.cals(p).push(nc); }, 'settings');
+      App.toast(t.k === 'custom' ? 'Custom calendar added. Name it, tick the working days and add shifts.' : 'Calendar added');
+      if (t.k === 'custom') setTimeout(() => { const n = $('[data-pane=calendars] [data-c=name]', App.root); if (n) { n.focus(); n.select(); } }, 0);
     });
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -911,7 +919,7 @@ const App = window.NXApp = {
         App.calSel = p.defCal; App.commit(p => { p.cals = p.cals.filter(x => x.id !== c.id); for (const t of p.tasks) if (t.cal === c.id) t.cal = ''; }, 'settings'); return App.toast('Calendar deleted');
       }
       if (b.id === 'cal-asg') { const ids = new Set(sel); return save((cc, p) => { for (const t of p.tasks) if (ids.has(t.id)) t.cal = cc.id === p.defCal ? '' : cc.id; }, `Assigned ${sel.length} activit${sel.length === 1 ? 'y' : 'ies'} to ${c.name}`); }
-      if (b.id === 'sh-add') return save(cc => { const last = cc.shifts[cc.shifts.length - 1]; cc.shifts.push(last ? { name: 'Night shift', start: last.end, end: last.start, np: [{ from: last.end, to: NX.hhmm(NX.hm(last.end) + 30), n: 'Toolbox talk and permits' }] } : NX.dayShift(8)); });
+      if (b.id === 'sh-add') return save(cc => { const last = cc.shifts[cc.shifts.length - 1]; cc.shifts.push(last ? { name: 'Night shift', start: last.end, end: last.start, np: [{ from: last.end, to: NX.hhmm(NX.hm(last.end) + 30), n: 'Toolbox talk and permits' }], ind: [] } : { name: 'Day shift', start: '07:00', end: '17:00', np: [], ind: [] }); });
       if (b.dataset.shdel != null) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm'; return; } return save(cc => { cc.shifts.splice(+b.dataset.shdel, 1); }); }
       if (b.dataset.npadd != null) { const kd = b.closest('[data-kd]').dataset.kd; return save(cc => { const sh = cc.shifts[+b.dataset.npadd]; const st = NX.hm(sh.start) + (kd === 'np' ? 4 : 2) * 60; sh[kd] = sh[kd] || []; sh[kd].push({ from: NX.hhmm(st), to: NX.hhmm(st + 15), n: '' }); }); }
       if (b.dataset.npdel != null) { const si = +b.closest('[data-si]').dataset.si, kd = b.closest('[data-kd]').dataset.kd; return save(cc => { cc.shifts[si][kd].splice(+b.dataset.npdel, 1); }); }
@@ -920,7 +928,7 @@ const App = window.NXApp = {
     el.onchange = e => {
       const t = e.target;
       if (t.dataset.c === 'name') { const v = t.value.trim(); if (!v) { App.toast('Give the calendar a name'); return App.renderCalendars(); } return save(cc => { cc.name = v; }); }
-      if (t.dataset.wd != null) { const w = $$('[data-wd]', el).filter(x => x.checked).map(x => +x.dataset.wd); if (!w.length) { App.toast('Keep at least one working day'); return App.renderCalendars(); } return save(cc => { cc.workdays = w; }); }
+      if (t.dataset.wd != null) { const w = $$('[data-wd]', el).filter(x => x.checked).map(x => +x.dataset.wd); if (!w.length && c.workdays.length) { App.toast('Keep at least one working day'); return App.renderCalendars(); } return save(cc => { cc.workdays = w; }); }
       const si = t.closest('[data-si]'); if (!si) return;
       const k = +si.dataset.si;
       if (t.dataset.sh) { const v = t.dataset.sh === 'name' ? t.value.trim() || 'Shift' : t.value; if (t.type === 'time' && !v) return App.renderCalendars(); return save(cc => { cc.shifts[k][t.dataset.sh] = v; }); }

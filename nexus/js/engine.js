@@ -60,14 +60,28 @@ NX.dayShift = (hpd) => {
   return { name: 'Day shift', start: '06:00', end: NX.hhmm(360 + (hpd + 1.5) * 60), np: [{ from: '06:00', to: '06:30', n: 'Toolbox talk and permits' }, { from: '12:00', to: '13:00', n: 'Lunch break' }], ind: [] };
 };
 NX.newCal = (o) => Object.assign({ id: 'cal-' + uid(), name: 'New calendar', workdays: [1, 2, 3, 4, 5], holidays: [], shifts: [NX.dayShift(8)] }, o || {});
+const sh12 = (name, start, end, np, ind) => ({ name, start, end, np, ind });
+const twelves = () => [
+  sh12('Day shift', '06:00', '18:00', [{ from: '06:00', to: '06:30', n: 'Toolbox talk and permits' }, { from: '12:00', to: '13:00', n: 'Lunch break' }], [{ from: '06:30', to: '06:45', n: 'Travel to workface' }, { from: '17:30', to: '18:00', n: 'Handover and housekeeping' }]),
+  sh12('Night shift', '18:00', '06:00', [{ from: '18:00', to: '18:30', n: 'Toolbox talk and permits' }, { from: '00:00', to: '01:00', n: 'Meal break' }], [{ from: '18:30', to: '18:45', n: 'Travel to workface' }, { from: '05:30', to: '06:00', n: 'Handover and housekeeping' }])];
+const eights = () => [
+  sh12('Morning shift', '06:00', '14:00', [{ from: '06:00', to: '06:20', n: 'Toolbox talk and permits' }, { from: '10:00', to: '10:30', n: 'Meal break' }], [{ from: '13:45', to: '14:00', n: 'Handover' }]),
+  sh12('Afternoon shift', '14:00', '22:00', [{ from: '14:00', to: '14:20', n: 'Toolbox talk and permits' }, { from: '18:00', to: '18:30', n: 'Meal break' }], [{ from: '21:45', to: '22:00', n: 'Handover' }]),
+  sh12('Night shift', '22:00', '06:00', [{ from: '22:00', to: '22:20', n: 'Toolbox talk and permits' }, { from: '02:00', to: '02:30', n: 'Meal break' }], [{ from: '05:45', to: '06:00', n: 'Handover' }])];
+const ALL7 = [0, 1, 2, 3, 4, 5, 6];
 NX.CAL_TEMPLATES = [
-  { k: '5d', name: '5-day week, day shift', workdays: [1, 2, 3, 4, 5], shifts: () => [NX.dayShift(8)] },
-  { k: '6d', name: '6-day week, day shift', workdays: [1, 2, 3, 4, 5, 6], shifts: () => [NX.dayShift(8)] },
-  { k: '7d', name: '7-day week, day shift', workdays: [0, 1, 2, 3, 4, 5, 6], shifts: () => [NX.dayShift(10)] },
-  { k: '6x2', name: '6-day week, day and night shift', workdays: [1, 2, 3, 4, 5, 6], shifts: () => [
+  { g: 'day', k: '5d', name: '5-day week, day shift', workdays: [1, 2, 3, 4, 5], shifts: () => [NX.dayShift(8)] },
+  { g: 'day', k: '6d', name: '6-day week, day shift', workdays: [1, 2, 3, 4, 5, 6], shifts: () => [NX.dayShift(8)] },
+  { g: 'day', k: '7d', name: '7-day week, day shift', workdays: ALL7, shifts: () => [NX.dayShift(10)] },
+  { g: 'day', k: '4x10', name: '4-day week, 10-hour day', workdays: [1, 2, 3, 4], shifts: () => [NX.dayShift(10)] },
+  { g: '24h', k: '24-7-2', name: '24/7: two 12-hour shifts', workdays: ALL7, shifts: twelves },
+  { g: '24h', k: '24-7-3', name: '24/7: three 8-hour shifts', workdays: ALL7, shifts: eights },
+  { g: '24h', k: '24-5-3', name: '24 h, 5 days: three 8-hour shifts', workdays: [1, 2, 3, 4, 5], shifts: eights },
+  { g: '24h', k: '24-7-1', name: '24/7 continuous (commissioning, shutdown)', workdays: ALL7, shifts: () => [sh12('Continuous', '00:00', '00:00', [{ from: '12:00', to: '13:00', n: 'Rotating meal breaks' }, { from: '00:00', to: '01:00', n: 'Rotating meal breaks' }], [{ from: '06:00', to: '06:30', n: 'Handover' }, { from: '18:00', to: '18:30', n: 'Handover' }])] },
+  { g: '24h', k: '6x2', name: '24 h, 6 days: two 12-hour shifts', workdays: [1, 2, 3, 4, 5, 6], shifts: () => [
     { name: 'Day shift', start: '06:00', end: '18:00', np: [{ from: '06:00', to: '06:30', n: 'Toolbox talk and permits' }, { from: '12:00', to: '13:00', n: 'Lunch break' }], ind: [{ from: '06:30', to: '06:45', n: 'Travel to workface' }, { from: '17:30', to: '18:00', n: 'Handover and housekeeping' }] },
     { name: 'Night shift', start: '18:00', end: '06:00', np: [{ from: '18:00', to: '18:30', n: 'Toolbox talk and permits' }, { from: '00:00', to: '01:00', n: 'Meal break' }], ind: [{ from: '18:30', to: '18:45', n: 'Travel to workface' }, { from: '05:30', to: '06:00', n: 'Handover and housekeeping' }] }] },
-  { k: '4x10', name: '4-day week, 10-hour day', workdays: [1, 2, 3, 4], shifts: () => [NX.dayShift(10)] }
+  { g: 'other', k: 'custom', name: 'Custom: build from scratch', workdays: [], shifts: () => [] }
 ];
 /* Make sure the project has calendars (older projects and imports carry only p.cal and p.hpd),
    then mirror the default calendar into p.cal / p.hpd for the importers, exporters and reports. */
