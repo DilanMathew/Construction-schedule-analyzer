@@ -85,6 +85,38 @@ async function saveFile(name, data, textFallback) {
   if (textFallback != null) App.dialog('Copy ' + name, `<p>Downloads are not available in this view. Copy the contents and save them as <b>${esc(name)}</b>.</p><textarea class="copybox" readonly>${esc(textFallback)}</textarea>`, [['Copy', async () => { try { await navigator.clipboard.writeText(textFallback); App.toast('Copied'); } catch (e) { App.toast('Copy was blocked; select the text and copy it'); } return false; }]]);
   else App.toast('Downloads are not available in this view. Try CSV and copy it instead.');
 }
+/* Uploaded document files: IndexedDB in this browser, memory if IndexedDB is blocked. */
+const Files = {
+  mem: new Map(), persistent: null,
+  db() {
+    if (this._p) return this._p;
+    return this._p = new Promise(res => {
+      try {
+        const r = indexedDB.open('nexus-files', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('files');
+        r.onsuccess = () => { this.persistent = true; res(r.result); };
+        r.onerror = r.onblocked = () => { this.persistent = false; res(null); };
+      } catch (e) { this.persistent = false; res(null); }
+    });
+  },
+  async tx(mode, fn) {
+    const d = await this.db(); if (!d) throw new Error('no-idb');
+    return new Promise((res, rej) => { const t = d.transaction('files', mode), r = fn(t.objectStore('files')); t.oncomplete = () => res(r && r.result); t.onerror = t.onabort = () => rej(t.error); });
+  },
+  async put(k, v) { try { return await this.tx('readwrite', s => s.put(v, k)); } catch (e) { if (e && e.name === 'QuotaExceededError') throw e; this.mem.set(k, v); } },
+  async get(k) { try { const v = await this.tx('readonly', s => s.get(k)); if (v) return v; } catch (e) {} return this.mem.get(k) || null; },
+  async del(k) { this.mem.delete(k); try { await this.tx('readwrite', s => s.delete(k)); } catch (e) {} },
+  async keys() { let ks = []; try { ks = await this.tx('readonly', s => s.getAllKeys()) || []; } catch (e) {} return [...new Set([...ks, ...this.mem.keys()])]; },
+  /* Delete stored files that no saved project, and no undo step, still refers to. */
+  async gc() {
+    const refs = new Set(), add = q => (q && q.docs || []).forEach(d => (d.revs || []).forEach(r => r.key && refs.add(r.key)));
+    for (const x of Store.index()) add(Store.load(x.id));
+    add(App.p);
+    const und = App.undo.join('') + App.redo.join('');
+    for (const k of await this.keys()) if (!refs.has(k) && !und.includes(k)) await this.del(k);
+  }
+};
+const fmtSize = b => !(b > 0) ? '' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB' : (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
 let XLSXp = null;
 const loadXLSX = () => XLSXp || (XLSXp = new Promise((ok, no) => {
   if (window.XLSX) return ok(window.XLSX);
@@ -114,7 +146,7 @@ const COLS = [
   { k: 'mh', h: 'MH', w: 70, ed: 'num', leaf: 1, cls: 'r' },
   { k: 'pct', h: '%', w: 52, cls: 'r' }
 ];
-const TAB_ICONS = {"settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
+const TAB_ICONS = {"settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
 const ROW = 28;
 const ZOOM = { day: 22, week: 5, month: 1.4 };
 
@@ -150,6 +182,7 @@ const App = window.NXApp = {
     App.p = p; App.sel.clear(); App.cur = null; App.undo = []; App.redo = []; App.collapsed.clear();
     LS.set('nx.last', p.id);
     App.recalc(); App.render();
+    clearTimeout(App._gc); App._gc = setTimeout(() => Files.gc(), 3000);
   },
   recalc() { App.S = NX.schedule(App.p); },
   commit(fn, label) {
@@ -195,7 +228,7 @@ const App = window.NXApp = {
 <header class="nx-top">
   <span class="brand">${window.NX_LOGO || ''}<span>Nexus</span></span>
   <nav class="tabs" role="tablist">
-  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${l}</span></button>`).join('')}
+  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${l}</span></button>`).join('')}
   </nav>
   <button class="btn ic theme" data-act="theme" id="nx-theme" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button>
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
@@ -236,6 +269,7 @@ const App = window.NXApp = {
 <section class="pane" data-pane="dash"></section>
 <section class="pane" data-pane="checks"></section>
 <section class="pane" data-pane="norms"></section>
+<section class="pane" data-pane="dci"></section>
 <section class="pane" data-pane="settings"></section>
 <p class="foot">${window.NX_INCLAUDE ? 'Your projects are stored in this browser and, when you are signed in to Claude, in your account.' : 'Your projects are stored only in this browser.'} Export a backup to keep your own copy.</p>
 <dialog id="nx-dlg"></dialog>
@@ -536,7 +570,7 @@ const App = window.NXApp = {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.po) { const p = Store.load(b.dataset.po); if (p) { App.open(p); d.close(); } }
       if (b.dataset.pd) { const p = Store.load(b.dataset.pd); if (p) { p.id = NX.uid(); p.name += ' (copy)'; p.example = false; Store.put(p); d.close(); App.open(p); App.toast('Duplicated'); } }
-      if (b.dataset.px) { if (b.dataset.sure) { Store.remove(b.dataset.px); if (b.dataset.px === App.p.id) { const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); } d.close(); App.projects(); } else { b.dataset.sure = 1; b.textContent = 'Confirm delete'; } }
+      if (b.dataset.px) { if (b.dataset.sure) { Store.remove(b.dataset.px); if (b.dataset.px === App.p.id) { const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); } d.close(); App.projects(); Files.gc(); } else { b.dataset.sure = 1; b.textContent = 'Confirm delete'; } }
     });
   },
   async importFile(f) {
@@ -564,12 +598,12 @@ const App = window.NXApp = {
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
     { const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
       $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)} · ${x.n} row${x.n === 1 ? '' : 's'}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
-      $('#nx-pbt', R).textContent = { settings: 'Set up dates, calendar and currency for this project', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project' }[App.tab] || ''; }
+      $('#nx-pbt', R).textContent = { settings: 'Set up dates, calendar and currency for this project', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project' }[App.tab] || ''; }
     const bn = $('#nx-banner', R);
     bn.hidden = !p.example || App.tab !== 'schedule';
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
-    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, settings: App.renderSettings })[App.tab]();
+    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, settings: App.renderSettings })[App.tab]();
   },
 
   renderSchedule() {
@@ -1133,6 +1167,171 @@ const App = window.NXApp = {
     $('#eq-csv', el).addEventListener('click', () => { const t = NX.toCSV(NX.equipRows(p)); saveFile(App.fname('csv').replace(/\.csv$/, '-equipment.csv'), t, t); });
   },
 
+  /* ---------- DCI: document control index ---------- */
+  renderDci() {
+    const el = $('[data-pane=dci]', App.root), { p } = App;
+    const docs = p.docs || [], T = new Map(p.tasks.map(t => [t.id, t]));
+    const q = (App.dq || '').toLowerCase(), fd = App.dd || '', fs = App.ds || '', ft = App.dt || '';
+    const L = NX.dciLatest, st = k => NX.dciStatus(k);
+    const discs = [...new Set([...NX.DCI_DISC, ...docs.map(d => d.disc).filter(Boolean)])];
+    const types = [...new Set([...NX.DCI_TYPES, ...docs.map(d => d.type).filter(Boolean)])];
+    const tname = id => { const t = T.get(id); return t ? (t.code ? t.code + ' ' : '') + t.name : ''; };
+    const list = docs.filter(d => { const r = L(d) || {}; return (!fd || d.disc === fd) && (!ft || d.type === ft) && (!fs || (fs === '_none' ? !r.status : r.status === fs)) && (!q || [d.no, d.title, d.disc, d.type, r.rev, r.name, d.remarks, tname(d.act)].join(' ').toLowerCase().includes(q)); });
+    const cnt = g => docs.filter(d => { const r = L(d); return r && st(r.status)[2] === g; }).length;
+    const files = docs.reduce((a, d) => a.concat((d.revs || []).filter(r => r.key)), []), bytes = files.reduce((a, r) => a + (+r.size || 0), 0);
+    const noFile = docs.filter(d => { const r = L(d); return !r || !r.key; }).length;
+    const opt = (arr, v) => arr.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
+    const sOpt = (v, short) => NX.DCI_STATUS.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''} title="${esc(l)}">${k}${short ? '' : ': ' + esc(l)}</option>`).join('');
+    const leaves = p.tasks.filter((t, i) => !(App.S.r[i] && App.S.r[i].sum));
+    const aOpt = v => `<option value="">None</option>` + leaves.map(t => `<option value="${esc(t.id)}" ${t.id === v ? 'selected' : ''}>${esc(((t.code ? t.code + ' ' : '') + t.name).slice(0, 70))}</option>`).join('');
+    const badge = k => k ? `<span class="dst s-${st(k)[2]}" title="${esc(st(k)[1])}">${esc(k)}</span>` : '<span class="dst s-void">None</span>';
+    const fileCell = (d, i) => { const r = d.revs[i]; return r && r.key ? `<button class="lnk dl" data-dl="${esc(d.id)}" data-ri="${i}" title="Download ${esc(r.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>${esc(r.name)}</span></button><small>${fmtSize(r.size)}</small>` : '<span class="mute">No file</span>'; };
+    el.innerHTML = `<div class="ph"><div><h2>Document control index</h2><p class="hint">The register of drawings and documents for this project. Upload each new revision with its file: the latest revision is current and earlier ones are kept as superseded, so every revision can still be downloaded.</p></div>
+      <div class="pc"><button class="btn" id="dci-csv">Export register CSV</button></div></div>
+    <div class="kpis" style="margin-bottom:10px">
+      <div class="kpi"><span>Documents</span><b>${docs.length}</b><em>${docs.reduce((a, d) => a + (d.revs || []).length, 0)} revisions in total</em></div>
+      <div class="kpi"><span>Issued for construction</span><b>${cnt('ok')}</b><em>IFC, AFC or as-built at current revision</em></div>
+      <div class="kpi"><span>Awaiting review</span><b>${cnt('rev')}</b><em>IFR or IFA at current revision</em></div>
+      <div class="kpi"><span>Files stored</span><b>${files.length}</b><em>${fmtSize(bytes) || '0 B'} · ${noFile} document${noFile === 1 ? '' : 's'} without a current file</em></div>
+    </div>
+    <div class="cnote" id="dci-note"><b>Where files are kept.</b> Uploaded files are saved in this browser on this device, not on a server. The project backup (JSON) holds the register but not the files, so keep your originals or download them before clearing browser data.</div>
+    <form class="mpadd card" id="dci-form" autocomplete="off">
+      <h3>Add a document</h3>
+      <div class="mpf dcif">
+        <label>Document no.<input id="dci-no" required placeholder="e.g. PRJ-PIP-ISO-1002"></label>
+        <label class="w2">Title<input id="dci-title" required placeholder="What the document is"></label>
+        <label>Discipline<select id="dci-disc">${opt(discs, App.dLastDisc || 'Piping')}</select></label>
+        <label>Type<select id="dci-type">${opt(types, App.dLastType || 'Drawing')}</select></label>
+        <label>Revision<input id="dci-rev" value="A" required></label>
+        <label>Status<select id="dci-st">${sOpt(App.dLastSt || 'IFR')}</select></label>
+        <label>Revision date<input id="dci-date" type="date" value="${esc(NX.today())}"></label>
+        <label class="w2">Linked activity<select id="dci-act">${aOpt('')}</select></label>
+        <label class="w2">File<input id="dci-file" type="file"></label>
+        <label class="w2">Remarks<input id="dci-rm" placeholder="Optional"></label>
+        <button class="btn pri" type="submit">Add document</button>
+      </div>
+    </form>
+    <div class="pc" style="margin:14px 0 8px"><input type="search" id="dci-q" placeholder="Search number, title or file name" value="${esc(App.dq || '')}" aria-label="Search documents">
+      <select id="dci-fd" aria-label="Filter by discipline"><option value="">All disciplines</option>${opt(discs.filter(x => docs.some(d => d.disc === x)), fd)}</select>
+      <select id="dci-ft" aria-label="Filter by type"><option value="">All types</option>${opt(types.filter(x => docs.some(d => d.type === x)), ft)}</select>
+      <select id="dci-fs" aria-label="Filter by status"><option value="">All statuses</option>${NX.DCI_STATUS.filter(([k]) => docs.some(d => (L(d) || {}).status === k)).map(([k, l]) => `<option value="${k}" ${k === fs ? 'selected' : ''}>${k}: ${esc(l)}</option>`).join('')}</select>
+      <span class="hint" style="margin:0">${list.length} of ${docs.length} shown</span></div>
+    <div class="scroll"><table class="tbl mp dci" data-kind="docs"><thead><tr><th>Document no.</th><th>Title</th><th>Discipline</th><th>Type</th><th>Rev</th><th>Status</th><th>Rev date</th><th>Current file</th><th>Linked activity</th><th class="r">Revisions</th><th></th></tr></thead><tbody>
+    ${list.map(d => { const i = d.revs.length - 1, r = d.revs[i] || {}; return `<tr data-id="${esc(d.id)}">
+      <td><input class="cell mono" data-f="no" value="${esc(d.no)}" aria-label="Document number"></td>
+      <td><input class="cell" data-f="title" value="${esc(d.title)}" aria-label="Title of ${esc(d.no)}"></td>
+      <td><select class="cell" data-f="disc" aria-label="Discipline of ${esc(d.no)}">${opt(discs, d.disc)}</select></td>
+      <td><select class="cell" data-f="type" aria-label="Type of ${esc(d.no)}">${opt(types, d.type)}</select></td>
+      <td class="mono"><b>${esc(r.rev ?? '')}</b></td>
+      <td>${i >= 0 ? `<select class="cell st s-${st(r.status)[2]}" data-f="status" title="${esc(st(r.status)[1])}" aria-label="Status of ${esc(d.no)} revision ${esc(r.rev)}">${sOpt(r.status, 1)}</select>` : badge('')}</td>
+      <td class="mono">${esc(r.date ? NX.fmtD(NX.dn(r.date)) : '')}</td>
+      <td class="fcell">${i >= 0 ? fileCell(d, i) : '<span class="mute">No revision</span>'}</td>
+      <td><select class="cell" data-f="act" aria-label="Linked activity of ${esc(d.no)}">${aOpt(d.act)}</select></td>
+      <td class="r"><button class="lnk" data-hist="${esc(d.id)}">${d.revs.length} · history</button></td>
+      <td class="r nowrap"><button class="btn sm pri" data-nrev="${esc(d.id)}">New revision</button> <button class="btn sm danger" data-ddel="${esc(d.id)}">Delete</button></td></tr>`; }).join('') || `<tr><td colspan="11" class="empty">${docs.length ? 'Nothing matches the search.' : 'No documents yet. Add the first drawing or document above.'}</td></tr>`}
+    </tbody></table></div>
+    <p class="hint">Change the status of the current revision in the table, for example from IFR to IFC once it is approved. To issue a new revision, use New revision: the previous one is kept and marked superseded.</p>`;
+    if (Files.persistent === false || window.NX_INCLAUDE) $('#dci-note', el).insertAdjacentHTML('beforeend', Files.persistent === false ? ' <b>This view blocks browser storage, so files last only until the page is closed.</b>' : ' In the Claude view, the register syncs to your account; files stay in this browser.');
+    else if (Files.persistent == null) Files.db().then(() => { if (Files.persistent === false && App.tab === 'dci') App.renderDci(); });
+    const val = id => $(id, el).value.trim();
+    const dupNo = (no, id) => docs.some(d => d.id !== id && d.no.toLowerCase() === no.toLowerCase());
+    const readFile = async (f, docId, rev) => {
+      if (!f) return {};
+      if (f.size > 50 * 1048576) App.toast(`${f.name} is ${fmtSize(f.size)}; large files use a lot of browser storage`);
+      const key = 'f-' + NX.uid();
+      const buf = await f.arrayBuffer();
+      await Files.put(key, { name: f.name, type: f.type || 'application/octet-stream', size: f.size, buf, project: p.id, doc: docId, rev });
+      return { key, name: f.name, size: f.size, mime: f.type || '' };
+    };
+    $('#dci-form', el).addEventListener('submit', async e => {
+      e.preventDefault();
+      const no = val('#dci-no'), title = val('#dci-title'), rev = val('#dci-rev'), f = $('#dci-file', el).files[0];
+      if (!no || !title || !rev) return App.toast('Enter a document number, a title and a revision');
+      if (dupNo(no)) return App.toast(`${no} is already in the register. Use New revision on it instead.`);
+      const o = { no, title, disc: val('#dci-disc'), type: val('#dci-type'), act: val('#dci-act'), remarks: val('#dci-rm') };
+      const status = val('#dci-st'), date = val('#dci-date');
+      Object.assign(App, { dLastDisc: o.disc, dLastType: o.type, dLastSt: status });
+      let fm; try { fm = await readFile(f, '', rev); } catch (err) { return App.toast('The file could not be saved: browser storage is full'); }
+      App.commit(pp => { NX.addDoc(pp, { ...o, rev: { rev, status, date, note: '', ...fm, at: new Date().toISOString() } }); }, 'settings');
+      App.toast(`Added ${no} revision ${rev}${f ? ' with ' + f.name : ''}`);
+      setTimeout(() => { const n = $('#dci-no', App.root); if (n) n.focus(); }, 0);
+    });
+    const live = (sel, key) => $(sel, el).addEventListener('input', e => { App[key] = e.target.value; const pos = e.target.selectionStart; App.renderDci(); const n = $(sel, el); n.focus(); n.setSelectionRange(pos, pos); });
+    live('#dci-q', 'dq');
+    for (const [sel, key] of [['#dci-fd', 'dd'], ['#dci-ft', 'dt'], ['#dci-fs', 'ds']]) $(sel, el).addEventListener('change', e => { App[key] = e.target.value; App.renderDci(); });
+    $('table.dci', el).addEventListener('change', e => {
+      const inp = e.target.closest('.cell'); if (!inp) return;
+      const id = inp.closest('tr').dataset.id, f = inp.dataset.f, v = inp.value.trim();
+      if ((f === 'no' || f === 'title') && !v) { App.toast('This cannot be empty'); return App.renderDci(); }
+      if (f === 'no' && dupNo(v, id)) { App.toast(`${v} is already in the register`); return App.renderDci(); }
+      App.commit(pp => { const d = pp.docs.find(o => o.id === id); if (!d) return false; if (f === 'status') L(d).status = v; else d[f] = v; }, 'settings');
+    });
+    $('#dci-csv', el).addEventListener('click', () => { const t = NX.toCSV(NX.dciRows(p)); saveFile(App.fname('csv').replace(/\.csv$/, '-dci.csv'), t, t); });
+    el.onclick = async e => {
+      const dl = e.target.closest('[data-dl]');
+      if (dl) {
+        const d = (App.p.docs || []).find(o => o.id === dl.dataset.dl), r = d && d.revs[+dl.dataset.ri];
+        const v = r && await Files.get(r.key);
+        if (!v) return App.toast('The file is not in this browser. It was uploaded on another device or browser data was cleared.');
+        return saveFile(r.name, new Uint8Array(v.buf));
+      }
+      const h = e.target.closest('[data-hist]'); if (h) return App.dciHistory(h.dataset.hist);
+      const n = e.target.closest('[data-nrev]'); if (n) return App.dciRevise(n.dataset.nrev);
+      const b = e.target.closest('[data-ddel]'); if (!b) return;
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm'; return; }
+      const d = docs.find(o => o.id === b.dataset.ddel);
+      App.commit(pp => { pp.docs = pp.docs.filter(o => o.id !== d.id); }, 'settings');
+      App.toast(`Deleted ${d.no}. Undo brings it back with its files until you leave the page.`);
+    };
+    App.dciRead = readFile;
+  },
+  dciRevise(id) {
+    const d = (App.p.docs || []).find(o => o.id === id); if (!d) return;
+    const r = NX.dciLatest(d) || {};
+    const html = `<p>${esc(d.no)}: ${esc(d.title)}. Current revision <b>${esc(r.rev || 'none')}</b>${r.status ? ' (' + esc(r.status) + ')' : ''} will be kept and marked superseded.</p>
+      <div class="mpf dcir"><label>New revision<input id="nr-rev" value="${esc(NX.nextRev(r.rev))}" required></label>
+      <label>Status<select id="nr-st">${NX.DCI_STATUS.map(([k, l]) => `<option value="${k}" ${k === (r.status || 'IFR') ? 'selected' : ''}>${k}: ${esc(l)}</option>`).join('')}</select></label>
+      <label>Revision date<input id="nr-date" type="date" value="${esc(NX.today())}"></label>
+      <label class="w3">File<input id="nr-file" type="file"></label>
+      <label class="w3">What changed<input id="nr-note" placeholder="Optional, e.g. updated after client comments"></label></div>`;
+    App.dialog('New revision of ' + d.no, html, [['Upload revision', async dlg => {
+      const g = s => dlg.querySelector(s), rev = g('#nr-rev').value.trim(), f = g('#nr-file').files[0];
+      if (!rev) { App.toast('Enter the revision'); return false; }
+      if (d.revs.some(x => String(x.rev).toLowerCase() === rev.toLowerCase())) { App.toast(`Revision ${rev} already exists`); return false; }
+      let fm; try { fm = await App.dciRead(f, d.id, rev); } catch (err) { App.toast('The file could not be saved: browser storage is full'); return false; }
+      App.commit(pp => { const dd = pp.docs.find(o => o.id === id); dd.revs.push({ rev, status: g('#nr-st').value, date: g('#nr-date').value, note: g('#nr-note').value.trim(), ...fm, at: new Date().toISOString() }); }, 'settings');
+      App.toast(`${d.no} is now at revision ${rev}${f ? '' : ' (no file attached)'}`);
+    }]]);
+    setTimeout(() => { const n = $('#nr-file', App.root); if (n) n.focus(); }, 30);
+  },
+  dciHistory(id) {
+    const d = (App.p.docs || []).find(o => o.id === id); if (!d) return;
+    const n = d.revs.length;
+    const rows = d.revs.map((r, i) => ({ r, i })).reverse().map(({ r, i }) => { const cur = i === n - 1, s = NX.dciStatus(r.status); return `<tr class="${cur ? '' : 'sup'}"><td class="mono"><b>${esc(r.rev)}</b></td>
+      <td><span class="dst s-${cur ? s[2] : 'void'}" title="${esc(s[1])}">${esc(r.status || '')}</span>${cur ? ' <em class="tag">Current</em>' : ' <small class="mute">Superseded</small>'}</td>
+      <td class="mono">${esc(r.date ? NX.fmtD(NX.dn(r.date)) : '')}</td><td>${esc(r.note || '')}</td>
+      <td>${r.key ? `<button type="button" class="lnk" data-hdl="${i}">${esc(r.name)}</button> <small class="mute">${fmtSize(r.size)}</small>` : `<label class="lnk att">Attach file<input type="file" data-hatt="${i}" hidden></label>`}</td>
+      <td class="r">${n > 1 ? `<button type="button" class="btn sm danger" data-hrm="${i}">Remove</button>` : ''}</td></tr>`; }).join('');
+    const dlg = App.dialog(`Revision history: ${d.no}`, `<p>${esc(d.title)} · ${esc(d.disc)} · ${esc(d.type)}</p><div class="scroll"><table class="tbl hist"><thead><tr><th>Rev</th><th>Status</th><th>Date</th><th>What changed</th><th>File</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`, []);
+    const tb = dlg.querySelector('table.hist');
+    tb.addEventListener('click', async e => {
+      const a = e.target.closest('[data-hdl]');
+      if (a) { const r = d.revs[+a.dataset.hdl], v = await Files.get(r.key); if (!v) return App.toast('The file is not in this browser.'); return saveFile(r.name, new Uint8Array(v.buf)); }
+      const x = e.target.closest('[data-hrm]'); if (!x) return;
+      if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'Confirm'; return; }
+      const i = +x.dataset.hrm, rv = d.revs[i].rev;
+      App.commit(pp => { pp.docs.find(o => o.id === id).revs.splice(i, 1); }, 'settings'); dlg.close();
+      App.toast(`Removed revision ${rv} of ${d.no}`); App.dciHistory(id);
+    });
+    tb.addEventListener('change', async e => {
+      const inp = e.target.closest('[data-hatt]'); if (!inp || !inp.files[0]) return;
+      const i = +inp.dataset.hatt, f = inp.files[0];
+      let fm; try { fm = await App.dciRead(f, d.id, d.revs[i].rev); } catch (err) { return App.toast('The file could not be saved: browser storage is full'); }
+      App.commit(pp => { Object.assign(pp.docs.find(o => o.id === id).revs[i], fm); }, 'settings'); dlg.close();
+      App.toast(`Attached ${f.name}`); App.dciHistory(id);
+    });
+  },
+
   /* ---------- dashboard ---------- */
   renderDash() {
     const el = $('[data-pane=dash]', App.root), { p, S } = App;
@@ -1281,7 +1480,7 @@ const App = window.NXApp = {
     });
     $('#nx-sdel', el).addEventListener('click', e => {
       const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again to delete for good'; return; }
-      Store.remove(p.id); const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); App.tab = 'schedule'; App.render();
+      Store.remove(p.id); const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); Files.gc(); App.tab = 'schedule'; App.render();
     });
   }
 };

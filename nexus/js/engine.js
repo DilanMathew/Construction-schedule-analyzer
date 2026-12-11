@@ -171,6 +171,31 @@ NX.equipCost = (p, x) => {
 NX.equipRows = (p) => [['ID', 'Description', 'Category', 'Supplier', 'Qty', 'Rate' + cur(p), 'Rate basis', 'Planned mob', 'Planned demob', 'Calendar days', 'Mob cost' + cur(p), 'Demob cost' + cur(p), 'Planned cost' + cur(p)],
   ...(p.equip || []).map(x => { const c = NX.equipCost(p, x); return [x.id, x.desc, x.cat, x.supplier || '', x.qty, x.rate, (NX.EQ_BASIS.find(b => b[0] === x.basis) || ['', ''])[1], x.mob || '', x.demob || '', c.cd ?? '', x.mobCost || 0, x.demobCost || 0, Math.round(c.total * 100) / 100]; })];
 
+/* Document control index (DCI). Files live in the browser, the register lives in the project. */
+NX.DCI_STATUS = [['IFR', 'Issued for review', 'rev'], ['IFA', 'Issued for approval', 'rev'], ['IFI', 'Issued for information', 'inf'], ['AFD', 'Approved for design', 'inf'], ['IFC', 'Issued for construction', 'ok'], ['AFC', 'Approved for construction', 'ok'], ['ASB', 'As-built', 'ok'], ['HOLD', 'On hold', 'hold'], ['VOID', 'Cancelled', 'void']];
+NX.DCI_DISC = ['Process', 'Mechanical', 'Piping', 'Civil', 'Structural', 'Electrical', 'Instrumentation', 'HSE', 'QA/QC', 'Project management', 'Vendor', 'Other'];
+NX.DCI_TYPES = ['Drawing', 'Document', 'Datasheet', 'Specification', 'Procedure', 'Calculation', 'Report', 'Vendor document', 'Other'];
+NX.dciStatus = k => NX.DCI_STATUS.find(x => x[0] === k) || [k || '', k || '', 'inf'];
+NX.nextRev = r => {
+  r = String(r ?? '').trim(); if (!r) return 'A';
+  let m = r.match(/^(.*?)(\d+)$/); if (m) return m[1] + (+m[2] + 1);
+  m = r.match(/^(.*?)([A-Za-z])$/);
+  if (m) { const c = m[2]; return m[1] + (c === 'Z' ? 'AA' : c === 'z' ? 'aa' : String.fromCharCode(c.charCodeAt(0) + 1)); }
+  return r + '.1';
+};
+NX.dciLatest = d => (d.revs || [])[(d.revs || []).length - 1] || null;
+NX.addDoc = (p, o) => {
+  p.docs = p.docs || [];
+  const d = { id: 'doc-' + NX.uid(), no: String(o.no || '').trim(), title: String(o.title || '').trim(), disc: o.disc || 'Other', type: o.type || 'Document', act: o.act || '', remarks: o.remarks || '', added: o.added || NX.today(), revs: [] };
+  if (o.rev) d.revs.push(o.rev);
+  p.docs.push(d); return d;
+};
+NX.dciRows = (p) => {
+  const T = new Map((p.tasks || []).map(t => [t.id, t]));
+  return [['Document no.', 'Title', 'Discipline', 'Type', 'Current revision', 'Status', 'Revision date', 'File', 'Revisions', 'Linked activity', 'Remarks'],
+    ...(p.docs || []).map(d => { const r = NX.dciLatest(d) || {}, t = T.get(d.act); return [d.no, d.title, d.disc, d.type, r.rev || '', r.status ? NX.dciStatus(r.status)[1] : '', r.date || '', r.name || '', (d.revs || []).length, t ? ((t.code ? t.code + ' ' : '') + t.name) : '', d.remarks || '']; })];
+};
+
 /* Assign missing activity codes and make them unique. */
 NX.fixCodes = (p) => {
   const used = new Set();
@@ -749,6 +774,7 @@ NX.toXLSX = (S, XLSX) => {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mh), 'Man-hours');
   if ((p.people || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.manpowerRows(p)), 'Labour');
   if ((p.equip || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.equipRows(p)), 'Equipment');
+  if ((p.docs || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.dciRows(p)), 'DCI');
   const sc = [['Week ending', 'Planned ' + cur.unit, 'Planned cum', 'Planned %', 'Earned cum', 'Earned %'], ...cur.pts.map(x => [ds(x.end), Math.round(x.pplan), Math.round(x.plan), cur.total ? Math.round(x.plan / cur.total * 1000) / 10 : 0, x.earned == null ? '' : Math.round(x.earned), x.earned == null || !cur.total ? '' : Math.round(x.earned / cur.total * 1000) / 10])];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sc), 'S-curve');
   return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
@@ -847,6 +873,16 @@ NX.example = () => {
    ['Diesel welding machine 400 A', 'Welding and power', 'Weldpower Supply', 4, 1900, 'month', 28, PF - P0 - 30, 250, 250], ['Generator 200 kVA', 'Welding and power', 'Weldpower Supply', 1, 3800, 'month', 0, PF - P0, 800, 800],
    ['Site offices and welfare cabins', 'Site facilities', 'Modular Space Ltd', 6, 950, 'month', 0, PF - P0, 7500, 6000], ['Hydrotest pump and recorders', 'Rental', 'Test Equipment Hire', 1, 4200, 'lump', 210, 250, 400, 400]]
     .forEach(([desc, cat, supplier, qty, rate, basis, a, b, mc, dc]) => NX.addEquip(p, { desc, cat, supplier, qty, rate, basis, mob: at(a), demob: at(b), mobCost: mc, demobCost: dc, added: p.start }));
+  const tk = re => (p.tasks.find(t => !t.sum && re.test(t.name)) || {}).id || '';
+  [['PRJ-PRO-PFD-001', 'Process flow diagram, tie-in package', 'Process', 'Drawing', [['A', 'IFR', -20], ['B', 'IFA', -5], ['0', 'AFC', 10]], ''],
+   ['PRJ-PIP-ISO-1001', 'Piping isometrics, area 100', 'Piping', 'Drawing', [['A', 'IFR', 10], ['0', 'IFC', 40]], /pip|spool/i],
+   ['PRJ-PIP-SPC-001', 'Piping material specification', 'Piping', 'Specification', [['0', 'AFC', -10]], ''],
+   ['PRJ-STR-GA-2001', 'Pipe rack general arrangement', 'Structural', 'Drawing', [['A', 'IFR', 0], ['B', 'IFC', 25]], /steel|rack/i],
+   ['PRJ-ELE-SLD-3001', 'Single line diagram', 'Electrical', 'Drawing', [['A', 'IFR', 30]], /electr|cabl/i],
+   ['PRJ-INS-IDX-4001', 'Instrument index', 'Instrumentation', 'Document', [['A', 'IFR', 35], ['B', 'IFA', 60]], /instr/i],
+   ['PRJ-QA-ITP-001', 'Inspection and test plan, piping', 'QA/QC', 'Procedure', [['0', 'IFC', 5]], /hydro|test/i],
+   ['PRJ-HSE-PLN-001', 'Lifting plan, 100 t crawler crane', 'HSE', 'Procedure', [['A', 'IFR', 12], ['0', 'IFC', 20]], /lift|steel|erect/i]]
+    .forEach(([no, title, disc, type, revs, re]) => { const d = NX.addDoc(p, { no, title, disc, type, act: re ? tk(re) : '', added: p.start }); d.revs = revs.map(([rev, status, k]) => ({ rev, status, date: at(Math.max(0, k)), note: '' })); });
   p.deadline = ds(S0.finishDate);
   return p;
 };
