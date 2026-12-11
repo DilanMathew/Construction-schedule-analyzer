@@ -57,7 +57,7 @@ table{border-collapse:collapse}
 /* ---------- app ---------- */
 #app{height:100%}
 .nx{display:flex;flex-direction:column;height:100%;font-size:14px}
-.nx-top{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:9px 14px;background:var(--top);color:#fff;box-shadow:0 2px 10px rgba(15,23,42,.18);position:relative;z-index:5}
+.nx-top{display:flex;align-items:center;gap:8px 14px;flex-wrap:nowrap;padding:8px 14px;background:var(--top);color:#fff;box-shadow:0 2px 10px rgba(15,23,42,.18);position:relative;z-index:5}
 .nx-top .brand{color:#fff}
 .nx-top .brand svg{border-radius:8px;box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 .nx-top .pname{color:#fff}
@@ -87,7 +87,8 @@ table{border-collapse:collapse}
 .pmenu button.cur{background:var(--soft)}
 .pmenu b{display:block;font-size:14px;font-weight:600}.pmenu span{font-size:12.5px;color:var(--mute)}
 .pmenu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
-.nx-top .theme{margin-left:auto}
+.nx-top .theme{margin-left:auto;flex:none}
+.nx-top .brand{flex:none}
 .iox{margin-top:8px;display:flex;flex-direction:column;gap:10px}
 .iox h3{margin:0}
 .xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
@@ -102,12 +103,18 @@ table{border-collapse:collapse}
 .menu-l button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer}
 .menu-l button:hover{background:var(--panel)}
 .menu-l b{display:block;font-size:14px}.menu-l span{font-size:12.5px;color:var(--mute)}
-.tabs{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--line);background:var(--surf);overflow-x:auto}
-.tabs button{--tc:var(--hv);flex:none;display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:9px 13px 10px;font-weight:600;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;white-space:nowrap;color:var(--ink2)}
-.tabs button svg{color:var(--tc)}
-.tabs button:hover{background:color-mix(in srgb,var(--tc) 9%,transparent);color:var(--ink)}
+.nx-top .tabs{flex:1 1 auto;min-width:0;display:flex;gap:2px;padding:0;border:0;background:none;overflow-x:auto;scrollbar-width:none}
+.nx-top .tabs::-webkit-scrollbar{display:none}
+.projbar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px 14px;background:var(--surf);border-bottom:1px solid var(--line)}
+.pbl{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+#nx-psel{min-width:260px;max-width:100%;font-weight:600;font-size:14px;min-height:36px;border-color:var(--hv);background:var(--surf);color:var(--ink)}
+.pbt{font-size:13px;color:var(--mute);margin-left:6px}
+.tabs button{--tc:var(--hv);flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;background:none;padding:7px 12px;font-weight:600;font-size:13.5px;cursor:pointer;border-radius:8px;white-space:nowrap;color:rgba(255,255,255,.92)}
+.tabs button svg{color:#fff;opacity:.9}
+.tabs button:hover{background:rgba(255,255,255,.16);color:#fff}
 .tabs .t-settings{--tc:var(--c-settings)}.tabs .t-calendars{--tc:var(--c-calendars)}.tabs .t-schedule{--tc:var(--c-schedule)}.tabs .t-progress{--tc:var(--c-progress)}.tabs .t-checks{--tc:var(--c-checks)}.tabs .t-dash{--tc:var(--c-dash)}.tabs .t-norms{--tc:var(--c-norms)}.tabs .t-manpower{--tc:var(--c-manpower)}
-.tabs button[aria-selected=true]{color:var(--tc);border-color:var(--tc);background:color-mix(in srgb,var(--tc) 13%,transparent)}
+.tabs button[aria-selected=true]{color:var(--tc);background:var(--surf);border-color:var(--surf);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.tabs button[aria-selected=true] svg{color:var(--tc);opacity:1}
 .banner{background:var(--hl);padding:8px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .banner[hidden]{display:none}
 .pane{flex:1;min-height:0;overflow:auto;padding:14px}
@@ -391,9 +398,11 @@ label.inl input{width:90px}
   .mons{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mpf,.eqf{grid-template-columns:repeat(2,minmax(0,1fr))}
   .save{flex-basis:100%;margin:0}
-  .nx-top .btn.theme{position:absolute;top:9px;right:14px;min-width:34px;padding:5px 8px}
+  .nx-top{flex-wrap:wrap}
+  .nx-top .tabs{order:3;flex-basis:100%}
   .nx-top .theme span{display:none}
-  .psw{flex:1 1 auto;margin-right:46px}
+  #nx-psel{min-width:0;flex:1 1 200px}
+  .pbt{display:none}
 }
 @media(max-width:600px){
   .sg{grid-template-columns:minmax(0,1fr)}
