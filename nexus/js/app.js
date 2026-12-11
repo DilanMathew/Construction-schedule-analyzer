@@ -203,7 +203,7 @@ const App = window.NXApp = {
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
 </header>
 <nav class="tabs" role="tablist">
-  ${[['settings', 'Project settings'], ['calendars', 'Project calendars'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['manpower', 'Resources']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
+  ${[['settings', 'Project settings'], ['calendars', 'Project calendar'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['manpower', 'Resources']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
 </nav>
 <div id="nx-banner" class="banner" hidden></div>
 <section class="pane" data-pane="schedule">
@@ -835,7 +835,7 @@ const App = window.NXApp = {
       return `<div class="mon"><b>${NX.MON[m - 1]} ${y}</b><div class="mg">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<u>${x}</u>`).join('')}${cells}</div></div>`;
     };
     const addM = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
-    el.innerHTML = `<div class="ph"><div><h2>Project calendars</h2><p class="hint">Each calendar sets working days, shifts with their non-productive and indirect time, and holidays. Productive hours per day turn crew sizes into durations. Assign a calendar to an activity in the Calendar column on the Scheduler tab or in its details.</p></div>
+    el.innerHTML = `<div class="ph"><div><h2>Project calendar</h2><p class="hint">Each calendar sets working days, shifts with their non-productive and indirect time, and holidays. Productive hours per day turn crew sizes into durations. Assign a calendar to an activity in the Calendar column on the Scheduler tab or in its details.</p></div>
       <div class="pc"><select id="cal-tpl" aria-label="Calendar template"><option value="">Blank: 5-day, day shift</option>${NX.CAL_TEMPLATES.map(t => `<option value="${t.k}">${esc(t.name)}</option>`).join('')}</select><button class="btn pri" id="cal-new">New calendar</button></div></div>
     <div class="calw">
       <div class="call">${cals.map(x => { const h = NX.calHours(x), n = useCount(x.id); return `<button class="calc${x.id === c.id ? ' on' : ''}" data-cal="${esc(x.id)}"><b>${esc(x.name)}${x.id === p.defCal ? ' <em class="tag">Default</em>' : ''}</b>
@@ -1248,7 +1248,7 @@ const App = window.NXApp = {
         <label>Project cost currency <select data-s="currency"><option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === p.currency ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}</select></label>
       </div>
       <div class="pc"><button class="btn pri" id="nx-sset">Save settings</button><button class="btn danger" id="nx-sdel">Delete this project</button></div>
-      <p class="hint">Working days, shifts, non-productive time and holidays are set on the <button class="lnk" style="display:inline" data-go="calendars">Project calendars</button> tab. Durations are in working days of each activity's calendar; float is in days of the combined calendar.</p></div>`;
+      <p class="hint">Working days, shifts, non-productive time and holidays are set on the <button class="lnk" style="display:inline" data-go="calendars">Project calendar</button> tab. Durations are in working days of each activity's calendar; float is in days of the combined calendar.</p></div>`;
     $('[data-go]', el).addEventListener('click', () => { App.tab = 'calendars'; App.render(); });
     $('#nx-sset', el).addEventListener('click', () => {
       const v = k => el.querySelector(`[data-s=${k}]`).value;
