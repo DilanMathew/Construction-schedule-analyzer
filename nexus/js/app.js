@@ -146,7 +146,7 @@ const COLS = [
   { k: 'mh', h: 'MH', w: 70, ed: 'num', leaf: 1, cls: 'r' },
   { k: 'pct', h: '%', w: 52, cls: 'r' }
 ];
-const TAB_ICONS = {"settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "mci": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>", "po": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2Z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
+const TAB_ICONS = {"settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "mci": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>", "po": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2Z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>", "mid": "<path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
 const ROW = 28;
 const ZOOM = { day: 22, week: 5, month: 1.4 };
 
@@ -228,7 +228,7 @@ const App = window.NXApp = {
 <header class="nx-top">
   <span class="brand">${window.NX_LOGO || ''}<span>Nexus</span></span>
   <nav class="tabs" role="tablist">
-  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI'], ['po', 'PO']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : k === 'po' ? ' title="Purchase orders"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${l}</span></button>`).join('')}
+  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI'], ['po', 'PO'], ['mid', 'Material ID']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : k === 'po' ? ' title="Purchase orders"' : k === 'mid' ? ' title="Material identification: tags, drawings and issues to site"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${l}</span></button>`).join('')}
   </nav>
   <button class="btn ic theme" data-act="theme" id="nx-theme" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button>
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
@@ -272,6 +272,7 @@ const App = window.NXApp = {
 <section class="pane" data-pane="dci"></section>
 <section class="pane" data-pane="mci"></section>
 <section class="pane" data-pane="po"></section>
+<section class="pane" data-pane="mid"></section>
 <section class="pane" data-pane="settings"></section>
 <p class="foot">${window.NX_INCLAUDE ? 'Your projects are stored in this browser and, when you are signed in to Claude, in your account.' : 'Your projects are stored only in this browser.'} Export a backup to keep your own copy.</p>
 <dialog id="nx-dlg"></dialog>
@@ -600,12 +601,12 @@ const App = window.NXApp = {
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
     { const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
       $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)} · ${x.n} row${x.n === 1 ? '' : 's'}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
-      $('#nx-pbt', R).textContent = { settings: 'Set up dates, calendar and currency for this project', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project' }[App.tab] || ''; }
+      $('#nx-pbt', R).textContent = { settings: 'Set up dates, calendar and currency for this project', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing' }[App.tab] || ''; }
     const bn = $('#nx-banner', R);
     bn.hidden = !p.example || App.tab !== 'schedule';
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
-    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, po: App.renderPo, settings: App.renderSettings })[App.tab]();
+    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, po: App.renderPo, mid: App.renderMid, settings: App.renderSettings })[App.tab]();
   },
 
   renderSchedule() {
@@ -1421,7 +1422,7 @@ const App = window.NXApp = {
       for (const r of m.issues) ev.push({ k: 'iss', d: r.d, r, x: C.byId.get(r.item), q: r.qty });
       ev.sort((a, b) => String(b.d).localeCompare(String(a.d)));
       body = `<div class="scroll"><table class="tbl mp lg"><thead><tr><th>Date</th><th>Movement</th><th>PO</th><th>Item</th><th>Description</th><th class="r">Qty</th><th>Unit</th><th>Note</th><th></th></tr></thead><tbody>
-      ${ev.map(e => `<tr><td class="mono">${D(e.d)}</td><td>${e.k === 'rcv' ? '<span class="dst s-ok">Received</span>' : '<span class="dst s-inf">Issued</span>'}</td><td class="mono">${e.po ? esc(e.po.no) : ''}</td><td class="mono">${esc(e.x ? e.x.it.code : '')}</td><td>${esc(e.x ? e.x.it.desc : '(deleted)')}</td><td class="r">${qn(e.q)}</td><td>${esc(e.x ? e.x.it.unit : '')}</td><td>${esc(e.r.note || '')}</td>
+      ${ev.map(e => `<tr><td class="mono">${D(e.d)}</td><td>${e.k === 'rcv' ? '<span class="dst s-ok">Received</span>' : '<span class="dst s-inf">Issued</span>'}</td><td class="mono">${e.po ? esc(e.po.no) : ''}</td><td class="mono">${esc(e.x ? e.x.it.code : '')}</td><td>${esc(e.x ? e.x.it.desc : '(deleted)')}</td><td class="r">${qn(e.q)}</td><td>${esc(e.x ? e.x.it.unit : '')}</td><td>${esc([e.r.tag, e.r.dwg && (m.dwgs || []).find(d => d.id === e.r.dwg) ? (m.dwgs.find(d => d.id === e.r.dwg).no) : '', e.r.to, e.r.note].filter(Boolean).join(' · '))}</td>
         <td class="r"><button class="btn sm danger" data-logdel="${esc(e.r.id)}" data-k="${e.k}">Delete</button></td></tr>`).join('') || '<tr><td colspan="9" class="empty">No receipts or issues yet. Record deliveries from a purchase order and issues from the Materials view.</td></tr>'}
       </tbody></table></div>`;
     } else {
@@ -1551,12 +1552,16 @@ const App = window.NXApp = {
     }], ...(x && !used ? [['Delete material', () => { App.commit(pp => { const mm = NX.mci(pp); mm.items = mm.items.filter(o2 => o2.id !== it.id); }, 'settings'); App.toast('Material deleted'); }]] : [])]);
   },
   mciIssue(id) {
-    const x = NX.mciCalc(App.p, App.S).byId.get(id); if (!x) return;
-    App.dialog(`Issue ${x.it.code} to construction`, `<p>${esc(x.it.desc)} ${esc(x.it.size)}. On site: <b>${x.stock} ${esc(x.it.unit)}</b>.</p>
-      <div class="mpf dcir"><label>Quantity<input id="mi-q" type="number" min="0" step="any" value="${x.stock}"></label><label>Date<input id="mi-d" type="date" value="${esc(NX.today())}"></label><label class="w3">Note<input id="mi-n" placeholder="Optional, e.g. crew or work pack"></label></div>`,
-    [['Record issue', dlg => { const q = parseFloat(dlg.querySelector('#mi-q').value), d = dlg.querySelector('#mi-d').value;
-      if (!(q > 0)) { App.toast('Enter a quantity'); return false; } if (q > x.stock + 1e-9) { App.toast(`Only ${x.stock} ${x.it.unit} on site`); return false; } if (!d) { App.toast('Enter the date'); return false; }
-      App.commit(pp => { NX.mci(pp).issues.push({ id: 'is-' + NX.uid(), d, item: id, qty: q, note: dlg.querySelector('#mi-n').value.trim() }); }, 'settings'); App.toast(`Issued ${q} ${x.it.unit}`); }]]);
+    const M = NX.midCalc(App.p, App.S), x = M.C.byId.get(id); if (!x) return;
+    const tags = M.tags.filter(z => z.t.item === id && z.bal > 0), tagBal = tags.reduce((a2, z) => a2 + z.bal, 0), free = Math.max(0, Math.round((x.stock - tagBal) * 100) / 100);
+    App.dialog(`Issue ${x.it.code} to construction`, `<p>${esc(x.it.desc)} ${esc(x.it.size)}. On site: <b>${x.stock} ${esc(x.it.unit)}</b>${tags.length ? `, of which ${Math.round(tagBal * 100) / 100} tagged` : ''}.</p>
+      <div class="mpf dcir"><label class="w3">From<select id="mi-t"><option value="">Untagged stock (${free} ${esc(x.it.unit)})</option>${tags.map(z => `<option value="${esc(z.t.id)}">${esc(z.t.id)} · ${z.bal} ${esc(x.it.unit)}${z.t.loc ? ' · ' + esc(z.t.loc) : ''}${z.t.heat ? ' · heat ' + esc(z.t.heat) : ''}</option>`).join('')}</select></label>
+      <label>Quantity<input id="mi-q" type="number" min="0" step="any" value="${tags.length ? tags[0].bal : free}"></label><label>Date<input id="mi-d" type="date" value="${esc(NX.today())}"></label><label>Issued to<input id="mi-to" list="mid-to" placeholder="Crew or work pack"></label><label class="w3">Note<input id="mi-n" placeholder="Optional"></label></div><datalist id="mid-to">${App.midTo()}</datalist>`,
+    [['Record issue', dlg => { const g = s2 => dlg.querySelector(s2).value, tag = g('#mi-t'), q = parseFloat(g('#mi-q')), d = g('#mi-d');
+      const lim = tag ? tags.find(z => z.t.id === tag).bal : free;
+      if (!(q > 0)) { App.toast('Enter a quantity'); return false; } if (q > lim + 1e-9) { App.toast(`Only ${lim} ${x.it.unit} ${tag ? 'left on ' + tag : 'untagged on site'}`); return false; } if (!d) { App.toast('Enter the date'); return false; }
+      App.commit(pp => { NX.mci(pp).issues.push({ id: 'is-' + NX.uid(), d, item: id, qty: q, tag, to: g('#mi-to').trim(), note: g('#mi-n').trim() }); }, 'settings'); App.toast(`Issued ${q} ${x.it.unit}${tag ? ' from ' + tag : ''}`); }]]);
+    setTimeout(() => { const t = $('#mi-t', App.root); if (t) t.addEventListener('change', () => { const z = tags.find(o => o.t.id === t.value); $('#mi-q', App.root).value = z ? z.bal : free; }); }, 0);
   },
   mciPO(id, pre) {
     const { p } = App, m = NX.mci(p), C = NX.mciCalc(p, App.S);
@@ -1782,6 +1787,221 @@ const App = window.NXApp = {
       ${st.list.map(x => `<tr><td class="mono"><b>${esc(x.no)}</b></td><td>${esc(x.supplier)}</td><td><span class="dst s-${x.isNew ? 'inf' : 'rev'}">${x.isNew ? 'New' : 'Update'}</span></td><td class="r">${x.n}</td><td class="r">${x.nl || ''}</td><td class="r">${x.ul || ''}</td><td class="mono">${D(x.dd)}</td><td class="mono">${D(x.fc)}</td><td class="mono">${D(x.ac)}</td></tr>`).join('')}
       </tbody></table></div>`,
     [['Apply', () => { let r; App.commit(pp => { r = NX.poUpload(pp, parsed, true); }, 'settings'); App.toast(`${r.newPO} new and ${r.updPO} updated purchase order${r.newPO + r.updPO === 1 ? '' : 's'}`); }]]);
+  },
+
+  /* ---------- Material ID: tags, drawings, issues to site ---------- */
+  midTo() { return [...new Set([...(App.p.people || []).map(x => x.crew).filter(Boolean), ...(NX.mci(App.p).issues || []).map(x => x.to).filter(Boolean)])].map(v => `<option value="${esc(v)}">`).join(''); },
+  barcode(t, h) {
+    const pat = NX.code39(t); if (!pat) return '';
+    let r = '', i = 0; while (i < pat.length) { if (pat[i] === '1') { let j = i; while (pat[j] === '1') j++; r += `<rect x="${i + 10}" y="0" width="${j - i}" height="${h || 40}"/>`; i = j; } else i++; }
+    return `<svg class="bc" viewBox="0 0 ${pat.length + 20} ${h || 40}" preserveAspectRatio="none" role="img" aria-label="Barcode ${esc(t)}">${r}</svg>`;
+  },
+  renderMid() {
+    const el = $('[data-pane=mid]', App.root), { p, S } = App;
+    const M = NX.midCalc(p, S), m = M.m, v = App.idv || 'tags';
+    const qn = x => (+x || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 }), D = x => x ? NX.fmtD(x) : '';
+    const pend = M.pend.filter(z => z.to > 1e-9), store = M.tags.filter(x => x.bal > 1e-9), ready = M.dwgs.filter(d => d.ready);
+    const sel = App.tsel || (App.tsel = new Set()); for (const k of [...sel]) if (!M.byTag.has(k)) sel.delete(k);
+    const TS = { 'In store': 'inf', 'Part issued': 'rev', 'Issued': 'ok' };
+    const DS = { 'Ready to issue': 'ok', 'Part issued, rest ready': 'ok', 'Issued': 'void', 'Partly available': 'rev', 'Part issued': 'rev', 'Waiting for material': 'hold', 'No materials': 'void' };
+    const pill = (k, l, n) => `<button class="pill ${v === k ? 'on' : ''}" data-idv="${k}">${l}${n != null ? ` <em>${n}</em>` : ''}</button>`;
+    const dwNo = id => (m.dwgs.find(d => d.id === id) || {}).no || '';
+    let body = '';
+    if (v === 'totag') {
+      body = `<p class="hint">Material received against purchase orders that has not been tagged yet. Tag it as it goes into the store or laydown: one tag per bundle, drum, crate or heat.</p>
+      <div class="scroll"><table class="tbl mp"><thead><tr><th>PO</th><th>Type</th><th>Item code</th><th>Description</th><th>Unit</th><th class="r">Received</th><th class="r">Tagged</th><th class="r">To tag</th><th>Last receipt</th><th></th></tr></thead><tbody>
+      ${pend.map(z => `<tr><td class="mono">${esc(z.po.no)}</td><td>${esc(z.ln.kind || 'Material')}</td><td class="mono">${esc(z.I.code)}</td><td>${esc(z.I.desc)}<small class="mute" style="display:block">${esc(z.I.size)}</small></td><td>${esc(z.I.unit)}</td><td class="r">${qn(z.got)}</td><td class="r">${qn(z.tagged)}</td><td class="r"><b class="to-o">${qn(z.to)}</b></td><td class="mono">${D(z.last)}</td>
+        <td class="r"><button class="btn sm pri" data-tagl="${esc(z.po.id)}|${esc(z.ln.id)}">Tag</button></td></tr>`).join('') || '<tr><td colspan="10" class="empty">Everything received has been tagged. Record deliveries on a purchase order (PO tab) to tag them here.</td></tr>'}
+      </tbody></table></div>`;
+    } else if (v === 'tags') {
+      const q = (App.tq || '').toLowerCase(), fs = App.tst || '', fl = App.tloc || '';
+      const locs = [...new Set(M.tags.map(x => x.t.loc).filter(Boolean))].sort();
+      const list = M.tags.filter(x => (!fs || x.status === fs) && (!fl || x.t.loc === fl) && (!q || [x.t.id, x.I.code, x.I.desc, x.I.size, x.t.heat, x.t.cert, x.t.loc, x.po && x.po.no, x.dw.map(dwNo).join(' ')].join(' ').toLowerCase().includes(q)));
+      body = `<div class="pc" style="margin:4px 0 8px"><input type="search" id="mid-q" placeholder="Search tag, item, heat, certificate, location or drawing" value="${esc(App.tq || '')}" aria-label="Search tags">
+        <select id="mid-fs" aria-label="Filter by status"><option value="">All statuses</option>${Object.keys(TS).map(k => `<option ${k === fs ? 'selected' : ''}>${k}</option>`).join('')}</select>
+        <select id="mid-fl" aria-label="Filter by location"><option value="">All locations</option>${locs.map(k => `<option ${k === fl ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
+        <span class="hint" style="margin:0">${list.length} of ${M.tags.length} shown</span><button class="btn sm pri" id="mid-print" ${sel.size ? '' : 'disabled'}>Print labels${sel.size ? ' (' + sel.size + ')' : ''}</button></div>
+      <div class="scroll"><table class="tbl mp tgs"><thead><tr><th><input type="checkbox" id="mid-all" aria-label="Select all shown"></th><th>Tag</th><th>Item</th><th>Description</th><th>PO</th><th>Heat / batch</th><th>Mill certificate</th><th>Location</th><th class="r">Tagged</th><th class="r">Issued</th><th class="r">Balance</th><th>Status</th><th>Drawings</th><th></th></tr></thead><tbody>
+      ${list.map(x => `<tr data-id="${esc(x.t.id)}"><td><input type="checkbox" data-tsel="${esc(x.t.id)}" ${sel.has(x.t.id) ? 'checked' : ''} aria-label="Select ${esc(x.t.id)}"></td><td class="mono"><button class="lnk" data-tag="${esc(x.t.id)}"><b>${esc(x.t.id)}</b></button></td><td class="mono">${esc(x.I.code)}</td><td>${esc(x.I.desc)}<small class="mute" style="display:block">${esc(x.I.size)}</small></td><td class="mono">${esc(x.po ? x.po.no : '')}</td>
+        <td><input class="cell" data-f="heat" value="${esc(x.t.heat)}" aria-label="Heat of ${esc(x.t.id)}"></td><td><input class="cell" data-f="cert" value="${esc(x.t.cert)}" aria-label="Certificate of ${esc(x.t.id)}"></td><td><input class="cell" data-f="loc" list="mid-locs" value="${esc(x.t.loc)}" aria-label="Location of ${esc(x.t.id)}"></td>
+        <td class="r">${qn(x.t.qty)} ${esc(x.I.unit)}</td><td class="r">${qn(x.iss)}</td><td class="r"><b>${qn(x.bal)}</b></td><td><span class="dst s-${TS[x.status]}">${x.status}</span></td><td class="mono">${esc(x.dw.map(dwNo).join(', '))}</td>
+        <td class="r nowrap"><button class="btn sm" data-tiss="${esc(x.t.id)}" ${x.bal > 0 ? '' : 'disabled'}>Issue</button> <button class="btn sm" data-tlab="${esc(x.t.id)}">Label</button></td></tr>`).join('') || `<tr><td colspan="14" class="empty">${M.tags.length ? 'Nothing matches the filters.' : 'No tags yet. Tag received material from the To tag view.'}</td></tr>`}
+      </tbody></table></div><datalist id="mid-locs">${locs.map(l => `<option value="${esc(l)}">`).join('')}</datalist>`;
+    } else {
+      const open = App.dwOpen || (App.dwOpen = new Set());
+      body = `<div class="pc" style="margin:4px 0 8px"><button class="btn sm pri" data-idact="adddw">Add drawing</button><button class="btn sm" data-idact="updw">Upload drawing MTO</button><button class="btn sm" data-idact="dwtpl">Drawing MTO template</button>
+        <span class="hint" style="margin:0">The materials each drawing needs, taken off the drawing. A drawing is ready to issue when tagged stock covers what is still to issue. Stock is shared, so issuing to one drawing can change another's readiness.</span></div>
+      <div class="scroll"><table class="tbl mp dwt"><thead><tr><th></th><th>Drawing</th><th>Title</th><th>Rev</th><th>In DCI</th><th class="r">Materials</th><th>Issued</th><th>Status</th><th></th></tr></thead><tbody>
+      ${M.dwgs.map(w => { const o = open.has(w.d.id); return `<tr><td><button class="btn ic sm" data-dtog="${esc(w.d.id)}" aria-expanded="${o}" aria-label="${o ? 'Hide' : 'Show'} materials">${o ? '▾' : '▸'}</button></td><td class="mono"><b>${esc(w.d.no)}</b></td><td>${esc(w.d.title || '')}</td><td class="mono">${esc(w.d.rev || '')}</td>
+        <td>${w.doc ? `<span class="dst s-${NX.dciStatus(w.dst)[2]}" title="Current DCI revision">Rev ${esc(w.drev)} ${esc(w.dst)}</span>${w.d.rev && w.drev && String(w.d.rev).toUpperCase() !== String(w.drev).toUpperCase() ? ' <span class="dst s-late" title="The MTO was taken from a different revision than the current one in the DCI">MTO rev differs</span>' : ''}` : '<span class="mute">Not in DCI</span>'}</td>
+        <td class="r">${w.lines.length}</td><td><div class="mbar sm"><span style="width:${Math.round(w.pct * 100)}%"></span></div>${Math.round(w.pct * 100)}%</td><td><span class="dst s-${DS[w.status]}">${esc(w.status)}</span></td>
+        <td class="r nowrap"><button class="btn sm ${w.ready ? 'pri' : ''}" data-dwiss="${esc(w.d.id)}" ${w.lines.some(z => z.rem > 0 && z.av > 0) ? '' : 'disabled'}>Issue to site</button> <button class="btn sm" data-dwed="${esc(w.d.id)}">Edit</button> <button class="btn sm danger" data-dwdel="${esc(w.d.id)}">Delete</button></td></tr>
+        ${o ? `<tr class="pod"><td></td><td colspan="8"><table class="tbl pli"><thead><tr><th>Item code</th><th>Description</th><th>Unit</th><th class="r">Required</th><th class="r">Issued</th><th class="r">To issue</th><th class="r">Tagged in store</th><th></th></tr></thead><tbody>
+          ${w.lines.map(z => `<tr><td class="mono">${esc(z.x ? z.x.it.code : '?')}</td><td>${esc(z.x ? z.x.it.desc + ' ' + z.x.it.size : '(material deleted)')}</td><td>${esc(z.x ? z.x.it.unit : '')}</td><td class="r">${qn(z.l.qty)}</td><td class="r">${qn(z.iss)}</td><td class="r"><b>${qn(z.rem)}</b></td><td class="r">${qn(z.av)}</td><td>${z.rem <= 1e-9 ? '<span class="dst s-void">Issued</span>' : z.ok ? '<span class="dst s-ok">Available</span>' : `<span class="dst s-hold">Short ${qn(z.rem - z.av)}</span>`}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No materials on this drawing.</td></tr>'}
+          </tbody></table></td></tr>` : ''}`; }).join('') || '<tr><td colspan="9" class="empty">No drawings yet. Add a drawing and its materials, or upload the drawing MTO.</td></tr>'}
+      </tbody></table></div>`;
+    }
+    el.innerHTML = `<div class="ph"><div><h2>Material identification</h2><p class="hint">Tag every bundle, drum or crate received against a PO, record its heat number, certificate and store location, and issue it to site against the drawing that needs it. Scan a tag label (or type the tag number) to find it.</p></div>
+      <div class="pc"><input id="mid-scan" class="scan" placeholder="Scan or type a tag, then Enter" aria-label="Scan or type a tag number" autocomplete="off"><button class="btn" data-idact="csv">Export tags CSV</button></div></div>
+    <div class="kpis" style="margin-bottom:12px">
+      <div class="kpi ${pend.length ? 'bad' : ''}"><span>Received, not tagged</span><b>${pend.length}</b><em>PO line${pend.length === 1 ? '' : 's'} waiting for tags</em></div>
+      <div class="kpi"><span>Tags in store</span><b>${store.length}</b><em>${M.tags.length} tags in total · ${M.tags.length - store.length} fully issued</em></div>
+      <div class="kpi"><span>Drawings ready to issue</span><b>${ready.length}</b><em>of ${M.dwgs.filter(d => d.status !== 'Issued').length} drawings still to issue</em></div>
+      <div class="kpi"><span>Issues to site</span><b>${m.issues.filter(x => x.tag).length}</b><em>by tag · ${m.issues.filter(x => x.dwg).length} against drawings</em></div>
+    </div>
+    <div class="pills mpills">${pill('totag', 'To tag', pend.length)}${pill('tags', 'Tags', M.tags.length)}${pill('dwg', 'Drawings', M.dwgs.length)}</div>
+    ${body}`;
+    const re = () => App.renderMid();
+    const sc = $('#mid-scan', el);
+    sc.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const t = sc.value.trim().toUpperCase().replace(/^\*|\*$/g, ''); if (!t) return; const hit = M.byTag.get(t) || M.tags.find(x => x.t.id.endsWith(t.padStart(5, '0'))); if (!hit) return App.toast(`No tag ${t} in this project`); sc.value = ''; App.midTag(hit.t.id); });
+    el.onclick = e => {
+      const pv = e.target.closest('[data-idv]'); if (pv) { App.idv = pv.dataset.idv; return re(); }
+      const a = e.target.closest('[data-idact]');
+      if (a) { const k = a.dataset.idact;
+        if (k === 'csv') { const t = NX.toCSV(NX.tagRows(p, S)); return saveFile(App.fname('csv').replace(/\.csv$/, '-material-tags.csv'), t, t); }
+        if (k === 'dwtpl') { const t = NX.toCSV(NX.dwgTemplateRows()); return saveFile('nexus-drawing-mto-template.csv', t, t); }
+        if (k === 'adddw') return App.midDwg(null);
+        if (k === 'updw') return App.midDwgUpload();
+      }
+      const tl = e.target.closest('[data-tagl]'); if (tl) { const [po, ln] = tl.dataset.tagl.split('|'); return App.midTagDlg(po, ln); }
+      const tg = e.target.closest('[data-tag]'); if (tg) return App.midTag(tg.dataset.tag);
+      const ti = e.target.closest('[data-tiss]'); if (ti) return App.midTag(ti.dataset.tiss, true);
+      const lb = e.target.closest('[data-tlab]'); if (lb) return App.midLabels([lb.dataset.tlab]);
+      if (e.target.id === 'mid-print') return App.midLabels([...sel]);
+      const dt = e.target.closest('[data-dtog]'); if (dt) { const o = App.dwOpen; o.has(dt.dataset.dtog) ? o.delete(dt.dataset.dtog) : o.add(dt.dataset.dtog); return re(); }
+      const di = e.target.closest('[data-dwiss]'); if (di) return App.midIssue(di.dataset.dwiss);
+      const de = e.target.closest('[data-dwed]'); if (de) return App.midDwg(de.dataset.dwed);
+      const dd = e.target.closest('[data-dwdel]');
+      if (dd) { if (!dd.dataset.sure) { dd.dataset.sure = 1; dd.textContent = 'Confirm'; return; } const w = m.dwgs.find(d => d.id === dd.dataset.dwdel);
+        App.commit(pp => { const mm = NX.midData(pp); mm.dwgs = mm.dwgs.filter(d => d.id !== w.id); }, 'settings'); App.toast(`Removed ${w.no}. Issues already made against it are kept.`); }
+    };
+    if (v === 'tags') {
+      const tq = $('#mid-q', el); tq.addEventListener('input', () => { App.tq = tq.value; const pos = tq.selectionStart; re(); const n = $('#mid-q', App.root); n.focus(); n.setSelectionRange(pos, pos); });
+      $('#mid-fs', el).addEventListener('change', e => { App.tst = e.target.value; re(); });
+      $('#mid-fl', el).addEventListener('change', e => { App.tloc = e.target.value; re(); });
+      $('#mid-all', el).addEventListener('change', e => { for (const c of $$('[data-tsel]', el)) e.target.checked ? sel.add(c.dataset.tsel) : sel.delete(c.dataset.tsel); re(); });
+      $('table.tgs', el).addEventListener('change', e => {
+        const cb = e.target.closest('[data-tsel]'); if (cb) { cb.checked ? sel.add(cb.dataset.tsel) : sel.delete(cb.dataset.tsel); const b = $('#mid-print', el); b.disabled = !sel.size; b.textContent = 'Print labels' + (sel.size ? ' (' + sel.size + ')' : ''); return; }
+        const inp = e.target.closest('.cell'); if (!inp) return; const id = inp.closest('tr').dataset.id, f = inp.dataset.f, val = inp.value.trim();
+        App.commit(pp => { const t = NX.midData(pp).tags.find(o => o.id === id); if (!t) return false; t[f] = val; }, 'settings');
+      });
+    }
+  },
+  midTagDlg(poId, lineId) {
+    const M = NX.midCalc(App.p, App.S), z = M.pend.find(o => o.po.id === poId && o.ln.id === lineId); if (!z) return;
+    const locs = [...new Set(M.tags.map(x => x.t.loc).filter(Boolean))];
+    App.dialog(`Tag ${z.I.code || z.I.desc} from ${z.po.no}`, `<p>${esc(z.I.desc)} ${esc(z.I.size)}. Received ${z.got} ${esc(z.I.unit)}, tagged ${z.tagged}, <b>${z.to} to tag</b>.</p>
+      <div class="mpf dcir"><label>Quantity to tag<input id="tg-q" type="number" min="0" step="any" value="${z.to}"></label><label>Number of tags<input id="tg-n" type="number" min="1" max="200" step="1" value="1"></label><label>Tag date<input id="tg-d" type="date" value="${esc(NX.today())}"></label>
+      <label>Heat / batch / drum no.<input id="tg-h"></label><label>Mill certificate (MTC) no.<input id="tg-c"></label><label>Store location<input id="tg-l" list="tg-locs" placeholder="e.g. Laydown A, row 2"></label>
+      <label class="w3">Note<input id="tg-nt" placeholder="Optional"></label><label class="inl w3"><input type="checkbox" id="tg-p" checked style="width:auto"> Print the labels after tagging</label></div><datalist id="tg-locs">${locs.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
+      <p class="hint" id="tg-say"></p>`,
+    [['Create tags', dlg => {
+      const g = s2 => dlg.querySelector(s2).value.trim(), q = parseFloat(g('#tg-q')), n = Math.max(1, Math.min(200, parseInt(g('#tg-n')) || 1));
+      if (!(q > 0)) { App.toast('Enter the quantity to tag'); return false; } if (q > z.to + 1e-9) { App.toast(`Only ${z.to} ${z.I.unit} is waiting to be tagged`); return false; }
+      const each = Math.round(q / n * 1000) / 1000; let made = [];
+      App.commit(pp => { made = NX.addTags(pp, { po: z.po.id, line: z.ln.id, item: z.ln.kind && z.ln.kind !== 'Material' ? '' : z.ln.item, qty: each, heat: g('#tg-h'), cert: g('#tg-c'), loc: g('#tg-l'), note: g('#tg-nt') }, n, g('#tg-d') || NX.today()); const last = made[made.length - 1]; last.qty = Math.round((q - each * (n - 1)) * 1000) / 1000; }, 'settings');
+      App.toast(`Created ${made.length} tag${made.length === 1 ? '' : 's'}: ${made[0].id}${made.length > 1 ? ' to ' + made[made.length - 1].id : ''}`);
+      if (dlg.querySelector('#tg-p').checked) setTimeout(() => App.midLabels(made.map(t => t.id)), 0);
+    }]]);
+    const say = () => { const d = $('#nx-dlg', App.root), q = parseFloat(d.querySelector('#tg-q').value) || 0, n = Math.max(1, parseInt(d.querySelector('#tg-n').value) || 1); d.querySelector('#tg-say').textContent = `${n} tag${n === 1 ? '' : 's'} of ${Math.round(q / n * 1000) / 1000} ${z.I.unit}${n > 1 ? ' each' : ''}.`; };
+    setTimeout(() => { const d = $('#nx-dlg', App.root); d.querySelector('#tg-q').addEventListener('input', say); d.querySelector('#tg-n').addEventListener('input', say); say(); }, 0);
+  },
+  midTag(id, issue) {
+    const { p, S } = App, M = NX.midCalc(p, S), x = M.byTag.get(id); if (!x) return;
+    const D = v => v ? NX.fmtD(v) : '', m = M.m;
+    const hist = m.issues.filter(o => o.tag === id).sort((a, b) => String(a.d).localeCompare(String(b.d)));
+    const dws = M.dwgs.filter(w => w.lines.some(z => z.l.item === x.t.item && z.rem > 0));
+    App.dialog(`Tag ${id}`, `<div class="tagcard">${App.barcode(id, 46)}<div class="tagno">${esc(id)}</div></div>
+      <table class="tbl kv"><tbody><tr><th>Item</th><td><b class="mono">${esc(x.I.code)}</b> ${esc(x.I.desc)} ${esc(x.I.size)}</td></tr><tr><th>Purchase order</th><td>${esc(x.po ? x.po.no + ' · ' + x.po.supplier : '')}</td></tr>
+      <tr><th>Heat / batch</th><td>${esc(x.t.heat || '–')}</td></tr><tr><th>Mill certificate</th><td>${esc(x.t.cert || '–')}</td></tr><tr><th>Location</th><td>${esc(x.t.loc || '–')}</td></tr>
+      <tr><th>Quantity</th><td>Tagged ${x.t.qty} · issued ${x.iss} · <b>balance ${x.bal} ${esc(x.I.unit)}</b> <span class="dst s-${x.bal > 0 ? (x.iss ? 'rev' : 'inf') : 'ok'}">${x.status}</span></td></tr><tr><th>Tagged on</th><td>${D(x.t.d)}</td></tr></tbody></table>
+      ${hist.length ? `<h4>Issued</h4><table class="tbl hist"><thead><tr><th>Date</th><th class="r">Qty</th><th>Drawing</th><th>Issued to</th><th>Note</th></tr></thead><tbody>${hist.map(o => `<tr><td class="mono">${D(o.d)}</td><td class="r">${o.qty}</td><td class="mono">${esc((m.dwgs.find(d => d.id === o.dwg) || {}).no || '')}</td><td>${esc(o.to || '')}</td><td>${esc(o.note || '')}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${x.bal > 0 ? `<h4>Issue from this tag</h4><div class="mpf dcir"><label>Quantity<input id="ti-q" type="number" min="0" step="any" value="${x.bal}"></label><label>Date<input id="ti-d" type="date" value="${esc(NX.today())}"></label><label>Issued to<input id="ti-to" list="mid-to2" placeholder="Crew or work pack"></label>
+        <label class="w3">For drawing<select id="ti-dw"><option value="">No drawing</option>${M.dwgs.map(w => `<option value="${esc(w.d.id)}" ${w === dws[0] ? 'selected' : ''}>${esc(w.d.no)}${w.lines.some(z => z.l.item === x.t.item && z.rem > 0) ? ` · needs ${w.lines.find(z => z.l.item === x.t.item).rem}` : ''}</option>`).join('')}</select></label></div><datalist id="mid-to2">${App.midTo()}</datalist>` : ''}`,
+    [...(x.bal > 0 ? [['Issue to site', dlg => { const g = s2 => dlg.querySelector(s2).value, q = parseFloat(g('#ti-q'));
+      if (!(q > 0) || q > x.bal + 1e-9) { App.toast(`Enter a quantity up to ${x.bal}`); return false; }
+      if (!x.t.item) { App.toast('This tag is for a spare or a line not in the MTO; it is issued as a record only.'); }
+      App.commit(pp => { NX.mci(pp).issues.push({ id: 'is-' + NX.uid(), d: g('#ti-d') || NX.today(), item: x.t.item, qty: q, tag: id, dwg: g('#ti-dw'), to: g('#ti-to').trim(), note: '' }); }, 'settings'); App.toast(`Issued ${q} ${x.I.unit} from ${id}`); }]] : []),
+     ['Print label', () => { setTimeout(() => App.midLabels([id]), 0); }],
+     ...(!x.iss ? [['Delete tag', () => { App.commit(pp => { const mm = NX.midData(pp); mm.tags = mm.tags.filter(t => t.id !== id); }, 'settings'); App.toast(`Deleted ${id}; its quantity is back in To tag`); }]] : [])]);
+    if (issue) setTimeout(() => { const q = $('#ti-q', App.root); if (q) q.focus(); }, 30);
+  },
+  midLabelsHTML(ids) {
+    const M = NX.midCalc(App.p, App.S);
+    return ids.map(id => M.byTag.get(id)).filter(Boolean).map(x => `<div class="lab"><div class="lh"><b>${esc(x.t.id)}</b><span>${esc(App.p.name)}</span></div>${App.barcode(x.t.id, 40)}
+      <div class="lc">${esc(x.I.code)}</div><div class="ld">${esc(x.I.desc)} ${esc(x.I.size)}</div>
+      <div class="lg3"><span>Qty <b>${x.t.qty} ${esc(x.I.unit)}</b></span><span>PO <b>${esc(x.po ? x.po.no : '')}</b></span><span>Heat <b>${esc(x.t.heat || '–')}</b></span><span>MTC <b>${esc(x.t.cert || '–')}</b></span><span>Loc <b>${esc(x.t.loc || '–')}</b></span><span>Date <b>${esc(x.t.d)}</b></span></div></div>`).join('');
+  },
+  midLabels(ids) {
+    if (!ids.length) return;
+    const html = App.midLabelsHTML(ids);
+    const css = '.lab{width:96mm;height:58mm;box-sizing:border-box;border:1px solid #000;border-radius:2mm;padding:3mm 4mm;display:inline-flex;flex-direction:column;gap:1mm;margin:2mm;page-break-inside:avoid;font:9pt Inter,Arial,sans-serif;color:#000;background:#fff;vertical-align:top}.lab .lh{display:flex;justify-content:space-between;align-items:baseline;gap:4mm}.lab .lh b{font-size:15pt;letter-spacing:.5px;white-space:nowrap}.lab .lh span{font-size:7pt;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;text-align:right}.lab .bc{width:100%;height:13mm;fill:#000}.lab .lc{font:700 10pt ui-monospace,Menlo,monospace}.lab .ld{font-size:8.5pt;line-height:1.25;max-height:2.6em;overflow:hidden}.lab .lg3{display:grid;grid-template-columns:1fr 1fr;gap:.5mm 3mm;font-size:7.5pt;margin-top:auto}';
+    App.dialog(`Labels: ${ids.length} tag${ids.length === 1 ? '' : 's'}`, `<p>Labels are 96 × 58 mm with a Code 39 barcode that a handheld scanner reads into the scan box on this tab. Print on label stock or plain paper.</p><div class="labs">${html}</div>`,
+      [['Print', () => {
+        let host = document.getElementById('nx-print'); if (!host) { host = document.createElement('div'); host.id = 'nx-print'; document.body.appendChild(host); }
+        host.innerHTML = `<style>${css}</style>${html}`; document.body.classList.add('printing');
+        const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+        window.addEventListener('afterprint', done); setTimeout(() => { try { window.print(); } catch (e) { App.toast('Printing is blocked in this view. Use Download labels and print that file.'); } setTimeout(done, 1500); }, 50);
+      }],
+      ['Download labels', () => { const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Material tags</title><style>body{margin:8mm}${css}</style></head><body>${html}</body></html>`; saveFile(App.fname('html').replace(/\.html$/, '-tags.html'), doc, doc); return false; }]]);
+  },
+  midIssue(dwId) {
+    const { p, S } = App, M = NX.midCalc(p, S), w = M.dwgs.find(d => d.d.id === dwId); if (!w) return;
+    const rows = [];
+    for (const z of w.lines.filter(z2 => z2.rem > 0 && z2.av > 0)) { const pk = NX.pickTags(M, z.l.item, z.rem); for (const t of pk.out) rows.push({ z, tag: M.byTag.get(t.tag), qty: t.qty }); }
+    const short = w.lines.filter(z => z.rem > z.av + 1e-9);
+    App.dialog(`Issue to site: ${w.d.no}`, `<p>${esc(w.d.title || '')}${w.d.rev ? ' · rev ' + esc(w.d.rev) : ''}. Pick list from tagged stock, oldest tags first. Change a quantity to 0 to leave that tag.</p>
+      ${short.length ? `<p class="cwarn">Not enough tagged stock for: ${short.map(z => esc(z.x ? z.x.it.code : '?') + ' (short ' + Math.round((z.rem - z.av) * 100) / 100 + ')').join(', ')}. The rest can be issued now.</p>` : ''}
+      <div class="scroll" style="max-height:340px"><table class="tbl hist"><thead><tr><th>Tag</th><th>Item</th><th>Location</th><th>Heat</th><th class="r">Tag balance</th><th class="r">Issue</th><th>Unit</th></tr></thead><tbody>
+      ${rows.map((r, k) => `<tr><td class="mono"><b>${esc(r.tag.t.id)}</b></td><td class="mono">${esc(r.z.x.it.code)}</td><td>${esc(r.tag.t.loc || '')}</td><td>${esc(r.tag.t.heat || '')}</td><td class="r">${r.tag.bal}</td><td class="r"><input type="number" min="0" step="any" data-pk="${k}" value="${r.qty}" style="width:90px"></td><td>${esc(r.z.x.it.unit)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nothing to issue.</td></tr>'}
+      </tbody></table></div>
+      <div class="mpf dcir" style="margin-top:10px"><label>Issued to<input id="is-to" list="mid-to3" placeholder="Crew, subcontractor or work pack"></label><label>Date<input id="is-d" type="date" value="${esc(NX.today())}"></label><label>Note<input id="is-n" placeholder="Optional"></label></div><datalist id="mid-to3">${App.midTo()}</datalist>`,
+    rows.length ? [['Issue materials', dlg => {
+      const take = [...dlg.querySelectorAll('[data-pk]')].map(i => ({ r: rows[+i.dataset.pk], q: Math.round((parseFloat(i.value) || 0) * 1000) / 1000 })).filter(o => o.q > 0);
+      if (!take.length) { App.toast('Nothing to issue'); return false; }
+      const bad = take.find(o => o.q > o.r.tag.bal + 1e-9); if (bad) { App.toast(`${bad.r.tag.t.id} only has ${bad.r.tag.bal} left`); return false; }
+      const to = dlg.querySelector('#is-to').value.trim(), d = dlg.querySelector('#is-d').value || NX.today(), note = dlg.querySelector('#is-n').value.trim();
+      App.commit(pp => { const mm = NX.mci(pp); for (const o of take) mm.issues.push({ id: 'is-' + NX.uid(), d, item: o.r.z.l.item, qty: o.q, tag: o.r.tag.t.id, dwg: w.d.id, to, note }); }, 'settings');
+      App.toast(`Issued ${take.length} tag line${take.length === 1 ? '' : 's'} to ${w.d.no}${to ? ' for ' + to : ''}`);
+    }]] : []);
+  },
+  midDwg(id) {
+    const { p } = App, m = NX.midData(p), old = id ? m.dwgs.find(d => d.id === id) : null;
+    const w = old ? JSON.parse(JSON.stringify(old)) : { id: 'dw-' + NX.uid(), no: '', rev: '', title: '', lines: [] };
+    const docs = (p.docs || []).filter(d => d.type === 'Drawing' || /dwg|draw|iso|ga/i.test(d.no));
+    const items = NX.mci(p).items.filter(it => !it.gone);
+    const draw = () => `<div class="mpf dcir"><label>Drawing number<input id="dw-no" list="dw-docs" value="${esc(w.no)}" placeholder="Type, or pick from the DCI"></label><label>Revision<input id="dw-rev" value="${esc(w.rev)}"></label><label>Title<input id="dw-t" value="${esc(w.title)}"></label></div><datalist id="dw-docs">${docs.map(d => `<option value="${esc(d.no)}">${esc(d.title)}</option>`).join('')}</datalist>
+      <h4>Materials on this drawing</h4><table class="tbl pol2"><thead><tr><th>MTO material</th><th class="r">Qty</th><th>Unit</th><th></th></tr></thead><tbody>
+      ${w.lines.map((l, k) => { const it = items.find(o => o.id === l.item); return `<tr data-k="${k}"><td><select data-lf="item"><option value="">Choose material</option>${items.map(o => `<option value="${esc(o.id)}" ${o.id === l.item ? 'selected' : ''}>${esc(((o.code ? o.code + ' ' : '') + o.desc + ' ' + o.size).slice(0, 70))}</option>`).join('')}</select></td><td class="r"><input data-lf="qty" type="number" min="0" step="any" value="${esc(l.qty)}" class="w-n"></td><td>${esc(it ? it.unit : '')}</td><td><button type="button" class="btn sm danger" data-rml="${k}">Remove</button></td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">No materials yet.</td></tr>'}
+      </tbody></table><div class="pc" style="margin-top:8px"><button type="button" class="btn sm" data-addl="1">Add material</button></div>`;
+    const dlg = App.dialog(old ? `Drawing ${old.no}` : 'Add drawing', '<div id="dw-b"></div>', [['Save drawing', () => {
+      gather(); if (!w.no) { App.toast('Enter the drawing number'); return false; }
+      if (m.dwgs.some(d => d.id !== w.id && d.no.toLowerCase() === w.no.toLowerCase())) { App.toast(`${w.no} is already listed`); return false; }
+      w.lines = w.lines.filter(l => l.item && +l.qty > 0).map(l => ({ item: l.item, qty: +l.qty }));
+      if (!w.title) { const doc = (p.docs || []).find(d => d.no.toLowerCase() === w.no.toLowerCase()); if (doc) { w.title = doc.title; if (!w.rev) w.rev = (NX.dciLatest(doc) || {}).rev || ''; } }
+      App.commit(pp => { const mm = NX.midData(pp), i = mm.dwgs.findIndex(d => d.id === w.id); if (i >= 0) mm.dwgs[i] = w; else mm.dwgs.push(w); }, 'settings'); App.toast(`Saved ${w.no}`);
+    }]]);
+    const b = dlg.querySelector('#dw-b');
+    function gather() { w.no = b.querySelector('#dw-no').value.trim(); w.rev = b.querySelector('#dw-rev').value.trim(); w.title = b.querySelector('#dw-t').value.trim(); for (const tr of b.querySelectorAll('tr[data-k]')) { const l = w.lines[+tr.dataset.k]; for (const i of tr.querySelectorAll('[data-lf]')) l[i.dataset.lf] = i.value; } }
+    b.innerHTML = draw();
+    b.addEventListener('click', e => { if (e.target.closest('[data-addl]')) { gather(); w.lines.push({ item: '', qty: '' }); b.innerHTML = draw(); return; } const r = e.target.closest('[data-rml]'); if (r) { gather(); w.lines.splice(+r.dataset.rml, 1); b.innerHTML = draw(); } });
+    b.addEventListener('change', e => { if (e.target.matches('[data-lf=item]')) { gather(); b.innerHTML = draw(); } });
+  },
+  midDwgUpload() {
+    App.dialog('Upload drawing MTO', `<p>CSV or Excel with one row per material per drawing: Drawing no., Rev, Title (optional), Item code, Qty. Item codes must be in the MTO on the MCI tab. A drawing already listed gets its materials replaced by the file's.</p><div class="mpf dcir"><label class="w3">File<input id="du-f" type="file" accept=".csv,.txt,.xlsx,.xls"></label></div>`,
+    [['Check the file', async dlg => {
+      const f = dlg.querySelector('#du-f').files[0]; if (!f) { App.toast('Choose the file'); return false; }
+      let r;
+      try { const ext = (f.name.split('.').pop() || '').toLowerCase(); let rows;
+        if (ext === 'xlsx' || ext === 'xls') { const X = await loadXLSX(); const wb = X.read(await f.arrayBuffer(), { type: 'array' }); rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }); } else rows = NX.csvParse(await f.text());
+        r = NX.dwgFromTable(rows, App.p); } catch (err) { App.toast(err.message || 'The file could not be read'); return false; }
+      if (!r.dwgs.length) { App.toast('No drawings found'); return false; }
+      const m = NX.midData(App.p), upd = r.dwgs.filter(d => m.dwgs.some(o => o.no.toLowerCase() === d.no.toLowerCase())).length;
+      setTimeout(() => App.dialog('Drawing MTO: check before applying', `<p><b>${r.dwgs.length}</b> drawing${r.dwgs.length === 1 ? '' : 's'} read: ${r.dwgs.length - upd} new, ${upd} updated, ${r.dwgs.reduce((a, d) => a + d.lines.length, 0)} material lines.</p>
+        ${r.miss.length ? `<p class="cwarn">Item codes not in the MTO, left out: ${esc(r.miss.slice(0, 12).join(', '))}${r.miss.length > 12 ? '…' : ''}. Add them to the MTO first.</p>` : ''}
+        <table class="tbl hist"><thead><tr><th>Drawing</th><th>Rev</th><th>Title</th><th class="r">Materials</th></tr></thead><tbody>${r.dwgs.map(d => `<tr><td class="mono">${esc(d.no)}</td><td>${esc(d.rev)}</td><td>${esc(d.title)}</td><td class="r">${d.lines.length}</td></tr>`).join('')}</tbody></table>`,
+        [['Apply', () => { App.commit(pp => { const mm = NX.midData(pp); for (const d of r.dwgs) { const o = mm.dwgs.find(x => x.no.toLowerCase() === d.no.toLowerCase()); if (o) { o.lines = d.lines; if (d.rev) o.rev = d.rev; if (d.title) o.title = d.title; } else mm.dwgs.push({ id: 'dw-' + NX.uid(), no: d.no, rev: d.rev, title: d.title, lines: d.lines }); } }, 'settings'); App.idv = 'dwg'; App.toast('Drawing MTO applied'); }]]), 0);
+    }]]);
   },
 
   /* ---------- dashboard ---------- */

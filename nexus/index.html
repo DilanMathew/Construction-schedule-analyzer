@@ -18,7 +18,7 @@
    LAYOUT top bar, tabs, toolbar, grid left and Gantt right; phone stacks grid over Gantt */
 :root{color-scheme:light dark;--bg:light-dark(#f6f8f9,#0f1418);--surf:light-dark(#ffffff,#161d22);--ink:light-dark(#14202a,#e9eef1);--ink2:light-dark(#44525c,#b4c0c7);--mute:light-dark(#6f7d86,#85939c);--line:light-dark(#d9e1e4,#2b363e);--panel:light-dark(#eef3f4,#1c252b);--panel2:light-dark(#e2eaec,#232e35);--hv:light-dark(#0b7470,#3fb8b0);--hvink:light-dark(#ffffff,#06201f);--soft:light-dark(#dcf0ee,#143634);--blue:light-dark(#0b7470,#3fb8b0);--blue2:light-dark(#0b4f4c,#2a8f88);--red:light-dark(#e8590c,#ff8a4c);--green:light-dark(#0b7470,#3fb8b0);--hl:light-dark(#dcf0ee,#143634);--sel:light-dark(#e3f2f0,#17302e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root{--c-settings:light-dark(#2563eb,#6ea2ff);--c-calendars:light-dark(#0891b2,#3cc7e6);--c-schedule:light-dark(#0b7470,#3fb8b0);--c-progress:light-dark(#15803d,#4ade80);--c-checks:light-dark(#e8590c,#ff8a4c);--c-dash:light-dark(#7c3aed,#a78bfa);--c-norms:light-dark(#db2777,#f472b6);--c-manpower:light-dark(#b45309,#fbbf24);--c-dci:light-dark(#4338ca,#818cf8);--c-mci:light-dark(#a16207,#facc15);--c-po:light-dark(#0369a1,#38bdf8);
+:root{--c-settings:light-dark(#2563eb,#6ea2ff);--c-calendars:light-dark(#0891b2,#3cc7e6);--c-schedule:light-dark(#0b7470,#3fb8b0);--c-progress:light-dark(#15803d,#4ade80);--c-checks:light-dark(#e8590c,#ff8a4c);--c-dash:light-dark(#7c3aed,#a78bfa);--c-norms:light-dark(#db2777,#f472b6);--c-manpower:light-dark(#b45309,#fbbf24);--c-dci:light-dark(#4338ca,#818cf8);--c-mci:light-dark(#a16207,#facc15);--c-po:light-dark(#0369a1,#38bdf8);--c-mid:light-dark(#be123c,#fb7185);
   --top:linear-gradient(100deg,light-dark(#0b7470,#0a4d4a) 0%,light-dark(#0e7490,#0b4a5e) 32%,light-dark(#2563eb,#1e3a8a) 68%,light-dark(#7c3aed,#4c1d95) 100%)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
@@ -112,7 +112,7 @@ table{border-collapse:collapse}
 .tabs button{--tc:var(--hv);flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;background:none;padding:7px 12px;font-weight:600;font-size:13.5px;cursor:pointer;border-radius:8px;white-space:nowrap;color:rgba(255,255,255,.92)}
 .tabs button svg{color:#fff;opacity:.9}
 .tabs button:hover{background:rgba(255,255,255,.16);color:#fff}
-.tabs .t-settings{--tc:var(--c-settings)}.tabs .t-calendars{--tc:var(--c-calendars)}.tabs .t-schedule{--tc:var(--c-schedule)}.tabs .t-progress{--tc:var(--c-progress)}.tabs .t-checks{--tc:var(--c-checks)}.tabs .t-dash{--tc:var(--c-dash)}.tabs .t-norms{--tc:var(--c-norms)}.tabs .t-manpower{--tc:var(--c-manpower)}.tabs .t-dci{--tc:var(--c-dci)}.tabs .t-mci{--tc:var(--c-mci)}.tabs .t-po{--tc:var(--c-po)}
+.tabs .t-settings{--tc:var(--c-settings)}.tabs .t-calendars{--tc:var(--c-calendars)}.tabs .t-schedule{--tc:var(--c-schedule)}.tabs .t-progress{--tc:var(--c-progress)}.tabs .t-checks{--tc:var(--c-checks)}.tabs .t-dash{--tc:var(--c-dash)}.tabs .t-norms{--tc:var(--c-norms)}.tabs .t-manpower{--tc:var(--c-manpower)}.tabs .t-dci{--tc:var(--c-dci)}.tabs .t-mci{--tc:var(--c-mci)}.tabs .t-po{--tc:var(--c-po)}.tabs .t-mid{--tc:var(--c-mid)}
 .tabs button[aria-selected=true]{color:var(--tc);background:var(--surf);border-color:var(--surf);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .tabs button[aria-selected=true] svg{color:var(--tc);opacity:1}
 .banner{background:var(--hl);padding:8px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
@@ -389,6 +389,20 @@ dialog:has(.tbl.hist){max-width:min(1000px,96vw)}
 .tbl.pol2 select[data-lf=kind]{min-width:138px;max-width:150px}.tbl.pol2 select.mto{min-width:160px;max-width:190px}.tbl.pol2 td small{display:block;font-size:11.5px}
 .tbl.pol2 input:disabled{background:transparent;border-color:transparent;color:var(--ink2)}
 dialog:has(#po-b){max-width:min(1360px,97vw)}
+.scan{width:250px;font-family:ui-monospace,Menlo,monospace}
+.tbl.tgs{min-width:1500px}.tbl.tgs .cell[data-f=loc]{min-width:150px}.tbl.tgs .cell[data-f=heat],.tbl.tgs .cell[data-f=cert]{min-width:110px}
+.tbl.dwt{min-width:1100px}
+.tagcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px;background:#fff}
+.tagcard .bc{width:min(420px,100%);height:56px;fill:#000}.tagcard .tagno{font:700 20px ui-monospace,Menlo,monospace;color:#000;letter-spacing:1px}
+.tbl.kv th{text-align:left;width:150px;color:var(--mute);font-weight:500}
+.labs{display:flex;flex-wrap:wrap;max-height:430px;overflow:auto;background:var(--panel);border-radius:8px;padding:4px}
+.labs .lab{width:330px;min-height:190px;box-sizing:border-box;border:1px solid #000;border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;margin:6px;font:12px Inter,Arial,sans-serif;color:#000;background:#fff}
+.labs .lh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.labs .lh b{font-size:18px;white-space:nowrap}.labs .lh span{font-size:10px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;text-align:right}
+.labs .bc{width:100%;height:46px;fill:#000}.labs .lc{font:700 13px ui-monospace,Menlo,monospace}.labs .ld{font-size:11.5px}.labs .lg3{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:10.5px;margin-top:auto}
+#nx-print{display:none}
+@media print{body.printing>*:not(#nx-print){display:none!important}body.printing #nx-print{display:block}body.printing{background:#fff}}
+@media(max-width:1800px) and (min-width:901px){.tabs button{padding:7px 9px;gap:5px;font-size:13px}}
+@media(max-width:1600px) and (min-width:901px){.tabs button svg{display:none}.tabs button{padding:7px 8px}}
 .calw{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:start}
 .call{display:flex;flex-direction:column;gap:8px;position:sticky;top:0}
 .calc{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--surf);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}

@@ -440,6 +440,71 @@ NX.mtoLateActs = (p, S) => {
   return [...by.values()].map(b => ({ ...b, es: S.es(b.i) })).sort((a, b) => a.es - b.es);
 };
 
+/* Material identification (MID): tags on received material, the MTO by drawing, and issues to site. */
+const C39 = {"0":"101000111011101","1":"111010001010111","2":"101110001010111","3":"111011100010101","4":"101000111010111","5":"111010001110101","6":"101110001110101","7":"101000101110111","8":"111010001011101","9":"101110001011101","A":"111010100010111","B":"101110100010111","C":"111011101000101","D":"101011100010111","E":"111010111000101","F":"101110111000101","G":"101010001110111","H":"111010100011101","I":"101110100011101","J":"101011100011101","K":"111010101000111","L":"101110101000111","M":"111011101010001","N":"101011101000111","O":"111010111010001","P":"101110111010001","Q":"101010111000111","R":"111010101110001","S":"101110101110001","T":"101011101110001","U":"111000101010111","V":"100011101010111","W":"111000111010101","X":"100010111010111","Y":"111000101110101","Z":"100011101110101","-":"100010101110111",".":"111000101011101"," ":"100011101011101"}, C39E = '100010111011101';
+/* Code 39 bar pattern ('1' = bar module) for a tag number, or null if it has characters Code 39 cannot carry. */
+NX.code39 = t => { t = String(t || '').toUpperCase(); if (![...t].every(c => C39[c])) return null; return C39E + '0' + [...t].map(c => C39[c]).join('0') + '0' + C39E; };
+NX.tagId = n => 'MID-' + String(n).padStart(5, '0');
+NX.midData = p => { const m = NX.mci(p); m.tags = m.tags || []; m.dwgs = m.dwgs || []; m.tagSeq = m.tagSeq || 0; return m; };
+NX.addTags = (p, o, n, d) => {
+  const m = NX.midData(p), out = [];
+  for (let k = 0; k < n; k++) { m.tagSeq++; const t = { id: NX.tagId(m.tagSeq), po: o.po, line: o.line, item: o.item || '', qty: r2(o.qty), heat: o.heat || '', cert: o.cert || '', loc: o.loc || '', d: d || today(), note: o.note || '' }; m.tags.push(t); out.push(t); }
+  return out;
+};
+NX.midCalc = (p, S) => {
+  const m = NX.midData(p), C = NX.mciCalc(p, S);
+  const POs = new Map(m.pos.map(po => [po.id, po]));
+  const tIss = new Map(), dIss = new Map(), tDw = new Map();
+  for (const x of m.issues) {
+    if (x.tag) { tIss.set(x.tag, (tIss.get(x.tag) || 0) + (+x.qty || 0)); if (x.dwg) { if (!tDw.has(x.tag)) tDw.set(x.tag, new Set()); tDw.get(x.tag).add(x.dwg); } }
+    if (x.dwg) { const k = x.dwg + '|' + x.item; dIss.set(k, (dIss.get(k) || 0) + (+x.qty || 0)); }
+  }
+  const tags = m.tags.map(t => {
+    const po = POs.get(t.po), ln = po ? (po.lines || []).find(l => l.id === t.line) : null, I = ln ? NX.poLineInfo(p, ln) : { code: '', desc: '(PO line deleted)', size: '', unit: '', it: null };
+    const iss = r2(tIss.get(t.id) || 0), bal = r2(t.qty - iss);
+    return { t, po, ln, I, iss, bal, status: bal <= 1e-9 ? 'Issued' : iss > 0 ? 'Part issued' : 'In store', dw: [...(tDw.get(t.id) || [])] };
+  });
+  const byTag = new Map(tags.map(x => [x.t.id, x]));
+  const pend = [];
+  for (const po of m.pos) for (const ln of po.lines || []) {
+    const rc = (po.rcv || []).filter(r => r.line === ln.id), got = r2(rc.reduce((a, r) => a + (+r.qty || 0), 0)); if (!(got > 0)) continue;
+    const tagged = r2(m.tags.filter(t => t.line === ln.id).reduce((a, t) => a + (+t.qty || 0), 0));
+    pend.push({ po, ln, I: NX.poLineInfo(p, ln), got, tagged, to: r2(got - tagged), last: rc.reduce((a, r) => r.d > a ? r.d : a, '') });
+  }
+  const avail = new Map(); for (const x of tags) if (x.t.item && x.bal > 0) avail.set(x.t.item, r2((avail.get(x.t.item) || 0) + x.bal));
+  const docs = new Map((p.docs || []).map(d => [d.no.toLowerCase(), d]));
+  const dwgs = m.dwgs.map(d => {
+    const lines = (d.lines || []).map(l => { const x = C.byId.get(l.item), iss = r2(dIss.get(d.id + '|' + l.item) || 0), rem = r2(Math.max(0, (+l.qty || 0) - iss)), av = avail.get(l.item) || 0; return { l, x, iss, rem, av, ok: rem <= av + 1e-9 }; });
+    const need = lines.filter(z => z.rem > 1e-9), req = lines.reduce((a, z) => a + (+z.l.qty || 0), 0), iss = lines.reduce((a, z) => a + z.iss, 0);
+    const status = !lines.length ? 'No materials' : !need.length ? 'Issued' : need.every(z => z.ok) ? (iss > 0 ? 'Part issued, rest ready' : 'Ready to issue') : need.some(z => z.av > 0) ? 'Partly available' : iss > 0 ? 'Part issued' : 'Waiting for material';
+    const doc = docs.get(String(d.no).toLowerCase()), r = doc ? NX.dciLatest(doc) : null;
+    return { d, lines, status, ready: need.length > 0 && need.every(z => z.ok), pct: req ? iss / req : 0, doc, drev: r ? r.rev : '', dst: r ? r.status : '' };
+  });
+  return { C, m, tags, byTag, pend, dwgs, avail };
+};
+/* Tags to take for an issue: oldest first. */
+NX.pickTags = (M, item, qty) => { const out = []; let left = qty; for (const x of M.tags.filter(z => z.t.item === item && z.bal > 0).sort((a, b) => String(a.t.d).localeCompare(String(b.t.d)) || a.t.id.localeCompare(b.t.id))) { if (left <= 1e-9) break; const q = r2(Math.min(left, x.bal)); out.push({ tag: x.t.id, qty: q }); left = r2(left - q); } return { out, short: left }; };
+NX.dwgTemplateRows = () => [['Drawing no.', 'Rev', 'Title', 'Item code', 'Qty'], ['PRJ-PIP-ISO-1001-01', 'A', 'Isometric, line 8"-P-1001', 'PIP-CS-8-STD', 60], ['PRJ-PIP-ISO-1001-01', 'A', '', 'FLG-WN-8-300', 12]];
+NX.dwgFromTable = (rows, p) => {
+  const F = [['rev', /^\s*rev/i], ['no', /draw|dwg|iso|sheet|doc/i], ['title', /title|desc/i], ['qty', /qty|quant/i], ['code', /code|item|ident|part/i]];
+  let h = -1, map = null;
+  for (let r = 0; r < Math.min(rows.length, 20) && h < 0; r++) { const mm = {}; (rows[r] || []).forEach((c, ci) => { const v = String(c || ''); if (!v.trim()) return; const f = F.find(([k, re]) => mm[k] == null && re.test(v)); if (f) mm[f[0]] = ci; }); if (mm.no != null && mm.code != null && mm.qty != null) { h = r; map = mm; } }
+  if (h < 0) throw new Error('The file needs Drawing no., Item code and Qty columns. Use the drawing MTO template.');
+  const by = new Map(NX.mci(p).items.map(it => [String(it.code).toLowerCase(), it])), out = new Map(), miss = new Set(); let skipped = 0, last = '';
+  for (const row of rows.slice(h + 1)) {
+    const g = k => map[k] == null ? '' : String(row[map[k]] ?? '').trim();
+    const no = g('no') || last; if (!no) continue; last = no;
+    const D = out.get(no.toLowerCase()) || { no, rev: '', title: '', lines: new Map() };
+    if (g('rev')) D.rev = g('rev'); if (g('title') && !D.title) D.title = g('title');
+    const code = g('code'), q = parseFloat(g('qty').replace(/[, ]/g, ''));
+    if (code) { const it = by.get(code.toLowerCase()); if (!it) miss.add(code); else if (!Number.isFinite(q)) skipped++; else D.lines.set(it.id, r2((D.lines.get(it.id) || 0) + q)); }
+    out.set(no.toLowerCase(), D);
+  }
+  return { dwgs: [...out.values()].map(D => ({ ...D, lines: [...D.lines].map(([item, qty]) => ({ item, qty })) })), miss: [...miss], skipped };
+};
+NX.tagRows = (p, S) => { const M = NX.midCalc(p, S); return [['Tag', 'Item code', 'Description', 'Size / spec', 'Unit', 'PO', 'Heat / batch', 'Mill certificate', 'Location', 'Tagged qty', 'Issued', 'Balance', 'Status', 'Tagged on', 'Issued to drawings'],
+  ...M.tags.map(x => [x.t.id, x.I.code, x.I.desc, x.I.size, x.I.unit, x.po ? x.po.no : '', x.t.heat, x.t.cert, x.t.loc, x.t.qty, x.iss, x.bal, x.status, x.t.d, x.dw.map(id => (M.m.dwgs.find(d => d.id === id) || {}).no).filter(Boolean).join(' ')])]; };
+
 /* Assign missing activity codes and make them unique. */
 NX.fixCodes = (p) => {
   const used = new Set();
@@ -1026,6 +1091,7 @@ NX.toXLSX = (S, XLSX) => {
   if ((p.docs || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.dciRows(p)), 'DCI');
   if (p.mci && (p.mci.items || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.mciRows(p, S)), 'MCI materials');
   if (p.mci && (p.mci.pos || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.poRows(p, S)), 'Purchase orders');
+  if (p.mci && (p.mci.tags || []).length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.tagRows(p, S)), 'Material tags');
   const sc = [['Week ending', 'Planned ' + cur.unit, 'Planned cum', 'Planned %', 'Earned cum', 'Earned %'], ...cur.pts.map(x => [ds(x.end), Math.round(x.pplan), Math.round(x.plan), cur.total ? Math.round(x.plan / cur.total * 1000) / 10 : 0, x.earned == null ? '' : Math.round(x.earned), x.earned == null || !cur.total ? '' : Math.round(x.earned / cur.total * 1000) / 10])];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sc), 'S-curve');
   return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
@@ -1180,7 +1246,21 @@ NX.example = () => {
     const sp = (no, arr) => { const P = m.pos.find(o => o.no === no); for (const [kind, code, desc, size, unit, qty, rate] of arr) P.lines.push({ id: 'pl-' + NX.uid(), kind, item: '', code, desc, size, unit, qty, rate, note: '' }); };
     sp('PO-1002', [['Commissioning spare', 'SP-VLV-GSK-6', 'Gasket set for 6" gate and check valves', '6" Class 300', 'set', 8, 45], ['Operating spare', 'SP-VLV-SEAT-6', 'Seat and seal kit, 2-year operation', '6"', 'set', 6, 180]]);
     sp('PO-1005', [['Commissioning spare', 'SP-PT-MAN', '3-valve manifold, spare', 'SS316', 'each', 4, 210], ['Operating spare', 'SP-PT-MOD', 'Transmitter electronics module', '4-20 mA HART', 'each', 3, 620], ['Special tool', 'TL-HART', 'HART communicator', '', 'each', 1, 2800]]);
-    m.issues.push({ id: 'is-' + NX.uid(), d: at(105), item: id('STL-BEAM-S355'), qty: 60, note: 'Pipe rack bays 1 to 4' }, { id: 'is-' + NX.uid(), d: at(110), item: id('CT-LADDER-300'), qty: 800, note: 'Rack level 1' });
+    const lineOf = (no, c) => { const P = m.pos.find(o => o.no === no); return { po: P.id, line: P.lines.find(l => l.item === id(c)).id, item: id(c) }; };
+    const tg = (no, c, qty, n, heat, cert, loc, k) => NX.addTags(p, { ...lineOf(no, c), qty, heat, cert, loc }, n, at(k));
+    const tb = [...tg('PO-1003', 'STL-BEAM-S355', 30, 1, 'H-77120', 'MTC-NS-4410', 'Laydown A, row 1', 93), ...tg('PO-1003', 'STL-BEAM-S355', 30, 1, 'H-77121', 'MTC-NS-4411', 'Laydown A, row 2', 93), ...tg('PO-1003', 'STL-BEAM-S355', 30, 1, 'H-77134', 'MTC-NS-4412', 'Laydown A, row 3', 93)];
+    tg('PO-1003', 'STL-BRACE-S355', 14.3, 1, 'H-77140', 'MTC-NS-4413', 'Laydown A, row 4', 93);
+    const tl = tg('PO-1004', 'CT-LADDER-300', 735, 2, 'B-5521', 'COC-DC-118', 'Store 2, bay 3', 105);
+    tg('PO-1004', 'CBL-PWR-4C16', 1102.5, 4, 'DRUM-P', 'TR-DC-2207', 'Cable yard, row 1', 105); tg('PO-1004', 'CBL-CTL-12C', 1113, 4, 'DRUM-C', 'TR-DC-2208', 'Cable yard, row 2', 105);
+    m.tags.forEach((t, k) => { if (/^DRUM/.test(t.heat)) t.heat = t.heat + '-' + String(k).padStart(2, '0'); });
+    const DW = (no, rev, title, lines) => { const d = { id: 'dw-' + NX.uid(), no, rev, title, lines: lines.map(([c, q]) => ({ item: id(c), qty: q })) }; m.dwgs.push(d); return d; };
+    const g1 = DW('PRJ-STR-GA-2001', 'B', 'Pipe rack general arrangement, bays 1 to 4', [['STL-BEAM-S355', 60], ['STL-BRACE-S355', 7]]);
+    DW('PRJ-STR-GA-2002', 'A', 'Pipe rack general arrangement, bays 5 to 8', [['STL-BEAM-S355', 68], ['STL-BRACE-S355', 7]]);
+    const e1 = DW('PRJ-ELE-CS-3002', 'A', 'Cable schedule and tray layout, rack level 1', [['CT-LADDER-300', 800], ['CBL-PWR-4C16', 2100], ['CBL-CTL-12C', 2400]]);
+    DW('PRJ-PIP-ISO-1001-01', 'A', 'Isometric, compressor discharge 8"', [['PIP-CS-8-STD', 60], ['FLG-WN-8-300', 12], ['VLV-GATE-6-300', 2]]);
+    const is = (d, tag, item, qty, k, to) => m.issues.push({ id: 'is-' + NX.uid(), d: at(k), item: id(item), qty, tag, dwg: d.id, to, note: '' });
+    is(g1, tb[0].id, 'STL-BEAM-S355', 30, 105, 'Steel and lifting crew'); is(g1, tb[1].id, 'STL-BEAM-S355', 30, 105, 'Steel and lifting crew');
+    is(e1, tl[0].id, 'CT-LADDER-300', 735, 110, 'E&I crew'); is(e1, tl[1].id, 'CT-LADDER-300', 65, 110, 'E&I crew');
   }
   p.deadline = ds(S0.finishDate);
   return p;
