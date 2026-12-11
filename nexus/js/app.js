@@ -114,6 +114,7 @@ const COLS = [
   { k: 'mh', h: 'MH', w: 70, ed: 'num', leaf: 1, cls: 'r' },
   { k: 'pct', h: '%', w: 52, cls: 'r' }
 ];
+const TAB_ICONS = {"settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
 const ROW = 28;
 const ZOOM = { day: 22, week: 5, month: 1.4 };
 
@@ -122,10 +123,18 @@ const App = window.NXApp = {
   critOnly: false, q: '', est: true, root: null, editing: null,
 
   /* ---------- lifecycle ---------- */
+  paintTheme() {
+    const b = $('#nx-theme', App.root); if (!b) return;
+    const dark = (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+    b.innerHTML = dark ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span>Light</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg><span>Dark</span>';
+    b.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  },
   mount(root) {
     App.root = root;
-    App.insp = LS.get('nx.insp', true) !== false;
+    { const th = LS.get('nx.theme', ''); if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; }
+    App.insp = LS.get('nx.insp', innerWidth > 900) !== false;
     root.innerHTML = App.shell();
+    setTimeout(() => App.paintTheme(), 0);
     App.bind();
     const last = LS.get('nx.last', null);
     const p = last && Store.load(last);
@@ -200,10 +209,11 @@ const App = window.NXApp = {
       </div></div>
   </div>
   <span id="nx-save" class="save"></span>
+  <button class="btn ic theme" data-act="theme" id="nx-theme" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button>
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
 </header>
 <nav class="tabs" role="tablist">
-  ${[['settings', 'Project settings'], ['calendars', 'Project calendar'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['manpower', 'Resources']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
+  ${[['settings', 'Project settings'], ['calendars', 'Project calendar'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['manpower', 'Resources']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg>${l}</button>`).join('')}
 </nav>
 <div id="nx-banner" class="banner" hidden></div>
 <section class="pane" data-pane="schedule">
@@ -504,6 +514,7 @@ const App = window.NXApp = {
         break;
       }
       case 'lock': App.commit(p => { p.locked = !p.locked; }, 'settings'); break;
+      case 'theme': { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; LS.set('nx.theme', nx); App.paintTheme(); App.render(); break; }
       case 'insp': App.insp = !App.insp; LS.set('nx.insp', App.insp); App.renderDetail(); break;
       case 'projects': App.projects(); break;
       case 'import': $('#nx-file', R).click(); break;

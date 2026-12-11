@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try{var t=localStorage.getItem('nx.theme');t=t&&JSON.parse(t);if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nexus scheduler</title>
 <meta name="claude:search" content="Nexus is a browser-based project scheduler for EPC and construction planners. Build a WBS, link activities with FS, SS, FF and SF logic, see the critical path on a Gantt chart, estimate man-hours from norms, record quantity progress, and review an S-curve dashboard and schedule quality checks. Imports Primavera P6 .xer, MS Project XML, Excel and CSV. A working tool similar to Primavera P6 or MS Project, in teal and orange.">
@@ -17,6 +18,8 @@
    LAYOUT top bar, tabs, toolbar, grid left and Gantt right; phone stacks grid over Gantt */
 :root{color-scheme:light dark;--bg:light-dark(#f6f8f9,#0f1418);--surf:light-dark(#ffffff,#161d22);--ink:light-dark(#14202a,#e9eef1);--ink2:light-dark(#44525c,#b4c0c7);--mute:light-dark(#6f7d86,#85939c);--line:light-dark(#d9e1e4,#2b363e);--panel:light-dark(#eef3f4,#1c252b);--panel2:light-dark(#e2eaec,#232e35);--hv:light-dark(#0b7470,#3fb8b0);--hvink:light-dark(#ffffff,#06201f);--soft:light-dark(#dcf0ee,#143634);--blue:light-dark(#0b7470,#3fb8b0);--blue2:light-dark(#0b4f4c,#2a8f88);--red:light-dark(#e8590c,#ff8a4c);--green:light-dark(#0b7470,#3fb8b0);--hl:light-dark(#dcf0ee,#143634);--sel:light-dark(#e3f2f0,#17302e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--c-settings:light-dark(#2563eb,#6ea2ff);--c-calendars:light-dark(#0891b2,#3cc7e6);--c-schedule:light-dark(#0b7470,#3fb8b0);--c-progress:light-dark(#15803d,#4ade80);--c-checks:light-dark(#e8590c,#ff8a4c);--c-dash:light-dark(#7c3aed,#a78bfa);--c-norms:light-dark(#db2777,#f472b6);--c-manpower:light-dark(#b45309,#fbbf24);
+  --top:linear-gradient(100deg,light-dark(#0b7470,#0a4d4a) 0%,light-dark(#0e7490,#0b4a5e) 32%,light-dark(#2563eb,#1e3a8a) 68%,light-dark(#7c3aed,#4c1d95) 100%)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
 html,body{height:100%}
@@ -54,7 +57,19 @@ table{border-collapse:collapse}
 /* ---------- app ---------- */
 #app{height:100%}
 .nx{display:flex;flex-direction:column;height:100%;font-size:14px}
-.nx-top{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surf)}
+.nx-top{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:9px 14px;background:var(--top);color:#fff;box-shadow:0 2px 10px rgba(15,23,42,.18);position:relative;z-index:5}
+.nx-top .brand{color:#fff}
+.nx-top .brand svg{border-radius:8px;box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+.nx-top .pname{color:#fff}
+.nx-top .pname::placeholder{color:rgba(255,255,255,.7)}
+.nx-top .pname:hover,.nx-top .pname:focus{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.45)}
+.nx-top .tb>.btn,.nx-top .tb .menu>.btn,.nx-top .theme{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.38);color:#fff;backdrop-filter:blur(4px)}
+.nx-top .tb>.btn:hover,.nx-top .tb .menu>.btn:hover,.nx-top .theme:hover{background:rgba(255,255,255,.26);border-color:#fff}
+.nx-top .tb .menu>.btn{background:#fff;color:#0b4f4c;border-color:#fff;font-weight:600}
+.nx-top .tb .menu>.btn:hover{background:#eef6ff;color:#0b4f4c}
+.nx-top .save{color:rgba(255,255,255,.85)}
+.nx-top .btn.theme{gap:6px;padding:5px 10px;font-size:13px}
+.theme svg,.tabs svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none}
 .nx-top .brand{font-size:16px}
 .nx-top .brand svg{width:26px;height:26px}
@@ -67,9 +82,12 @@ table{border-collapse:collapse}
 .menu-l button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer}
 .menu-l button:hover{background:var(--panel)}
 .menu-l b{display:block;font-size:14px}.menu-l span{font-size:12.5px;color:var(--mute)}
-.tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto}
-.tabs button{flex:none;border:0;background:none;padding:10px 12px;font-weight:600;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;color:var(--mute)}
-.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--hv)}
+.tabs{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--line);background:var(--surf);overflow-x:auto}
+.tabs button{--tc:var(--hv);flex:none;display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:9px 13px 10px;font-weight:600;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;white-space:nowrap;color:var(--ink2)}
+.tabs button svg{color:var(--tc)}
+.tabs button:hover{background:color-mix(in srgb,var(--tc) 9%,transparent);color:var(--ink)}
+.tabs .t-settings{--tc:var(--c-settings)}.tabs .t-calendars{--tc:var(--c-calendars)}.tabs .t-schedule{--tc:var(--c-schedule)}.tabs .t-progress{--tc:var(--c-progress)}.tabs .t-checks{--tc:var(--c-checks)}.tabs .t-dash{--tc:var(--c-dash)}.tabs .t-norms{--tc:var(--c-norms)}.tabs .t-manpower{--tc:var(--c-manpower)}
+.tabs button[aria-selected=true]{color:var(--tc);border-color:var(--tc);background:color-mix(in srgb,var(--tc) 13%,transparent)}
 .banner{background:var(--hl);padding:8px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .banner[hidden]{display:none}
 .pane{flex:1;min-height:0;overflow:auto;padding:14px}
@@ -348,6 +366,9 @@ label.inl input{width:90px}
   .mons{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mpf,.eqf{grid-template-columns:repeat(2,minmax(0,1fr))}
   .save{flex-basis:100%;margin:0}
+  .nx-top .btn.theme{position:absolute;top:9px;right:14px;min-width:34px;padding:5px 8px}
+  .nx-top .theme span{display:none}
+  .nx-top .pname{max-width:calc(100% - 170px)}
 }
 @media(max-width:600px){
   .sg{grid-template-columns:minmax(0,1fr)}
