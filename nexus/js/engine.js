@@ -505,6 +505,34 @@ NX.dwgFromTable = (rows, p) => {
 NX.tagRows = (p, S) => { const M = NX.midCalc(p, S); return [['Tag', 'Item code', 'Description', 'Size / spec', 'Unit', 'PO', 'Heat / batch', 'Mill certificate', 'Location', 'Tagged qty', 'Issued', 'Balance', 'Status', 'Tagged on', 'Issued to drawings'],
   ...M.tags.map(x => [x.t.id, x.I.code, x.I.desc, x.I.size, x.I.unit, x.po ? x.po.no : '', x.t.heat, x.t.cert, x.t.loc, x.t.qty, x.iss, x.bal, x.status, x.t.d, x.dw.map(id => (M.m.dwgs.find(d => d.id === id) || {}).no).filter(Boolean).join(' ')])]; };
 
+/* A one-page PDF (A4, Helvetica) used as the sample file behind example documents. */
+NX.samplePdf = (title, rows, foot) => {
+  const pe = t => String(t ?? '').replace(/[^\x20-\x7e]/g, '?').replace(/[\\()]/g, m => '\\' + m);
+  let c = '0.6 w 36 36 523 770 re S\n36 150 m 559 150 l S\n300 36 m 300 150 l S\n';
+  c += `BT /F2 20 Tf 60 760 Td (${pe(title)}) Tj ET\n`;
+  let y = 720; for (const [k, v] of rows) { c += `BT /F1 10 Tf 60 ${y} Td (${pe(k)}) Tj ET\nBT /F2 11 Tf 200 ${y} Td (${pe(v)}) Tj ET\n`; y -= 22; }
+  c += `0.85 g BT /F2 64 Tf 1 0 0 1 120 330 Tm (SAMPLE) Tj ET 0 g\n`;
+  (foot || []).forEach((t, i) => { c += `BT /F1 9 Tf 48 ${130 - i * 14} Td (${pe(t)}) Tj ET\n`; });
+  rows.slice(0, 4).forEach(([k, v], i) => { c += `BT /F1 8 Tf 312 ${132 - i * 24} Td (${pe(k)}) Tj ET\nBT /F2 10 Tf 312 ${121 - i * 24} Td (${pe(v)}) Tj ET\n`; });
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${c.length} >>\nstream\n${c}endstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'];
+  let out = '%PDF-1.4\n'; const off = [];
+  objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const x = out.length; out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+  const b = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) b[i] = out.charCodeAt(i) & 255; return b;
+};
+NX.dciSampleFile = (p, d, r) => NX.samplePdf(d.title, [['Document no.', d.no], ['Revision', r.rev], ['Status', NX.dciStatus(r.status)[1]], ['Date', r.date || ''], ['Discipline', d.disc], ['Type', d.type], ['Project', p.name]],
+  ['Sample file for the Nexus example project.', 'Replace it with the real document: use New revision on the DCI tab.']);
+/* The MTO as it stood at a revision, as CSV. */
+NX.mtoAtRev = (p, rev) => {
+  const m = NX.mci(p), k = m.revs.findIndex(r => r.rev === rev), names = new Set(m.revs.slice(0, k + 1).map(r => r.rev));
+  const rows = [['Item code', 'Description', 'Size', 'Spec', 'Unit', 'Quantity', 'Discipline', 'Area', 'Activity code']];
+  for (const it of m.items) { const h = it.hist.filter(x => names.has(x.rev)); if (!h.length) continue; const q = h[h.length - 1].qty; if (!q) continue; const t = p.tasks.find(o => o.id === it.act); rows.push([it.code, it.desc, it.size, it.spec, it.unit, q, it.disc, it.area, t ? t.code : '']); }
+  return NX.toCSV(rows);
+};
+
 /* Assign missing activity codes and make them unique. */
 NX.fixCodes = (p) => {
   const used = new Set();
@@ -849,13 +877,14 @@ NX.checks = (S) => {
     add('mat', 'Material arrives after the activity starts', late, late.length, 0, anyPO ? late.length === 0 : null, anyPO ? 'Forecast delivery of linked materials is on or after the activity start, from the Material control tab.' : 'Add purchase orders with delivery dates in the MCI tab to measure.', 'n');
   }
   // critical path test: delay the first critical activity and see the finish move
-  const crit = L.filter(x => x.crit && x.dur > 0).sort((a, b) => a.es - b.es);
+  // test the remaining path: the first critical activity not yet started (started work with out-of-sequence progress cannot drive the finish)
+  const crit = L.filter(x => x.crit && x.dur > 0 && !x.started).sort((a, b) => a.es - b.es);
   let cpOk = null;
   if (crit.length) {
     const t = T[crit[0].i];
     const save = { dur: t.dur, crew: t.crew };
     t.dur = (+t.dur || 0) + 600; t.crew = 0;
-    try { const S2 = NX.schedule(p); cpOk = S2.end - S.end >= 590 || (S.lim !== S.end); } finally { t.dur = save.dur; t.crew = save.crew; }
+    try { const S2 = NX.schedule(p); cpOk = S2.end - S.end >= 300 || (S.lim !== S.end); /* mixed calendars: the finish moves by roughly, not exactly, the delay */ } finally { t.dur = save.dur; t.crew = save.crew; }
     NX.fixCodes(p);
   }
   add('cpt', 'Critical path test', crit.slice(0, 1), cpOk == null ? null : cpOk ? 1 : 0, 1, cpOk, 'Delaying the first critical activity must delay the project finish.', 'bool');
@@ -1099,6 +1128,7 @@ NX.toXLSX = (S, XLSX) => {
 NX.templateXLSX = (XLSX) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.templateRows()), 'Schedule'); return XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); };
 
 /* ---------- example project ---------- */
+NX.EXAMPLE_V = 3;
 NX.example = () => {
   const p = NX.newProject('Example: gas compression station expansion');
   const t0 = dn(today());
@@ -1177,6 +1207,11 @@ NX.example = () => {
   NX.cals(p);
   p.cals[0].name = 'Site standard 5-day';
   p.cals[0].shifts = [NX.dayShift(8)];
+  {
+    const y0 = +p.start.slice(0, 4), PF0 = S0.finishDate, H = [];
+    for (let y = y0; y <= y0 + 2; y++) H.push([`${y}-12-24`, 'Christmas Eve (half-day site close)'], [`${y}-12-25`, 'Christmas Day'], [`${y}-12-26`, 'Boxing Day'], [`${y}-12-31`, "New Year's Eve"], [`${y + 1}-01-01`, "New Year's Day"], [`${y}-05-01`, 'Labour Day']);
+    p.cals[0].holidays = H.filter(([d]) => dn(d) >= dn(p.start) && dn(d) <= PF0 + 30 && ![0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay())).map(([d, n]) => ({ d, n }));
+  }
   p.cals.push(NX.newCal({ id: 'cal-6x2', name: 'Tie-ins: 6-day, day and night', workdays: [1, 2, 3, 4, 5, 6], holidays: p.cals[0].holidays.map(h => ({ ...h })), shifts: NX.CAL_TEMPLATES.find(t => t.k === '6x2').shifts() }));
   p.cals.push(NX.newCal({ id: 'cal-7d', name: 'Commissioning: 7-day', workdays: [0, 1, 2, 3, 4, 5, 6], shifts: [NX.dayShift(10)] }));
   const P0 = dn(p.start), PF = S0.finishDate, at = k => ds(P0 + k);
@@ -1262,7 +1297,17 @@ NX.example = () => {
     is(g1, tb[0].id, 'STL-BEAM-S355', 30, 105, 'Steel and lifting crew'); is(g1, tb[1].id, 'STL-BEAM-S355', 30, 105, 'Steel and lifting crew');
     is(e1, tl[0].id, 'CT-LADDER-300', 735, 110, 'E&I crew'); is(e1, tl[1].id, 'CT-LADDER-300', 65, 110, 'E&I crew');
   }
-  p.deadline = ds(S0.finishDate);
+  p.norms = [{ a: 'Pipe supports, fabricate and install', u: 'kg', v: 0.12 }, { a: 'Cable gland and terminate, 4 core power', u: 'each', v: 1.6 }, { a: 'Hydrotest, per test pack', u: 'pack', v: 48 }, { a: 'Grout under baseplate, epoxy', u: 'm³', v: 38 }];
+  const note = (c, n) => { const t = p.tasks.find(o => o.code === c); if (t) t.notes = n; };
+  note('P1000', 'Long lead: compressor package from the OEM. Weekly expediting call on Tuesdays; FAT witness by client.');
+  note('S1000', 'Second steel shipment slipped (PO-1003). Erect bays 1 to 4 first from stock on site.');
+  note('PP1020', 'Valves on PO-1002 forecast late; check the MCI tab before starting.');
+  note('K1020', 'Contractual milestone: ready for start-up. Liquidated damages apply after the deadline.');
+  note('EI1010', 'Pull from drums tagged on the Material ID tab; issue by cable schedule.');
+  for (const d of p.docs) for (const r of d.revs) { r.sample = true; r.name = d.no + '_Rev' + r.rev + '.pdf'; r.size = NX.dciSampleFile(p, d, r).length; }
+  for (const r of p.mci.revs) r.file = { sample: true, name: 'MTO_Rev' + r.rev + '.csv', size: NX.mtoAtRev(p, r.rev).length };
+  p.exv = NX.EXAMPLE_V;
+  p.deadline = ds(NX.schedule(p).finishDate);
   return p;
 };
 })();

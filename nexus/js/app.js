@@ -120,10 +120,14 @@ const fmtSize = b => !(b > 0) ? '' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 10
 let XLSXp = null;
 const loadXLSX = () => XLSXp || (XLSXp = new Promise((ok, no) => {
   if (window.XLSX) return ok(window.XLSX);
-  const s = document.createElement('script');
-  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-  s.onload = () => ok(window.XLSX); s.onerror = () => { XLSXp = null; no(new Error('Could not load the Excel library')); };
-  document.head.appendChild(s);
+  const srcs = ['js/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
+  const next = () => {
+    if (!srcs.length) { XLSXp = null; return no(new Error('Could not load the Excel library')); }
+    const s = document.createElement('script'); s.src = srcs.shift();
+    s.onload = () => window.XLSX ? ok(window.XLSX) : next(); s.onerror = next;
+    document.head.appendChild(s);
+  };
+  next();
 }));
 
 /* ---------- grid columns ---------- */
@@ -170,7 +174,7 @@ const App = window.NXApp = {
     App.bind();
     const last = LS.get('nx.last', null);
     const p = last && Store.load(last);
-    if (p) App.open(p); else App.open(App.makeExample());
+    if (p && !(p.example && p.exv !== NX.EXAMPLE_V)) App.open(p); else App.open(App.makeExample());
     Store.connect();
   },
   makeExample() {
@@ -1181,14 +1185,14 @@ const App = window.NXApp = {
     const tname = id => { const t = T.get(id); return t ? (t.code ? t.code + ' ' : '') + t.name : ''; };
     const list = docs.filter(d => { const r = L(d) || {}; return (!fd || d.disc === fd) && (!ft || d.type === ft) && (!fs || (fs === '_none' ? !r.status : r.status === fs)) && (!q || [d.no, d.title, d.disc, d.type, r.rev, r.name, d.remarks, tname(d.act)].join(' ').toLowerCase().includes(q)); });
     const cnt = g => docs.filter(d => { const r = L(d); return r && st(r.status)[2] === g; }).length;
-    const files = docs.reduce((a, d) => a.concat((d.revs || []).filter(r => r.key)), []), bytes = files.reduce((a, r) => a + (+r.size || 0), 0);
-    const noFile = docs.filter(d => { const r = L(d); return !r || !r.key; }).length;
+    const files = docs.reduce((a, d) => a.concat((d.revs || []).filter(r => r.key || r.sample)), []), bytes = files.reduce((a, r) => a + (+r.size || 0), 0);
+    const noFile = docs.filter(d => { const r = L(d); return !r || !(r.key || r.sample); }).length;
     const opt = (arr, v) => arr.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
     const sOpt = (v, short) => NX.DCI_STATUS.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''} title="${esc(l)}">${k}${short ? '' : ': ' + esc(l)}</option>`).join('');
     const leaves = p.tasks.filter((t, i) => !(App.S.r[i] && App.S.r[i].sum));
     const aOpt = v => `<option value="">None</option>` + leaves.map(t => `<option value="${esc(t.id)}" ${t.id === v ? 'selected' : ''}>${esc(((t.code ? t.code + ' ' : '') + t.name).slice(0, 70))}</option>`).join('');
     const badge = k => k ? `<span class="dst s-${st(k)[2]}" title="${esc(st(k)[1])}">${esc(k)}</span>` : '<span class="dst s-void">None</span>';
-    const fileCell = (d, i) => { const r = d.revs[i]; return r && r.key ? `<button class="lnk dl" data-dl="${esc(d.id)}" data-ri="${i}" title="Download ${esc(r.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>${esc(r.name)}</span></button><small>${fmtSize(r.size)}</small>` : '<span class="mute">No file</span>'; };
+    const fileCell = (d, i) => { const r = d.revs[i]; return r && (r.key || r.sample) ? `<button class="lnk dl" data-dl="${esc(d.id)}" data-ri="${i}" title="Download ${esc(r.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>${esc(r.name)}</span></button><small>${fmtSize(r.size)}</small>` : '<span class="mute">No file</span>'; };
     el.innerHTML = `<div class="ph"><div><h2>Document control index</h2><p class="hint">The register of drawings and documents for this project. Upload each new revision with its file: the latest revision is current and earlier ones are kept as superseded, so every revision can still be downloaded.</p></div>
       <div class="pc"><button class="btn" id="dci-csv">Export register CSV</button></div></div>
     <div class="kpis" style="margin-bottom:10px">
@@ -1274,6 +1278,7 @@ const App = window.NXApp = {
       const dl = e.target.closest('[data-dl]');
       if (dl) {
         const d = (App.p.docs || []).find(o => o.id === dl.dataset.dl), r = d && d.revs[+dl.dataset.ri];
+        if (r && r.sample) return saveFile(r.name, NX.dciSampleFile(App.p, d, r));
         const v = r && await Files.get(r.key);
         if (!v) return App.toast('The file is not in this browser. It was uploaded on another device or browser data was cleared.');
         return saveFile(r.name, new Uint8Array(v.buf));
@@ -1314,13 +1319,13 @@ const App = window.NXApp = {
     const rows = d.revs.map((r, i) => ({ r, i })).reverse().map(({ r, i }) => { const cur = i === n - 1, s = NX.dciStatus(r.status); return `<tr class="${cur ? '' : 'sup'}"><td class="mono"><b>${esc(r.rev)}</b></td>
       <td><span class="dst s-${cur ? s[2] : 'void'}" title="${esc(s[1])}">${esc(r.status || '')}</span>${cur ? ' <em class="tag">Current</em>' : ' <small class="mute">Superseded</small>'}</td>
       <td class="mono">${esc(r.date ? NX.fmtD(NX.dn(r.date)) : '')}</td><td>${esc(r.note || '')}</td>
-      <td>${r.key ? `<button type="button" class="lnk" data-hdl="${i}">${esc(r.name)}</button> <small class="mute">${fmtSize(r.size)}</small>` : `<label class="lnk att">Attach file<input type="file" data-hatt="${i}" hidden></label>`}</td>
+      <td>${r.key || r.sample ? `<button type="button" class="lnk" data-hdl="${i}">${esc(r.name)}</button> <small class="mute">${fmtSize(r.size)}</small>` : `<label class="lnk att">Attach file<input type="file" data-hatt="${i}" hidden></label>`}</td>
       <td class="r">${n > 1 ? `<button type="button" class="btn sm danger" data-hrm="${i}">Remove</button>` : ''}</td></tr>`; }).join('');
     const dlg = App.dialog(`Revision history: ${d.no}`, `<p>${esc(d.title)} · ${esc(d.disc)} · ${esc(d.type)}</p><div class="scroll"><table class="tbl hist"><thead><tr><th>Rev</th><th>Status</th><th>Date</th><th>What changed</th><th>File</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`, []);
     const tb = dlg.querySelector('table.hist');
     tb.addEventListener('click', async e => {
       const a = e.target.closest('[data-hdl]');
-      if (a) { const r = d.revs[+a.dataset.hdl], v = await Files.get(r.key); if (!v) return App.toast('The file is not in this browser.'); return saveFile(r.name, new Uint8Array(v.buf)); }
+      if (a) { const r = d.revs[+a.dataset.hdl]; if (r.sample) return saveFile(r.name, NX.dciSampleFile(App.p, d, r)); const v = await Files.get(r.key); if (!v) return App.toast('The file is not in this browser.'); return saveFile(r.name, new Uint8Array(v.buf)); }
       const x = e.target.closest('[data-hrm]'); if (!x) return;
       if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'Confirm'; return; }
       const i = +x.dataset.hrm, rv = d.revs[i].rev;
@@ -1469,7 +1474,7 @@ const App = window.NXApp = {
       const mh = e.target.closest('[data-mh]'); if (mh) return App.mciDetails(mh.dataset.mh);
       const mi = e.target.closest('[data-mi]'); if (mi) return App.mciIssue(mi.dataset.mi);
       const mf = e.target.closest('[data-mfile]');
-      if (mf) { const r = m.revs.find(x => x.id === mf.dataset.mfile); Files.get(r.file.key).then(f => f ? saveFile(r.file.name, new Uint8Array(f.buf)) : App.toast('The file is not in this browser.')); return; }
+      if (mf) { const r = m.revs.find(x => x.id === mf.dataset.mfile); if (r.file.sample) { const t = NX.mtoAtRev(p, r.rev); return saveFile(r.file.name, t, t); } Files.get(r.file.key).then(f => f ? saveFile(r.file.name, new Uint8Array(f.buf)) : App.toast('The file is not in this browser.')); return; }
       const del = e.target.closest('[data-podel],[data-logdel]');
       if (del) {
         if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Confirm'; return; }
