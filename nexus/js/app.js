@@ -146,7 +146,7 @@ const COLS = [
   { k: 'mh', h: 'MH', w: 70, ed: 'num', leaf: 1, cls: 'r' },
   { k: 'pct', h: '%', w: 52, cls: 'r' }
 ];
-const TAB_ICONS = {"settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
+const TAB_ICONS = {"settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "mci": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
 const ROW = 28;
 const ZOOM = { day: 22, week: 5, month: 1.4 };
 
@@ -228,7 +228,7 @@ const App = window.NXApp = {
 <header class="nx-top">
   <span class="brand">${window.NX_LOGO || ''}<span>Nexus</span></span>
   <nav class="tabs" role="tablist">
-  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${l}</span></button>`).join('')}
+  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${l}</span></button>`).join('')}
   </nav>
   <button class="btn ic theme" data-act="theme" id="nx-theme" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button>
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
@@ -270,6 +270,7 @@ const App = window.NXApp = {
 <section class="pane" data-pane="checks"></section>
 <section class="pane" data-pane="norms"></section>
 <section class="pane" data-pane="dci"></section>
+<section class="pane" data-pane="mci"></section>
 <section class="pane" data-pane="settings"></section>
 <p class="foot">${window.NX_INCLAUDE ? 'Your projects are stored in this browser and, when you are signed in to Claude, in your account.' : 'Your projects are stored only in this browser.'} Export a backup to keep your own copy.</p>
 <dialog id="nx-dlg"></dialog>
@@ -598,12 +599,12 @@ const App = window.NXApp = {
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
     { const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
       $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)} · ${x.n} row${x.n === 1 ? '' : 's'}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
-      $('#nx-pbt', R).textContent = { settings: 'Set up dates, calendar and currency for this project', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project' }[App.tab] || ''; }
+      $('#nx-pbt', R).textContent = { settings: 'Set up dates, calendar and currency for this project', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project' }[App.tab] || ''; }
     const bn = $('#nx-banner', R);
     bn.hidden = !p.example || App.tab !== 'schedule';
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
-    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, settings: App.renderSettings })[App.tab]();
+    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, settings: App.renderSettings })[App.tab]();
   },
 
   renderSchedule() {
@@ -1298,6 +1299,7 @@ const App = window.NXApp = {
       const g = s => dlg.querySelector(s), rev = g('#nr-rev').value.trim(), f = g('#nr-file').files[0];
       if (!rev) { App.toast('Enter the revision'); return false; }
       if (d.revs.some(x => String(x.rev).toLowerCase() === rev.toLowerCase())) { App.toast(`Revision ${rev} already exists`); return false; }
+      if (r.rev != null && r.rev !== '' && NX.revCmp(rev, r.rev) < 0) { App.toast(`Revision ${rev} comes before the current revision ${r.rev}. Only a later revision can supersede it.`); return false; }
       let fm; try { fm = await App.dciRead(f, d.id, rev); } catch (err) { App.toast('The file could not be saved: browser storage is full'); return false; }
       App.commit(pp => { const dd = pp.docs.find(o => o.id === id); dd.revs.push({ rev, status: g('#nr-st').value, date: g('#nr-date').value, note: g('#nr-note').value.trim(), ...fm, at: new Date().toISOString() }); }, 'settings');
       App.toast(`${d.no} is now at revision ${rev}${f ? '' : ' (no file attached)'}`);
@@ -1330,6 +1332,342 @@ const App = window.NXApp = {
       App.commit(pp => { Object.assign(pp.docs.find(o => o.id === id).revs[i], fm); }, 'settings'); dlg.close();
       App.toast(`Attached ${f.name}`); App.dciHistory(id);
     });
+  },
+
+  /* ---------- MCI: material control index ---------- */
+  mciDashCard() {
+    const { p, S } = App; if (!p.mci || !(p.mci.items || []).length) return '';
+    const C = NX.mciCalc(p, S), live = C.items.filter(x => !x.it.gone && x.req > 0);
+    const o = live.filter(x => x.ord >= x.req - 1e-9).length, d = live.filter(x => x.rcv >= x.req - 1e-9).length, late = C.items.filter(x => x.late);
+    const bar = (a, b, c) => `<div class="mbar"><span style="width:${b ? Math.round(a / b * 100) : 0}%;background:${c}"></span></div>`;
+    return `<div class="card"><h3>Materials</h3><p class="hint">${live.length} material lines in the MTO · ${C.pos.length} purchase orders.</p>
+      <div class="mrow"><span>Fully ordered</span><b>${live.length ? Math.round(o / live.length * 100) : 0}%</b></div>${bar(o, live.length, 'var(--c-settings)')}
+      <div class="mrow"><span>Fully delivered</span><b>${live.length ? Math.round(d / live.length * 100) : 0}%</b></div>${bar(d, live.length, 'var(--c-progress)')}
+      <div class="mrow"><span>Late against required-on-site</span><b style="color:${late.length ? 'var(--red)' : 'inherit'}">${late.length}</b></div>
+      ${late.slice(0, 5).map(x => `<small class="mute" style="display:block">${esc(x.it.code)} ${esc(x.it.desc)}</small>`).join('')}
+      <button class="btn sm" data-tab="mci" style="margin-top:10px">Open material control</button></div>`;
+  },
+  renderMci() {
+    const el = $('[data-pane=mci]', App.root), { p, S } = App;
+    const C = NX.mciCalc(p, S), m = C.m, T = p.tasks, v = App.mv || 'items';
+    const cur = p.currency ? ' ' + p.currency : '';
+    const qn = x => (+x || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+    const money = x => (+x || 0).toLocaleString('en-GB', { maximumFractionDigits: 0 });
+    const D = x => x == null || x === '' ? '' : NX.fmtD(x);
+    const tname = i => i == null || !T[i] ? '' : (T[i].code ? T[i].code + ' ' : '') + T[i].name;
+    const live = C.items.filter(x => !x.it.gone), need = live.filter(x => x.req > 0);
+    const nOrder = C.items.filter(x => x.flag === 'order').length, nSur = C.items.filter(x => x.flag === 'surplus').length, nLate = C.items.filter(x => x.late).length;
+    const fo = need.filter(x => x.ord >= x.req - 1e-9).length, fd = need.filter(x => x.rcv >= x.req - 1e-9).length;
+    const value = C.pos.reduce((a, P) => a + P.value, 0), lastRev = m.revs[m.revs.length - 1];
+    const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+    const SC = { 'Delivered': 'ok', 'Part delivered': 'inf', 'Ordered': 'inf', 'Part ordered': 'rev', 'Not ordered': 'hold', 'Surplus': 'hold', 'Removed': 'void' };
+    const badge = x => `<span class="dst s-${SC[x.status]}">${esc(x.status)}</span>${x.late ? ' <span class="dst s-late">Late</span>' : ''}`;
+    const toO = x => x.flag === 'order' ? `<b class="to-o" title="Required − ordered: still to order">+${qn(x.toOrder)}</b>` : x.flag === 'surplus' ? `<b class="to-s" title="Ordered more than required: amend the PO, return or transfer">${qn(x.toOrder)}</b>` : '<span class="mute">0</span>';
+    const flt = d => d == null ? '' : `<b class="${d < 0 ? 'to-o' : ''}">${d}</b>`;
+    const pill = (k, l, n) => `<button class="pill ${v === k ? 'on' : ''}" data-mv="${k}">${l}${n != null ? ` <em>${n}</em>` : ''}</button>`;
+    let body = '';
+    if (v === 'items') {
+      const q = (App.mq || '').toLowerCase(), fdisc = App.mdisc || '', fst = App.mst || '', fa = App.mact || '';
+      const discs = [...new Set(C.items.map(x => x.it.disc))].sort();
+      const list = C.items.filter(x => (!fdisc || x.it.disc === fdisc) && (!fst || x.status === fst) && (!fa || (fa === 'need' ? (x.flag || x.late) : fa === 'late' ? x.late : fa === 'order' ? x.flag === 'order' : x.flag === 'surplus')) && (!q || [x.it.id, x.it.code, x.it.desc, x.it.size, x.it.spec, x.it.area, tname(x.ti), x.pos.join(' ')].join(' ').toLowerCase().includes(q)));
+      const sel = App.msel || (App.msel = new Set());
+      for (const k of [...sel]) if (!C.byId.has(k)) sel.delete(k);
+      body = `<div class="pc" style="margin:4px 0 8px"><input type="search" id="mci-q" placeholder="Search code, description, activity or PO" value="${esc(App.mq || '')}" aria-label="Search materials">
+        <select id="mci-fd" aria-label="Filter by discipline"><option value="">All disciplines</option>${discs.map(d => `<option ${d === fdisc ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
+        <select id="mci-fs" aria-label="Filter by status"><option value="">All statuses</option>${Object.keys(SC).filter(k => C.items.some(x => x.status === k)).map(k => `<option ${k === fst ? 'selected' : ''}>${k}</option>`).join('')}</select>
+        <select id="mci-fa" aria-label="Show"><option value="">All lines</option>${[['need', 'Action needed'], ['late', 'Late'], ['order', 'To order'], ['surplus', 'Surplus']].map(([k, l]) => `<option value="${k}" ${k === fa ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <span class="hint" style="margin:0">${list.length} of ${C.items.length} shown</span>
+        <button class="btn sm pri" id="mci-mkpo" ${sel.size ? '' : 'disabled'}>Create PO for selected${sel.size ? ' (' + sel.size + ')' : ''}</button>
+        <button class="btn sm" id="mci-add">Add material</button></div>
+      <div class="scroll"><table class="tbl mp mci"><thead><tr><th><input type="checkbox" id="mci-all" aria-label="Select all shown"></th><th>Item</th><th>Description</th><th>Unit</th><th>Linked activity</th><th class="r">MTO qty</th><th class="r">Allow %</th><th class="r">Required</th><th class="r">Ordered</th><th class="r">To order</th><th class="r">Received</th><th class="r">Issued</th><th class="r">On site</th><th>Required on site</th><th>Forecast delivery</th><th class="r">Float</th><th>Status</th><th></th></tr></thead><tbody>
+      ${list.map(x => `<tr data-id="${esc(x.it.id)}" class="${x.it.gone ? 'gone' : ''}"><td><input type="checkbox" data-sel="${esc(x.it.id)}" ${sel.has(x.it.id) ? 'checked' : ''} aria-label="Select ${esc(x.it.code)}"></td>
+        <td class="mono">${esc(x.it.code || x.it.id)}<small>${esc(x.it.disc)}${x.it.area ? ' · ' + esc(x.it.area) : ''}</small></td>
+        <td class="ds">${esc(x.it.desc)}<small>${esc([x.it.size, x.it.spec].filter(Boolean).join(' · '))}${x.pos.length ? ' · ' + esc(x.pos.join(', ')) : ''}</small></td>
+        <td>${esc(x.it.unit)}</td>
+        <td><select class="cell" data-f="act" aria-label="Linked activity of ${esc(x.it.code)}">${App.actOpts(x.it.act)}</select></td>
+        <td class="r"><input class="cell r" data-f="qty" type="number" min="0" step="any" value="${esc(x.it.gone ? 0 : x.it.qty)}" aria-label="MTO quantity of ${esc(x.it.code)}"></td>
+        <td class="r"><input class="cell r al" data-f="allow" type="number" min="0" step="0.5" value="${esc(x.it.allow ?? '')}" placeholder="${esc(m.allow[x.it.disc] ?? 0)}" aria-label="Allowance % of ${esc(x.it.code)}" title="Empty uses the ${esc(x.it.disc)} allowance"></td>
+        <td class="r"><b>${qn(x.req)}</b></td><td class="r">${qn(x.ord)}</td><td class="r">${toO(x)}</td><td class="r">${qn(x.rcv)}</td><td class="r">${qn(x.issued)}</td><td class="r">${qn(x.stock)}</td>
+        <td class="mono">${D(x.ros)}</td><td class="mono">${D(x.fc)}</td><td class="r">${flt(x.fl)}</td><td class="nowrap">${badge(x)}</td>
+        <td class="r nowrap"><button class="btn sm" data-mh="${esc(x.it.id)}">Details</button> <button class="btn sm" data-mi="${esc(x.it.id)}" ${x.stock > 0 ? '' : 'disabled title="Nothing on site to issue"'}>Issue</button></td></tr>`).join('') || `<tr><td colspan="18" class="empty">${C.items.length ? 'Nothing matches the filters.' : 'No materials yet. Upload your MTO, or add materials one at a time.'}</td></tr>`}
+      </tbody></table></div>
+      <p class="hint">Required = MTO × (1 + allowance). To order = required − ordered; a negative figure is surplus to amend on the PO, return or transfer. Required on site = start of the linked activity − ${esc(m.buffer)} days. Float = days between forecast delivery and required on site; negative is late.</p>`;
+    } else if (v === 'mto') {
+      const b = m.base, bq = b ? b.q : {};
+      const grp = new Map();
+      for (const x of C.items) { const it = x.it, k = it.disc + '|' + (it.unit || ''); const g = grp.get(k) || { disc: it.disc, unit: it.unit, b: 0, c: 0, add: 0, rm: 0, up: 0, dn: 0 }; const bv = bq[it.id], cv = it.gone ? 0 : +it.qty || 0; g.b += +bv || 0; g.c += cv; if (b) { if (bv == null && !it.gone) g.add++; else if (bv != null && it.gone) g.rm++; else if (bv != null && cv > bv) g.up++; else if (bv != null && cv < bv) g.dn++; } grp.set(k, g); }
+      const rows = [...grp.values()].sort((a, c) => a.disc.localeCompare(c.disc) || String(a.unit).localeCompare(String(c.unit)));
+      body = `<div class="mgrid2"><div class="card"><div class="ch"><h3>MTO revisions</h3><div class="pc"><button class="btn sm pri" data-mact="upload">Upload MTO revision</button><button class="btn sm" data-mact="base">${b ? 'Reset base to current MTO' : 'Set current MTO as base'}</button></div></div>
+        <div class="scroll"><table class="tbl"><thead><tr><th>Rev</th><th>Date</th><th>Reason</th><th>Upload</th><th class="r">Lines</th><th class="r">New</th><th class="r">Up</th><th class="r">Down</th><th class="r">Removed</th><th>File</th></tr></thead><tbody>
+        ${m.revs.slice().reverse().map((r, k) => `<tr><td class="mono"><b>${esc(r.rev)}</b>${k === 0 ? ' <em class="tag">Current</em>' : ''}${b && b.rev === r.rev ? ' <em class="tag">Base</em>' : ''}</td><td class="mono">${D(r.d)}</td><td>${esc(r.reason)}${r.note ? `<small class="mute" style="display:block">${esc(r.note)}</small>` : ''}</td><td>${r.full ? 'Complete MTO' : 'Partial update'}</td><td class="r">${r.n}</td><td class="r">${r.add || ''}</td><td class="r">${r.up || ''}</td><td class="r">${r.down || ''}</td><td class="r">${r.gone || ''}</td>
+          <td>${r.file ? `<button class="lnk" data-mfile="${esc(r.id)}">${esc(r.file.name)}</button>` : '<span class="mute">None</span>'}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">No MTO uploaded yet. Download the template, fill it in from your take-off and upload it.</td></tr>'}
+        </tbody></table></div><p class="hint">Each upload is compared with the current MTO before it is applied. Lines are matched by item code. A complete MTO removes lines that are not in it; a partial update (for example one discipline) changes only the lines it contains.</p></div>
+        <div class="card"><h3>Quantity growth since the base MTO</h3><p class="hint">${b ? `Base: revision ${esc(b.rev)}, frozen ${D(b.d)}.` : 'Set a base MTO to measure growth.'}</p>
+        <div class="scroll"><table class="tbl"><thead><tr><th>Discipline</th><th>Unit</th><th class="r">Base</th><th class="r">Current</th><th class="r">Change</th><th class="r">New</th><th class="r">Up</th><th class="r">Down</th><th class="r">Removed</th></tr></thead><tbody>
+        ${b ? rows.map(g => { const d = g.c - g.b; return `<tr><td>${esc(g.disc)}</td><td>${esc(g.unit)}</td><td class="r">${qn(g.b)}</td><td class="r">${qn(g.c)}</td><td class="r"><b class="${d > 0 ? 'to-o' : d < 0 ? 'to-s' : ''}">${d > 0 ? '+' : ''}${qn(d)}${g.b ? ` (${d > 0 ? '+' : ''}${(d / g.b * 100).toFixed(1)}%)` : ''}</b></td><td class="r">${g.add || ''}</td><td class="r">${g.up || ''}</td><td class="r">${g.dn || ''}</td><td class="r">${g.rm || ''}</td></tr>`; }).join('') : '<tr><td colspan="9" class="empty">No base MTO yet.</td></tr>'}
+        </tbody></table></div></div></div>`;
+    } else if (v === 'po') {
+      body = `<div class="pc" style="margin:4px 0 8px"><button class="btn sm pri" data-mact="newpo">New purchase order</button><span class="hint" style="margin:0">Open a PO to update its milestone dates (planned, forecast and actual), its lines and to record deliveries.</span></div>
+      <div class="scroll"><table class="tbl mp pol"><thead><tr><th>PO no.</th><th>Supplier</th><th>PO date</th><th class="r">Lines</th><th class="r">Value${esc(cur)}</th><th>Next milestone</th><th>Planned delivery</th><th>Forecast delivery</th><th>Actual delivery</th><th>Required on site</th><th class="r">Float</th><th class="r">Received</th><th></th></tr></thead><tbody>
+      ${C.pos.map(P => { const dl = (P.po.ms || {}).dlv || {}; return `<tr><td class="mono"><button class="lnk" data-po="${esc(P.po.id)}"><b>${esc(P.po.no)}</b></button></td><td>${esc(P.po.supplier)}</td><td class="mono">${D(P.po.date)}</td><td class="r">${P.lines.length}</td><td class="r">${money(P.value)}</td>
+        <td>${P.done ? '<span class="dst s-ok">Delivered</span>' : esc(P.next)}</td><td class="mono">${D(dl.p)}</td><td class="mono">${D(dl.f)}</td><td class="mono">${D(dl.a)}</td><td class="mono">${D(P.ros)}</td><td class="r">${P.done ? '' : flt(P.fl)}${P.late ? ' <span class="dst s-late">Late</span>' : ''}</td>
+        <td class="r"><div class="mbar sm"><span style="width:${Math.round(P.rpct * 100)}%"></span></div>${Math.round(P.rpct * 100)}%</td>
+        <td class="r nowrap"><button class="btn sm" data-po="${esc(P.po.id)}">Open</button> <button class="btn sm danger" data-podel="${esc(P.po.id)}">Delete</button></td></tr>`; }).join('') || '<tr><td colspan="13" class="empty">No purchase orders yet. Select materials on the Materials view and use Create PO, or start a new one here.</td></tr>'}
+      </tbody>${C.pos.length ? `<tfoot><tr><td colspan="4"><b>Total committed</b></td><td class="r"><b>${money(value)}</b></td><td colspan="8"></td></tr></tfoot>` : ''}</table></div>`;
+    } else if (v === 'log') {
+      const ev = [];
+      for (const po of m.pos) for (const r of po.rcv || []) { const ln = po.lines.find(l => l.id === r.line), x = ln && C.byId.get(ln.item); ev.push({ k: 'rcv', d: r.d, po, r, x, q: r.qty }); }
+      for (const r of m.issues) ev.push({ k: 'iss', d: r.d, r, x: C.byId.get(r.item), q: r.qty });
+      ev.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+      body = `<div class="scroll"><table class="tbl mp lg"><thead><tr><th>Date</th><th>Movement</th><th>PO</th><th>Item</th><th>Description</th><th class="r">Qty</th><th>Unit</th><th>Note</th><th></th></tr></thead><tbody>
+      ${ev.map(e => `<tr><td class="mono">${D(e.d)}</td><td>${e.k === 'rcv' ? '<span class="dst s-ok">Received</span>' : '<span class="dst s-inf">Issued</span>'}</td><td class="mono">${e.po ? esc(e.po.no) : ''}</td><td class="mono">${esc(e.x ? e.x.it.code : '')}</td><td>${esc(e.x ? e.x.it.desc : '(deleted)')}</td><td class="r">${qn(e.q)}</td><td>${esc(e.x ? e.x.it.unit : '')}</td><td>${esc(e.r.note || '')}</td>
+        <td class="r"><button class="btn sm danger" data-logdel="${esc(e.r.id)}" data-k="${e.k}">Delete</button></td></tr>`).join('') || '<tr><td colspan="9" class="empty">No receipts or issues yet. Record deliveries from a purchase order and issues from the Materials view.</td></tr>'}
+      </tbody></table></div>`;
+    } else {
+      const discs = [...new Set(C.items.map(x => x.it.disc))].sort();
+      const by = discs.map(d => { const g = C.items.filter(x => x.it.disc === d && !x.it.gone && x.req > 0); return { d, n: g.length, o: g.filter(x => x.ord >= x.req - 1e-9).length, r: g.filter(x => x.rcv >= x.req - 1e-9).length, late: g.filter(x => x.late).length, to: g.filter(x => x.flag === 'order').length, val: C.pos.reduce((a, P) => a + P.lines.filter(l => l.x && l.x.it.disc === d).reduce((s2, l) => s2 + (+l.ln.qty || 0) * (+l.ln.rate || 0), 0), 0) }; });
+      const st = NX.dn(p.status), soon = C.pos.filter(P => !P.done && P.dlv != null && P.dlv <= st + 45).sort((a, b) => a.dlv - b.dlv);
+      const late = C.items.filter(x => x.late).sort((a, b) => (a.fl ?? -999) - (b.fl ?? -999));
+      body = `<div class="mgrid2"><div class="card"><h3>By discipline</h3><div class="scroll"><table class="tbl"><thead><tr><th>Discipline</th><th class="r">Lines</th><th class="r">To order</th><th>Ordered</th><th>Delivered</th><th class="r">Late</th><th class="r">PO value${esc(cur)}</th></tr></thead><tbody>
+        ${by.map(g => `<tr><td>${esc(g.d)}</td><td class="r">${g.n}</td><td class="r">${g.to || ''}</td><td><div class="mbar sm"><span style="width:${g.n ? Math.round(g.o / g.n * 100) : 0}%;background:var(--c-settings)"></span></div>${pct(g.o, g.n)}</td><td><div class="mbar sm"><span style="width:${g.n ? Math.round(g.r / g.n * 100) : 0}%"></span></div>${pct(g.r, g.n)}</td><td class="r">${g.late ? `<b class="to-o">${g.late}</b>` : ''}</td><td class="r">${money(g.val)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No materials yet.</td></tr>'}
+        </tbody></table></div></div>
+        <div class="card"><h3>Deliveries: planned against forecast and actual</h3><p class="hint">Purchase orders delivered to site, cumulative. The forecast line uses actual dates where a delivery has happened.</p><div id="mci-curve" class="mcurve">${App.mciCurve(C, st)}</div></div>
+        <div class="card"><h3>Late materials</h3><div class="scroll"><table class="tbl"><thead><tr><th>Item</th><th>Activity</th><th>Required on site</th><th>Forecast</th><th class="r">Float</th></tr></thead><tbody>
+        ${late.map(x => `<tr><td><b class="mono">${esc(x.it.code)}</b><small class="mute" style="display:block">${esc(x.it.desc)} ${esc(x.it.size)}</small></td><td>${x.ti != null ? `<button class="lnk" data-act="goto" data-id="${esc(T[x.ti].id)}">${esc(tname(x.ti))}</button>` : ''}</td><td class="mono">${D(x.ros)}</td><td class="mono">${x.fc != null ? D(x.fc) : 'Not ordered'}</td><td class="r">${flt(x.fl)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nothing is late against its required-on-site date.</td></tr>'}
+        </tbody></table></div></div>
+        <div class="card"><h3>Deliveries due in the next 45 days</h3><div class="scroll"><table class="tbl"><thead><tr><th>PO</th><th>Supplier</th><th>Delivery</th><th>Next milestone</th></tr></thead><tbody>
+        ${soon.map(P => `<tr><td><button class="lnk" data-po="${esc(P.po.id)}"><b>${esc(P.po.no)}</b></button></td><td>${esc(P.po.supplier)}</td><td class="mono">${D(P.dlv)}${P.dlv < st ? ' <span class="dst s-late">Overdue</span>' : ''}</td><td>${esc(P.next)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No deliveries due.</td></tr>'}
+        </tbody></table></div></div></div>`;
+    }
+    el.innerHTML = `<div class="ph"><div><h2>Material control index</h2><p class="hint">The project's material take-off (MTO), with purchase orders, delivery dates and site receipts against each line. Upload each new MTO revision: changes are shown before they are applied and every line keeps its quantity history.${lastRev ? ` Current MTO: revision <b>${esc(lastRev.rev)}</b> of ${D(lastRev.d)}.` : ''}</p></div>
+      <div class="pc"><button class="btn pri" data-mact="upload">Upload MTO</button><button class="btn" data-mact="tpl">MTO template</button><button class="btn" data-mact="sched">Update schedule</button><button class="btn" data-mact="set">Settings</button><button class="btn" data-mact="csv">Export CSV</button></div></div>
+    <div class="kpis" style="margin-bottom:12px">
+      <div class="kpi"><span>Material lines</span><b>${live.length}</b><em>${lastRev ? 'MTO revision ' + esc(lastRev.rev) : 'No MTO uploaded'}${C.items.length - live.length ? ` · ${C.items.length - live.length} removed` : ''}</em></div>
+      <div class="kpi"><span>Fully ordered</span><b>${pct(fo, need.length)}</b><em>${nOrder} line${nOrder === 1 ? '' : 's'} to order · ${nSur} surplus</em></div>
+      <div class="kpi"><span>Fully delivered</span><b>${pct(fd, need.length)}</b><em>${fd} of ${need.length} lines on site</em></div>
+      <div class="kpi ${nLate ? 'bad' : ''}"><span>Late materials</span><b>${nLate}</b><em>forecast after the required-on-site date</em></div>
+      <div class="kpi"><span>Committed PO value</span><b>${money(value)}</b><em>${C.pos.length} purchase order${C.pos.length === 1 ? '' : 's'}${esc(cur)}</em></div>
+    </div>
+    <div class="pills mpills">${pill('items', 'Materials', live.length)}${pill('mto', 'MTO revisions', m.revs.length)}${pill('po', 'Purchase orders', C.pos.length)}${pill('log', 'Receipts and issues')}${pill('sum', 'Summary')}</div>
+    ${body}`;
+    const re = () => App.renderMci();
+    el.onclick = e => {
+      const pv = e.target.closest('[data-mv]'); if (pv) { App.mv = pv.dataset.mv; return re(); }
+      const a = e.target.closest('[data-mact]');
+      if (a) { const k = a.dataset.mact;
+        if (k === 'upload') return App.mciUpload();
+        if (k === 'tpl') { const t = NX.toCSV(NX.mtoTemplateRows()); return saveFile('nexus-mto-template.csv', t, t); }
+        if (k === 'csv') { const t = NX.toCSV(v === 'po' ? NX.poRows(p, S) : NX.mciRows(p, S)); return saveFile(App.fname('csv').replace(/\.csv$/, v === 'po' ? '-purchase-orders.csv' : '-mci.csv'), t, t); }
+        if (k === 'sched') return App.mciSched();
+        if (k === 'set') return App.mciSettings();
+        if (k === 'newpo') return App.mciPO(null, []);
+        if (k === 'base') { App.commit(pp => { NX.mciBase(pp); }, 'settings'); return App.toast('Base MTO set from the current quantities'); }
+      }
+      const po = e.target.closest('[data-po]'); if (po) return App.mciPO(po.dataset.po);
+      const mh = e.target.closest('[data-mh]'); if (mh) return App.mciDetails(mh.dataset.mh);
+      const mi = e.target.closest('[data-mi]'); if (mi) return App.mciIssue(mi.dataset.mi);
+      const mf = e.target.closest('[data-mfile]');
+      if (mf) { const r = m.revs.find(x => x.id === mf.dataset.mfile); Files.get(r.file.key).then(f => f ? saveFile(r.file.name, new Uint8Array(f.buf)) : App.toast('The file is not in this browser.')); return; }
+      const del = e.target.closest('[data-podel],[data-logdel]');
+      if (del) {
+        if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Confirm'; return; }
+        if (del.dataset.podel) { const P = m.pos.find(x => x.id === del.dataset.podel); App.commit(pp => { const mm = NX.mci(pp); mm.pos = mm.pos.filter(x => x.id !== P.id); }, 'settings'); return App.toast(`Deleted ${P.no}`); }
+        const id = del.dataset.logdel;
+        App.commit(pp => { const mm = NX.mci(pp); if (del.dataset.k === 'iss') mm.issues = mm.issues.filter(x => x.id !== id); else for (const P of mm.pos) P.rcv = (P.rcv || []).filter(x => x.id !== id); }, 'settings');
+        return App.toast('Deleted');
+      }
+      if (e.target.id === 'mci-mkpo') { const its = [...App.msel].map(id => C.byId.get(id)).filter(Boolean); App.mciPO(null, its.map(x => ({ item: x.it.id, qty: Math.max(0, x.toOrder) }))); return; }
+      if (e.target.id === 'mci-add') return App.mciDetails(null);
+    };
+    if (v === 'items') {
+      const live2 = (sel, key) => $(sel, el).addEventListener('input', e => { App[key] = e.target.value; const pos = e.target.selectionStart; re(); const n = $(sel, App.root); n.focus(); n.setSelectionRange(pos, pos); });
+      live2('#mci-q', 'mq');
+      for (const [sel, key] of [['#mci-fd', 'mdisc'], ['#mci-fs', 'mst'], ['#mci-fa', 'mact']]) $(sel, el).addEventListener('change', e => { App[key] = e.target.value; re(); });
+      $('#mci-all', el).addEventListener('change', e => { for (const c of $$('[data-sel]', el)) { c.checked = e.target.checked; if (e.target.checked) App.msel.add(c.dataset.sel); else App.msel.delete(c.dataset.sel); } re(); });
+      $('table.mci', el).addEventListener('change', e => {
+        const cb = e.target.closest('[data-sel]'); if (cb) { if (cb.checked) App.msel.add(cb.dataset.sel); else App.msel.delete(cb.dataset.sel); const b = $('#mci-mkpo', el); b.disabled = !App.msel.size; b.textContent = 'Create PO for selected' + (App.msel.size ? ' (' + App.msel.size + ')' : ''); return; }
+        const inp = e.target.closest('.cell'); if (!inp) return;
+        const id = inp.closest('tr').dataset.id, f = inp.dataset.f, val = inp.value.trim();
+        if (f === 'qty') { const q = parseFloat(val); if (!(q >= 0)) { App.toast('Enter 0 or more'); return re(); } }
+        App.commit(pp => { const it = NX.mci(pp).items.find(o => o.id === id); if (!it) return false;
+          if (f === 'act') it.act = val;
+          if (f === 'allow') it.allow = val === '' ? null : Math.max(0, parseFloat(val) || 0);
+          if (f === 'qty') { const q = Math.round(parseFloat(val) * 100) / 100; if (q === (it.gone ? 0 : it.qty)) return false; it.qty = q; it.gone = q === 0 ? it.gone : false; it.hist.push({ rev: 'Manual edit', d: NX.today(), qty: q }); }
+        }, 'settings');
+      });
+    }
+  },
+  actOpts(v) {
+    const { p, S } = App;
+    return '<option value="">None</option>' + p.tasks.map((t, i) => S.r[i] && S.r[i].sum ? '' : `<option value="${esc(t.id)}" ${t.id === v ? 'selected' : ''}>${esc(((t.code ? t.code + ' ' : '') + t.name).slice(0, 60))}</option>`).join('');
+  },
+  mciCurve(C, st) {
+    const ps = C.pos.map(P => { const d = (P.po.ms || {}).dlv || {}; return { p: NX.dn(d.p), f: NX.dn(d.a || d.f || d.p) }; }).filter(x => x.p != null || x.f != null);
+    if (!ps.length) return '<p class="empty">Add delivery dates to purchase orders to see the curve.</p>';
+    const all = ps.flatMap(x => [x.p, x.f]).filter(v => v != null), a = Math.min(...all, st) - 7, b = Math.max(...all, st) + 7, n = ps.length;
+    const W = 640, H = 220, m = { l: 34, r: 12, t: 12, b: 26 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const X = d => m.l + (d - a) / (b - a) * iw, Y = k => m.t + ih - k / n * ih;
+    const line = key => { const ds = ps.map(x => x[key] ?? x.p ?? x.f).sort((u, w) => u - w); let s = `M${X(a).toFixed(1)} ${Y(0)}`; ds.forEach((d, k) => { s += `H${X(d).toFixed(1)}V${Y(k + 1).toFixed(1)}`; }); return s + `H${X(b).toFixed(1)}`; };
+    let g = '';
+    for (let k = 0; k <= n; k += Math.max(1, Math.ceil(n / 4))) g += `<line class="gd" x1="${m.l}" x2="${W - m.r}" y1="${Y(k)}" y2="${Y(k)}"/><text class="ax" x="${m.l - 6}" y="${Y(k) + 4}" text-anchor="end">${k}</text>`;
+    const steps = 5; for (let k = 0; k <= steps; k++) { const d = Math.round(a + (b - a) * k / steps); g += `<text class="ax" x="${X(d)}" y="${H - 6}" text-anchor="middle">${esc(NX.fmtD(d))}</text>`; }
+    return `<svg viewBox="0 0 ${W} ${H}" class="mfig" role="img" aria-label="Cumulative purchase order deliveries"><g>${g}</g><path class="pl" d="${line('p')}"/><path class="er" d="${line('f')}"/><line class="stl" x1="${X(st)}" x2="${X(st)}" y1="${m.t}" y2="${m.t + ih}"/></svg>
+      <div class="lg"><span class="k1"></span>Planned <span class="k2"></span>Forecast and actual <span class="k4"></span>Status date</div>`;
+  },
+  mciSettings() {
+    const m = NX.mci(App.p);
+    const html = `<p>The allowance is added to the MTO quantity to give the quantity to buy. Set a line's own allowance in the Materials table to override its discipline.</p>
+      <div class="mpf dcir"><label class="w3">Required-on-site buffer (days before the activity starts)<input id="ms-buf" type="number" min="0" step="1" value="${esc(m.buffer)}"></label>
+      ${NX.MCI_DISC.map(d => `<label>${esc(d)} allowance %<input type="number" min="0" step="0.5" data-al="${esc(d)}" value="${esc(m.allow[d] ?? 0)}"></label>`).join('')}</div>`;
+    App.dialog('Material settings', html, [['Save', dlg => {
+      const buf = Math.max(0, parseInt(dlg.querySelector('#ms-buf').value) || 0), al = {};
+      for (const i of dlg.querySelectorAll('[data-al]')) al[i.dataset.al] = Math.max(0, parseFloat(i.value) || 0);
+      App.commit(pp => { const mm = NX.mci(pp); mm.buffer = buf; mm.allow = Object.assign(mm.allow, al); }, 'settings'); App.toast('Material settings saved');
+    }]]);
+  },
+  mciDetails(id) {
+    const { p } = App, m = NX.mci(p), C = NX.mciCalc(p, App.S), x = id ? C.byId.get(id) : null, it = x ? x.it : { code: '', desc: '', size: '', spec: '', unit: '', disc: 'Piping', area: '', qty: '', act: '' };
+    const D = v => v ? NX.fmtD(v) : '';
+    const f = `<div class="mpf dcir"><label>Item code<input id="md-code" value="${esc(it.code)}"></label><label class="w2">Description<input id="md-desc" value="${esc(it.desc)}" required></label>
+      <label>Size<input id="md-size" value="${esc(it.size)}"></label><label>Spec<input id="md-spec" value="${esc(it.spec)}"></label><label>Unit<input id="md-unit" value="${esc(it.unit)}" placeholder="m, each, MT"></label>
+      <label>Discipline<select id="md-disc">${[...new Set([...NX.MCI_DISC, it.disc])].map(d => `<option ${d === it.disc ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label><label>Area<input id="md-area" value="${esc(it.area)}"></label>
+      ${x ? '' : `<label>MTO quantity<input id="md-qty" type="number" min="0" step="any"></label><label class="w3">Linked activity<select id="md-act">${App.actOpts('')}</select></label>`}</div>`;
+    let more = '';
+    if (x) {
+      const h = it.hist.map((r, k) => `<tr><td class="mono">${esc(r.rev)}</td><td class="mono">${D(r.d)}</td><td class="r"><b>${esc(r.qty)}</b></td><td class="r">${k ? (() => { const d = Math.round((r.qty - it.hist[k - 1].qty) * 100) / 100; return d ? `<span class="${d > 0 ? 'to-o' : 'to-s'}">${d > 0 ? '+' : ''}${d}</span>` : ''; })() : ''}</td></tr>`).reverse().join('');
+      const pl = m.pos.flatMap(P => P.lines.filter(l => l.item === it.id).map(l => `<tr><td class="mono">${esc(P.no)}</td><td>${esc(P.supplier)}</td><td class="r">${esc(l.qty)}</td><td class="r">${(P.rcv || []).filter(r => r.line === l.id).reduce((a, r) => a + (+r.qty || 0), 0)}</td><td class="mono">${D(NX.poDelivery(P))}</td></tr>`)).join('');
+      more = `<h4>Quantity history</h4><table class="tbl hist"><thead><tr><th>MTO revision</th><th>Date</th><th class="r">Qty (${esc(it.unit)})</th><th class="r">Change</th></tr></thead><tbody>${h}</tbody></table>
+        <h4>Purchase orders</h4><table class="tbl hist"><thead><tr><th>PO</th><th>Supplier</th><th class="r">Ordered</th><th class="r">Received</th><th>Delivery</th></tr></thead><tbody>${pl || '<tr><td colspan="5" class="empty">Not on a purchase order yet.</td></tr>'}</tbody></table>`;
+    }
+    const used = x && (x.ord > 0 || x.issued > 0);
+    App.dialog(x ? `${it.code || it.id}: ${it.desc}` : 'Add material', f + more, [[x ? 'Save details' : 'Add material', dlg => {
+      const g = s2 => dlg.querySelector(s2) ? dlg.querySelector(s2).value.trim() : '';
+      const o = { code: g('#md-code'), desc: g('#md-desc'), size: g('#md-size'), spec: g('#md-spec'), unit: g('#md-unit'), disc: g('#md-disc'), area: g('#md-area') };
+      if (!o.desc) { App.toast('Enter a description'); return false; }
+      const key = NX.mciKey(o); if (m.items.some(o2 => o2.id !== (it.id || '') && NX.mciKey(o2) === key)) { App.toast('A material with this item code is already in the MTO'); return false; }
+      if (x) App.commit(pp => Object.assign(NX.mci(pp).items.find(o2 => o2.id === it.id), o), 'settings');
+      else { const q = parseFloat(g('#md-qty')); if (!(q >= 0)) { App.toast('Enter the MTO quantity'); return false; } App.commit(pp => { NX.addMaterial(pp, { ...o, qty: q, act: g('#md-act') }, 'Manual'); }, 'settings'); App.toast('Material added'); }
+    }], ...(x && !used ? [['Delete material', () => { App.commit(pp => { const mm = NX.mci(pp); mm.items = mm.items.filter(o2 => o2.id !== it.id); }, 'settings'); App.toast('Material deleted'); }]] : [])]);
+  },
+  mciIssue(id) {
+    const x = NX.mciCalc(App.p, App.S).byId.get(id); if (!x) return;
+    App.dialog(`Issue ${x.it.code} to construction`, `<p>${esc(x.it.desc)} ${esc(x.it.size)}. On site: <b>${x.stock} ${esc(x.it.unit)}</b>.</p>
+      <div class="mpf dcir"><label>Quantity<input id="mi-q" type="number" min="0" step="any" value="${x.stock}"></label><label>Date<input id="mi-d" type="date" value="${esc(NX.today())}"></label><label class="w3">Note<input id="mi-n" placeholder="Optional, e.g. crew or work pack"></label></div>`,
+    [['Record issue', dlg => { const q = parseFloat(dlg.querySelector('#mi-q').value), d = dlg.querySelector('#mi-d').value;
+      if (!(q > 0)) { App.toast('Enter a quantity'); return false; } if (q > x.stock + 1e-9) { App.toast(`Only ${x.stock} ${x.it.unit} on site`); return false; } if (!d) { App.toast('Enter the date'); return false; }
+      App.commit(pp => { NX.mci(pp).issues.push({ id: 'is-' + NX.uid(), d, item: id, qty: q, note: dlg.querySelector('#mi-n').value.trim() }); }, 'settings'); App.toast(`Issued ${q} ${x.it.unit}`); }]]);
+  },
+  mciPO(id, pre) {
+    const { p } = App, m = NX.mci(p), C = NX.mciCalc(p, App.S);
+    const old = id ? m.pos.find(o => o.id === id) : null;
+    const nextNo = 'PO-' + (1001 + m.pos.length + (m.pos.some(o => o.no === 'PO-' + (1001 + m.pos.length)) ? 100 : 0));
+    const po = old ? JSON.parse(JSON.stringify(old)) : { id: 'po-' + NX.uid(), no: nextNo, supplier: '', date: NX.today(), lines: (pre || []).map(l => ({ id: 'pl-' + NX.uid(), item: l.item, qty: l.qty, rate: '' })), ms: { placed: { p: NX.today(), f: '', a: '' } }, rcv: [], notes: '' };
+    const got = ln => (po.rcv || []).filter(r => r.line === ln.id).reduce((a, r) => a + (+r.qty || 0), 0);
+    const itemOpt = v => '<option value="">Choose material</option>' + m.items.filter(it => !it.gone || it.id === v).map(it => `<option value="${esc(it.id)}" ${it.id === v ? 'selected' : ''}>${esc(((it.code ? it.code + ' ' : '') + it.desc + ' ' + it.size).slice(0, 70))}</option>`).join('');
+    const draw = () => `<div class="mpf dcir"><label>PO number<input id="po-no" value="${esc(po.no)}" required></label><label>Supplier<input id="po-sup" value="${esc(po.supplier)}"></label><label>PO date<input id="po-date" type="date" value="${esc(po.date || '')}"></label></div>
+      <h4>Milestones</h4><div class="scroll"><table class="tbl pom"><thead><tr><th>Milestone</th><th>Planned</th><th>Forecast</th><th>Actual</th></tr></thead><tbody>
+      ${NX.MCI_MS.map(([k, l]) => { const x = (po.ms || {})[k] || {}; return `<tr><td>${esc(l)}</td>${['p', 'f', 'a'].map(w => `<td><input type="date" data-ms="${k}" data-w="${w}" value="${esc(x[w] || '')}" aria-label="${esc(l)} ${w === 'p' ? 'planned' : w === 'f' ? 'forecast' : 'actual'}"></td>`).join('')}</tr>`; }).join('')}
+      </tbody></table></div>
+      <h4>Lines</h4><div class="scroll"><table class="tbl pol2"><thead><tr><th>Material</th><th class="r">To order</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Value</th><th class="r">Received</th><th class="r">Receive now</th><th></th></tr></thead><tbody>
+      ${po.lines.map((ln, k) => { const x = C.byId.get(ln.item), g = got(ln); return `<tr data-k="${k}"><td><select data-lf="item">${itemOpt(ln.item)}</select></td><td class="r mute">${x ? x.toOrder + ' ' + esc(x.it.unit) : ''}</td>
+        <td class="r"><input data-lf="qty" type="number" min="0" step="any" value="${esc(ln.qty)}"></td><td class="r"><input data-lf="rate" type="number" min="0" step="any" value="${esc(ln.rate)}"></td>
+        <td class="r">${((+ln.qty || 0) * (+ln.rate || 0)).toLocaleString('en-GB', { maximumFractionDigits: 0 })}</td><td class="r">${g}</td>
+        <td class="r"><input data-lf="now" type="number" min="0" step="any" value="${esc(ln.now || '')}" placeholder="0"></td>
+        <td>${g ? '' : `<button type="button" class="btn sm danger" data-rml="${k}">Remove</button>`}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">No lines yet.</td></tr>'}
+      </tbody></table></div>
+      <div class="pc" style="margin-top:8px"><button type="button" class="btn sm" data-addl="1">Add line</button><label class="inl">Receipt date <input type="date" id="po-rd" value="${esc(po.rd || NX.today())}" style="width:auto"></label><span class="hint" style="margin:0">Quantities in “Receive now” are recorded as delivered on the receipt date when you save.</span></div>`;
+    const dlg = App.dialog(old ? `Purchase order ${old.no}` : 'New purchase order', '<div id="po-b"></div>', [['Save purchase order', () => {
+      gather();
+      if (!po.no) { App.toast('Enter the PO number'); return false; }
+      if (m.pos.some(o => o.id !== po.id && o.no.toLowerCase() === po.no.toLowerCase())) { App.toast(`${po.no} already exists`); return false; }
+      po.lines = po.lines.filter(l => l.item || +l.qty);
+      if (po.lines.some(l => !l.item || !(+l.qty > 0))) { App.toast('Every line needs a material and a quantity'); return false; }
+      for (const l of po.lines) { const n = +l.now || 0; if (n > 0) { if (got(l) + n > +l.qty + 1e-9) { App.toast('A receipt is more than the quantity still to come on its line'); return false; } po.rcv.push({ id: 'rc-' + NX.uid(), d: po.rd || NX.today(), line: l.id, qty: n, note: '' }); } delete l.now; l.qty = +l.qty; l.rate = +l.rate || 0; }
+      const full = po.lines.length && po.lines.every(l => got(l) >= l.qty - 1e-9);
+      if (full && !((po.ms.dlv || {}).a)) { po.ms.dlv = Object.assign({ p: '', f: '' }, po.ms.dlv, { a: po.rd || NX.today() }); }
+      delete po.rd;
+      App.commit(pp => { const mm = NX.mci(pp), i = mm.pos.findIndex(o => o.id === po.id); if (i >= 0) mm.pos[i] = po; else mm.pos.push(po); }, 'settings');
+      if (!old) App.msel && App.msel.clear();
+      App.toast(`Saved ${po.no}`);
+    }]]);
+    const b = dlg.querySelector('#po-b');
+    function gather() {
+      po.no = b.querySelector('#po-no').value.trim(); po.supplier = b.querySelector('#po-sup').value.trim(); po.date = b.querySelector('#po-date').value; po.rd = b.querySelector('#po-rd').value;
+      po.ms = po.ms || {}; for (const i of b.querySelectorAll('[data-ms]')) { po.ms[i.dataset.ms] = po.ms[i.dataset.ms] || {}; po.ms[i.dataset.ms][i.dataset.w] = i.value; }
+      for (const tr of b.querySelectorAll('tr[data-k]')) { const l = po.lines[+tr.dataset.k]; for (const i of tr.querySelectorAll('[data-lf]')) l[i.dataset.lf] = i.value; }
+    }
+    b.innerHTML = draw();
+    b.addEventListener('click', e => {
+      if (e.target.closest('[data-addl]')) { gather(); po.lines.push({ id: 'pl-' + NX.uid(), item: '', qty: '', rate: '' }); b.innerHTML = draw(); return; }
+      const r = e.target.closest('[data-rml]'); if (r) { gather(); po.lines.splice(+r.dataset.rml, 1); b.innerHTML = draw(); }
+    });
+    b.addEventListener('change', e => { if (e.target.matches('[data-lf=item],[data-lf=qty],[data-lf=rate]')) { gather(); b.innerHTML = draw(); } });
+  },
+  mciUpload() {
+    const m = NX.mci(App.p), last = m.revs[m.revs.length - 1];
+    App.dialog('Upload MTO revision', `<p>CSV or Excel. The first sheet needs a header row with at least a Quantity column and an Item code (or Description) column. Unit, Size, Spec, Discipline, Area and Activity code columns are read when present. Download the MTO template to start.</p>
+      <div class="mpf dcir"><label class="w3">MTO file<input id="mu-f" type="file" accept=".csv,.txt,.xlsx,.xls"></label>
+      <label>Revision<input id="mu-rev" value="${esc(last ? NX.nextRev(last.rev) : '0')}"></label><label>Date<input id="mu-d" type="date" value="${esc(NX.today())}"></label>
+      <label>Reason<select id="mu-why">${NX.MCI_REASONS.map(r => `<option ${r === (last ? 'Design development' : 'Base MTO') ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+      <label class="w3">Note<input id="mu-n" placeholder="Optional, e.g. IFC isometrics batch 2"></label>
+      <label class="inl w3"><input type="checkbox" id="mu-full" checked style="width:auto"> This is the complete MTO: lines missing from it are removed</label></div>`,
+    [['Compare with current MTO', async dlg => {
+      const f = dlg.querySelector('#mu-f').files[0], rev = dlg.querySelector('#mu-rev').value.trim();
+      if (!f) { App.toast('Choose the MTO file'); return false; }
+      if (!rev) { App.toast('Enter the revision'); return false; }
+      if (m.revs.some(r => String(r.rev).toLowerCase() === rev.toLowerCase())) { App.toast(`MTO revision ${rev} already exists`); return false; }
+      if (last && NX.revCmp(rev, last.rev) < 0) { App.toast(`Revision ${rev} comes before the current revision ${last.rev}`); return false; }
+      let parsed;
+      try {
+        const ext = (f.name.split('.').pop() || '').toLowerCase();
+        let rows;
+        if (ext === 'xlsx' || ext === 'xls') { const X = await loadXLSX(); const wb = X.read(await f.arrayBuffer(), { type: 'array' }); rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames.find(n => /mto|take|material/i.test(n)) || wb.SheetNames[0]], { header: 1, raw: false, defval: '' }); }
+        else rows = NX.csvParse(await f.text());
+        parsed = NX.mtoFromTable(rows, App.p);
+      } catch (err) { App.toast(err.message || 'The file could not be read'); return false; }
+      if (!parsed.lines.length) { App.toast('No material lines with a quantity were found'); return false; }
+      const meta = { rev, d: dlg.querySelector('#mu-d').value || NX.today(), reason: dlg.querySelector('#mu-why').value, note: dlg.querySelector('#mu-n').value.trim() };
+      const full = dlg.querySelector('#mu-full').checked;
+      setTimeout(() => App.mciPreview(parsed, meta, full, f), 0);
+    }]]);
+  },
+  mciPreview(parsed, meta, full, file) {
+    const p = App.p, m = NX.mci(p), d = NX.mtoDiff(p, parsed.lines, full);
+    const row = (k, code, desc, from, to, unit) => `<tr><td><span class="dst s-${k === 'New' ? 'inf' : k === 'Removed' ? 'void' : k === 'Up' ? 'rev' : 'ok'}">${k}</span></td><td class="mono">${esc(code)}</td><td>${esc(desc)}</td><td class="r">${from ?? ''}</td><td class="r"><b>${to ?? ''}</b></td><td class="r">${from != null && to != null ? (to - from > 0 ? '+' : '') + Math.round((to - from) * 100) / 100 : ''}</td><td>${esc(unit || '')}</td></tr>`;
+    const rows = [...d.add.map(x => row('New', x.o.code, x.o.desc + ' ' + (x.o.size || ''), null, x.o.qty, x.o.unit)), ...d.back.map(x => row('New', x.it.code, x.it.desc + ' (back in the MTO)', 0, x.to, x.it.unit)),
+      ...d.up.map(x => row('Up', x.it.code, x.it.desc + ' ' + x.it.size, x.from, x.to, x.it.unit)), ...d.down.map(x => row('Down', x.it.code, x.it.desc + ' ' + x.it.size, x.from, x.to, x.it.unit)), ...d.gone.map(x => row('Removed', x.it.code, x.it.desc + ' ' + x.it.size, x.from, 0, x.it.unit))];
+    const miss = parsed.lines.filter(o => o.actMiss).map(o => o.actMiss), ordered = new Set(m.pos.flatMap(P => P.lines.map(l => l.item)));
+    const hit = [...d.down, ...d.gone].filter(x => ordered.has(x.it.id)).length;
+    const noBase = !m.base;
+    App.dialog(`MTO revision ${meta.rev}: changes`, `<p><b>${parsed.lines.length}</b> lines read from ${esc(file.name)}${parsed.skipped ? `, ${parsed.skipped} rows skipped (no quantity)` : ''}. ${full ? 'Complete MTO.' : 'Partial update: lines not in the file stay as they are.'}</p>
+      <div class="kpis dk"><div class="kpi"><span>New</span><b>${d.add.length + d.back.length}</b></div><div class="kpi"><span>Increased</span><b>${d.up.length}</b></div><div class="kpi"><span>Decreased</span><b>${d.down.length}</b></div><div class="kpi"><span>Removed</span><b>${d.gone.length}</b></div><div class="kpi"><span>Unchanged</span><b>${d.same.length}</b></div></div>
+      ${hit ? `<p class="cwarn">${hit} decreased or removed line${hit === 1 ? ' is' : 's are'} already on a purchase order. They will show as surplus: amend the PO, return or transfer.</p>` : ''}
+      ${miss.length ? `<p class="cwarn">Activity codes not found in the schedule: ${esc([...new Set(miss)].slice(0, 8).join(', '))}. Those lines are added without a link.</p>` : ''}
+      <div class="scroll" style="max-height:340px"><table class="tbl hist"><thead><tr><th>Change</th><th>Item</th><th>Description</th><th class="r">Was</th><th class="r">Now</th><th class="r">Change</th><th>Unit</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="7" class="empty">No quantity changes.</td></tr>'}</tbody></table></div>
+      <label class="inl" style="margin-top:10px"><input type="checkbox" id="mp-base" ${noBase ? 'checked' : ''} style="width:auto"> Freeze this revision as the base MTO, to measure growth against it</label>`,
+    [[`Apply revision ${meta.rev}`, async dlg => {
+      const setBase = dlg.querySelector('#mp-base').checked;
+      let fm = null;
+      try { const key = 'f-' + NX.uid(); await Files.put(key, { name: file.name, type: file.type || '', size: file.size, buf: await file.arrayBuffer(), project: p.id, mto: meta.rev }); fm = { key, name: file.name, size: file.size }; } catch (e) {}
+      App.commit(pp => { NX.mtoApply(pp, parsed.lines, full, { ...meta, file: fm }); if (setBase) NX.mciBase(pp); }, 'settings');
+      App.mv = 'items'; App.toast(`MTO revision ${meta.rev} applied`);
+    }]]);
+  },
+  mciSched() {
+    const { p, S } = App, qs = NX.mtoQtyByAct(p), ls = NX.mtoLateActs(p, S).filter(b => !S.r[b.i].done && !S.r[b.i].started);
+    const D = v => NX.fmtD(v);
+    const html = `<h4>Quantities from the MTO</h4><p class="hint">Activities whose quantity differs from the sum of their linked materials in the same unit. Man-hours and durations follow the new quantity where a norm is set.</p>
+      <div class="scroll"><table class="tbl hist"><thead><tr><th></th><th>Activity</th><th>Unit</th><th class="r">Activity qty</th><th class="r">MTO qty</th></tr></thead><tbody>
+      ${qs.map((x, k) => `<tr><td><input type="checkbox" data-uq="${k}" checked aria-label="Update ${esc(x.t.code)}"></td><td>${esc(x.t.code)} ${esc(x.t.name)}${x.other ? `<small class="mute" style="display:block">${x.other} linked line${x.other === 1 ? '' : 's'} in another unit not counted</small>` : ''}</td><td>${esc(x.unit)}</td><td class="r">${x.cur}</td><td class="r"><b>${x.mto}</b></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Activity quantities match the MTO.</td></tr>'}</tbody></table></div>
+      <h4>Delivery dates</h4><p class="hint">Activities not yet started that are planned to start on or before their materials are forecast to arrive. Applying sets “start no earlier than” the day after delivery, so the effect on the finish shows.</p>
+      <div class="scroll"><table class="tbl hist"><thead><tr><th></th><th>Activity</th><th>Starts</th><th>Materials arrive</th><th>Current constraint</th></tr></thead><tbody>
+      ${ls.map((b, k) => { const ok = !b.t.cstr || b.t.cstr === 'SNET'; return `<tr><td><input type="checkbox" data-ud="${k}" ${ok ? 'checked' : 'disabled'} aria-label="Constrain ${esc(b.t.code)}"></td><td>${esc(b.t.code)} ${esc(b.t.name)}<small class="mute" style="display:block">${esc(b.items.map(x => x.it.code).join(', '))}</small></td><td class="mono">${D(b.es)}</td><td class="mono"><b>${D(b.fc)}</b></td><td>${b.t.cstr ? esc(b.t.cstr + ' ' + D(b.t.cdate)) + (ok ? '' : ' (kept)') : 'None'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">All materials are forecast to arrive before their activities start.</td></tr>'}</tbody></table></div>`;
+    App.dialog('Update the schedule from materials', html, (qs.length || ls.length) ? [['Apply selected', dlg => {
+      const uq = [...dlg.querySelectorAll('[data-uq]:checked')].map(i => qs[+i.dataset.uq]), ud = [...dlg.querySelectorAll('[data-ud]:checked')].map(i => ls[+i.dataset.ud]);
+      if (!uq.length && !ud.length) { App.toast('Nothing selected'); return false; }
+      const ok = App.commit(pp => { for (const x of uq) pp.tasks.find(t => t.id === x.t.id).qty = x.mto; for (const b of ud) { const t = pp.tasks.find(o => o.id === b.t.id); t.cstr = 'SNET'; t.cdate = NX.ds(b.fc + 1); } });
+      if (ok) App.toast(`Updated ${uq.length} quantit${uq.length === 1 ? 'y' : 'ies'} and ${ud.length} start constraint${ud.length === 1 ? '' : 's'}`);
+    }]] : []);
   },
 
   /* ---------- dashboard ---------- */
@@ -1370,6 +1708,7 @@ const App = window.NXApp = {
         <div class="card"><h3>Earned value</h3><table class="tbl ev"><tbody>
           ${[['Budget at completion (BAC)', num(ev.bac)], ['Planned value (PV)', num(ev.pv)], ['Earned value (EV)', num(ev.ev)], ['Actual (AC)', ev.ac == null ? 'n/a' : num(ev.ac)], ['Schedule variance (EV − PV)', num(ev.sv)], ['Cost variance (EV − AC)', ev.cv == null ? 'n/a' : num(ev.cv)], ['SPI', ev.spi == null ? 'n/a' : ev.spi.toFixed(2)], ['CPI', ev.cpi == null ? 'n/a' : ev.cpi.toFixed(2)], ['Estimate at completion (EAC)', ev.eac == null ? 'n/a' : num(ev.eac)], ['Estimate to complete (ETC)', ev.etc == null ? 'n/a' : num(ev.etc)], ['TCPI', ev.tcpi == null ? 'n/a' : ev.tcpi.toFixed(2)]].map(([a, b]) => `<tr><td>${a}</td><td class="r">${b}</td></tr>`).join('')}
         </tbody></table><p class="hint">In ${ev.unit === 'MH' ? 'man-hours' : 'working days'}. Status date ${esc(D(p.status))}.</p></div>
+        ${App.mciDashCard()}
       </div></div>`;
     el.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (b) { App.per = b.dataset.per; App.renderDash(); } });
     const box = $('#nx-sc', el), svg = box.querySelector('svg');
@@ -1404,7 +1743,7 @@ const App = window.NXApp = {
     const passN = ck.filter(c => c.pass === true).length, failN = ck.filter(c => c.pass === false).length;
     const fv = c => c.val == null ? 'n/a' : c.fmt === 'n' ? String(c.val) : c.fmt === 'bool' ? (c.val ? 'Pass' : 'Fail') : (c.val * 100).toFixed(1) + '%';
     const fl = c => c.fmt === 'n' ? '= ' + c.limit : c.fmt === 'bool' ? 'must pass' : (c.fmt === 'min' ? '≥ ' : '≤ ') + Math.round(c.limit * 100) + '%';
-    el.innerHTML = `<div class="ph"><div><h2>${failN ? `${failN} of ${ck.length} schedule checks need attention` : 'The schedule passes every check that applies'}</h2><p class="hint">Fourteen tests in the style of the DCMA 14-point assessment, run on unfinished activities. ${passN} pass, ${failN} fail, ${ck.length - passN - failN} not measurable yet.</p></div></div>
+    el.innerHTML = `<div class="ph"><div><h2>${failN ? `${failN} of ${ck.length} schedule checks need attention` : 'The schedule passes every check that applies'}</h2><p class="hint">Tests in the style of the DCMA 14-point assessment, plus a materials check, run on unfinished activities. ${passN} pass, ${failN} fail, ${ck.length - passN - failN} not measurable yet.</p></div></div>
     <div class="scroll"><table class="tbl ck"><thead><tr><th>Check</th><th class="r">Result</th><th class="r">Target</th><th>Status</th><th>What it means</th><th>Activities</th></tr></thead><tbody>
     ${ck.map(c => `<tr><td><b>${esc(c.name)}</b></td><td class="r">${fv(c)}</td><td class="r">${fl(c)}</td><td><span class="badge ${c.pass == null ? 'na' : c.pass ? 'ok' : 'no'}">${c.pass == null ? 'n/a' : c.pass ? 'Pass' : 'Fail'}</span></td><td>${esc(c.note)}</td>
       <td>${c.list.length ? `<details><summary>${c.list.length} activit${c.list.length > 1 ? 'ies' : 'y'}</summary>${c.list.slice(0, 60).map(i => `<button class="lnk" data-act="goto" data-id="${esc(p.tasks[i].id)}">${esc(p.tasks[i].code)} ${esc(p.tasks[i].name)}</button>`).join('')}</details>` : ''}</td></tr>`).join('')}
