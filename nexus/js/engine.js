@@ -186,6 +186,9 @@ NX.structure = (p) => {
   return { parent, isSum, wbs };
 };
 
+/* Duration from man-hours ÷ (crew × productive hours) when ticked; older files: whenever a crew is set. */
+NX.autoDur = t => +t.crew > 0 && (t.autoDur == null ? true : !!t.autoDur);
+
 NX.taskMH = (t, p) => {
   const q = +t.qty || 0, nm = +t.norm || 0, pf = t.pf === '' || t.pf == null ? 1 : +t.pf;
   if (q > 0 && nm > 0) return q * nm * (pf || 0);
@@ -250,7 +253,7 @@ NX.schedule = (p) => {
     if (x.sum) continue;
     x.mh = NX.taskMH(t, p);
     let d = t.type === 'milestone' ? 0 : Math.max(0, Math.round(+t.dur || 0));
-    if (t.type !== 'milestone' && +t.crew > 0 && x.mh > 0) d = Math.max(1, Math.ceil(x.mh / (+t.crew * K.get(x.cal).hpd)));
+    if (t.type !== 'milestone' && NX.autoDur(t) && x.mh > 0) d = Math.max(1, Math.ceil(x.mh / (+t.crew * K.get(x.cal).hpd)));
     x.dur = d;
     x.pct = NX.pctAt(t, statusN);
     x.emh = x.pct * x.mh;

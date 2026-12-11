@@ -124,6 +124,7 @@ const App = window.NXApp = {
   /* ---------- lifecycle ---------- */
   mount(root) {
     App.root = root;
+    App.insp = LS.get('nx.insp', true) !== false;
     root.innerHTML = App.shell();
     App.bind();
     const last = LS.get('nx.last', null);
@@ -215,14 +216,17 @@ const App = window.NXApp = {
     <div class="grp seg">${['day', 'week', 'month'].map(z => `<button class="btn" data-zoom="${z}">${z[0].toUpperCase() + z.slice(1)}</button>`).join('')}</div>
     <div class="grp"><label class="chk"><input type="checkbox" id="nx-crit"> Critical only</label><label class="chk"><input type="checkbox" id="nx-est" checked> Estimate columns</label></div>
     <div class="grp"><input id="nx-q" type="search" placeholder="Find activity" aria-label="Find activity"></div>
+    <div class="grp"><button class="btn" data-act="insp" title="Show or hide the details panel">Details panel</button></div>
     <div class="grp"><label class="lag">Status date <input id="nx-status" type="date"></label><button class="btn" data-act="baseline">Set baseline</button><button class="btn" data-act="lock" id="nx-lockb">Lock</button></div>
   </div>
   <div id="nx-lockmsg" class="lockmsg" hidden>The schedule is locked. Progress can still be recorded; unlock it to change activities, dates, links or man-hours. <button class="btn" data-act="lock">Unlock</button></div>
+  <div class="sbody">
   <div class="split">
     <div class="gridp" id="nx-gridp"><table class="grid" id="nx-grid"></table></div>
     <div class="ganttp" id="nx-ganttp"><div class="gh" id="nx-gh"></div><svg id="nx-gs" class="gs"></svg></div>
   </div>
-  <div class="detail" id="nx-detail"></div>
+  <aside class="insp" id="nx-detail" aria-label="Activity details"></aside>
+  </div>
 </section>
 <section class="pane" data-pane="progress"></section>
 <section class="pane" data-pane="manpower"></section>
@@ -274,7 +278,7 @@ const App = window.NXApp = {
     document.addEventListener('paste', App.paste);
   },
 
-  select(id, range, toggle) {
+  select(id, range, toggle) { App._ifk = null;
     if (range && App.cur) {
       const ids = App.visible().map(i => App.p.tasks[i].id);
       const a = ids.indexOf(App.cur), b = ids.indexOf(id);
@@ -366,7 +370,7 @@ const App = window.NXApp = {
       case 'wbs': return S.st.wbs[i];
       case 'code': return t.code;
       case 'name': return t.name;
-      case 'dur': return x.dur + (t.crew > 0 && x.mh > 0 && !x.sum ? '*' : '');
+      case 'dur': return x.dur + (NX.autoDur(t) && x.mh > 0 && !x.sum ? '*' : '');
       case 'start': return D(S.es(i)) + (x.as ? ' A' : t.cstr ? ' ' + t.cstr[0] : '');
       case 'finish': return D(S.ef(i)) + (x.af ? ' A' : '');
       case 'tf': return x.done ? '' : x.tf;
@@ -421,7 +425,7 @@ const App = window.NXApp = {
     switch (k) {
       case 'code': { if (!v) return; if (p.tasks.some(o => o !== t && o.code === v)) { if (!quiet) App.toast(`Code ${v} is already used`); return; } t.code = v; break; }
       case 'name': t.name = v || t.name; break;
-      case 'dur': if (Number.isFinite(n) && n >= 0) { t.dur = Math.round(n); if (t.crew) { t.crew = 0; if (!quiet) App.toast('Crew cleared so the typed duration is used'); } } break;
+      case 'dur': if (Number.isFinite(n) && n >= 0) { t.dur = Math.round(n); if (NX.autoDur(t)) { t.autoDur = false; if (!quiet) App.toast('Duration typed, so it is no longer calculated from man-hours'); } } break;
       case 'start': if (!v) { if (t.cstr === 'SNET') { t.cstr = ''; t.cdate = ''; } } else if (NX.dn(v) != null) { t.cstr = 'SNET'; t.cdate = v.slice(0, 10); } break;
       case 'preds': {
         const byCode = new Map(p.tasks.map(o => [o.code, o]));
@@ -435,7 +439,7 @@ const App = window.NXApp = {
       case 'pf': if (Number.isFinite(n) && n >= 0) t.pf = v === '' ? 1 : n; break;
       case 'unit': t.unit = v; break;
       case 'cal': { const cs = NX.cals(p), c = cs.find(o => o.id === v) || cs.find(o => o.name.toLowerCase() === String(v).replace(/\s*\(default\)$/i, '').trim().toLowerCase()); if (c) t.cal = c.id === p.defCal ? '' : c.id; else if (!quiet) App.toast('No calendar called ' + v); break; }
-      case 'mh': if (Number.isFinite(n) && n >= 0) { if (t.qty > 0 && t.norm > 0) { if (!quiet) App.toast('Man-hours come from quantity × norm × factor. Clear the norm to type man-hours.'); } else t.mh = n; } break;
+      case 'mh': if (Number.isFinite(n) && n >= 0) { if (t.qty > 0 && t.norm > 0 && t.nsrc !== 'direct') { if (!quiet) App.toast('Man-hours come from quantity × norm × factor. Clear the norm to type man-hours.'); } else t.mh = n; } break;
     }
   },
 
@@ -500,6 +504,7 @@ const App = window.NXApp = {
         break;
       }
       case 'lock': App.commit(p => { p.locked = !p.locked; }, 'settings'); break;
+      case 'insp': App.insp = !App.insp; LS.set('nx.insp', App.insp); App.renderDetail(); break;
       case 'projects': App.projects(); break;
       case 'import': $('#nx-file', R).click(); break;
       case 'export-menu': { const m = $('#nx-exp', R); m.hidden = !m.hidden; break; }
@@ -662,30 +667,113 @@ const App = window.NXApp = {
   renderDetail() {
     const el = $('#nx-detail', App.root); if (!el) return;
     const { p, S } = App;
+    const pane = $('[data-pane=schedule]', App.root);
+    pane.classList.toggle('noinsp', !App.insp);
+    const tb = $('[data-act=insp]', App.root); if (tb) tb.classList.toggle('on', !!App.insp);
+    if (!App.insp) { el.innerHTML = ''; return; }
+    const fk = App._ifk && Date.now() - App._ifk.t < 3000 && App._ifk.id === App.cur ? App._ifk : null;
     const i = p.tasks.findIndex(t => t.id === App.cur);
-    if (i < 0) { el.innerHTML = `<p class="hint">Select a row to see its details. Double-click a cell or start typing to edit; Tab and Shift+Tab indent; Ctrl or Shift + click selects several rows to link. Paste rows from Excel straight into the grid.</p>`; return; }
-    const t = p.tasks[i], x = S.r[i];
-    const codeOf = new Map(p.tasks.map(o => [o.id, o]));
-    const rel = (arr, side) => arr.map(L => { const o = p.tasks[side === 'p' ? L.a : L.b]; return `<button class="lnk" data-act="goto" data-id="${esc(o.id)}">${esc(o.code)} ${esc(o.name)} <em>${L.type}${L.lag ? (L.lag > 0 ? '+' : '') + L.lag : ''}</em></button>`; }).join('') || '<span class="hint">None</span>';
-    el.innerHTML = `<div class="dg">
-      <div><h4>${esc(t.code)} · ${esc(t.name)}</h4>
-      <p class="kv"><span>Start</span>${esc(D(S.es(i)))}${x.as ? ' (actual)' : ''} <span>Finish</span>${esc(D(S.ef(i)))}${x.af ? ' (actual)' : ''} <span>Duration</span>${x.dur} d <span>Total float</span>${x.done ? 'done' : x.tf + ' d'} <span>Free float</span>${x.sum || x.done ? '' : x.ff + ' d'}</p>
-      <p class="kv"><span>Man-hours</span>${num(x.mh)} <span>Earned</span>${num(x.emh)} <span>Progress</span>${pct(x.pct)} ${x.sum ? '' : `<span>Weight</span>${(x.weight * 100).toFixed(2)}%`}${!x.sum && p.baseline && p.baseline[t.id] ? ` <span>Baseline</span>${esc(D(p.baseline[t.id].s))} – ${esc(D(p.baseline[t.id].f))}` : ''}</p></div>
-      ${x.sum ? '' : `<div class="df">
-        <label>Type <select data-f="type"><option value="task">Activity</option><option value="milestone">Milestone</option></select></label>
-        <label>Constraint <select data-f="cstr"><option value="">As soon as possible</option><option value="SNET">Start on or after</option><option value="SNLT">Start on or before</option><option value="FNET">Finish on or after</option><option value="FNLT">Finish on or before</option><option value="MSO">Must start on</option><option value="MFO">Must finish on</option></select></label>
-        <label>Constraint date <input type="date" data-f="cdate"></label>
-        <label>Calendar <select data-f="cal">${p.cals.map(c => `<option value="${c.id === p.defCal ? '' : esc(c.id)}">${esc(c.name)}${c.id === p.defCal ? ' (default)' : ''}</option>`).join('')}</select></label>
-        <label>Actual start <input type="date" data-f="as"></label>
-        <label>Actual finish <input type="date" data-f="af"></label>
-        <label class="wide">Notes <input data-f="notes" placeholder="Scope, assumptions, constraints"></label>
-      </div>
-      <div class="rel"><div><b>Predecessors</b>${rel(x.preds, 'p')}</div><div><b>Successors</b>${rel(x.succs, 's')}</div></div>`}
-    </div>`;
-    for (const f of $$('[data-f]', el)) {
-      f.value = f.dataset.f === 'cal' ? (t.cal && t.cal !== p.defCal && p.cals.some(c => c.id === t.cal) ? t.cal : '') : t[f.dataset.f] || '';
-      f.addEventListener('change', () => App.commit(p => { const tt = p.tasks.find(o => o.id === t.id); tt[f.dataset.f] = f.value; if (f.dataset.f === 'type' && f.value === 'milestone') tt.dur = 0; if (f.dataset.f === 'type' && f.value === 'task' && !tt.dur) tt.dur = 1; }));
+    const head = (a, b) => `<div class="ih"><div><span class="eyebrow">${a}</span>${b ? `<h3>${b}</h3>` : ''}</div><button class="btn ic sm" data-act="insp" title="Hide the details panel" aria-label="Hide the details panel">×</button></div>`;
+    if (i < 0) {
+      el.innerHTML = head('Details', 'No activity selected') + `<div class="isec"><p class="hint">Click a row in the grid or a bar in the Gantt chart to see and edit its details here: name, quantity and man-hours, crew, dates, constraints, progress and links.</p>
+        <p class="kv2"><span>Activities</span><b>${S.r.filter(x => !x.sum).length}</b></p><p class="kv2"><span>Total man-hours</span><b>${num(S.totMH)}</b></p><p class="kv2"><span>Progress</span><b>${pct(S.overall)}</b></p><p class="kv2"><span>Finish</span><b>${esc(D(S.finishDate))}</b></p></div>`;
+      return;
     }
+    const t = p.tasks[i], x = S.r[i], leaf = !x.sum, ms = t.type === 'milestone';
+    const lib = []; (window.NX_NORMS || []).forEach((g, gi) => g.r.forEach((r, ri) => lib.push({ id: gi + '-' + ri, g: g.t || g.s, r })));
+    const own = (p.norms || []).map((r, k) => ({ id: 'c' + k, g: 'This project', r: [r.a, r.u, r.v] }));
+    const mode = t.nsrc || (+t.norm > 0 ? (t.nlib ? 'lib' : 'own') : 'direct');
+    const calc = NX.calOf(p, t), hpd = NX.calHpd(calc);
+    const auto = NX.autoDur(t) || (t.autoDur && !+t.crew);
+    const totMH = S.totMH || 0;
+    const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(v) === String(cur ?? '') ? 'selected' : ''}>${esc(l)}</option>`;
+    const cstrs = [['', 'As soon as possible'], ['SNET', 'Start on or after'], ['SNLT', 'Start on or before'], ['FNET', 'Finish on or after'], ['FNLT', 'Finish on or before'], ['MSO', 'Must start on'], ['MFO', 'Must finish on']];
+    const codeOf = id => (p.tasks.find(o => o.id === id) || {}).code;
+    const preds = p.links.filter(l => l.s === t.id), succs = p.links.filter(l => l.p === t.id);
+    const lnk = (l, side) => { const o = p.tasks.find(q => q.id === (side === 'p' ? l.p : l.s)); if (!o) return ''; return `<div class="lrow" data-l="${p.links.indexOf(l)}"><button class="lnk" data-act="goto" data-id="${esc(o.id)}" title="${esc(o.name)}"><b>${esc(o.code)}</b> ${esc(o.name)}</button>
+      <select data-lk="type" aria-label="Link type">${['FS', 'SS', 'FF', 'SF'].map(k => opt(k, k, l.type || 'FS')).join('')}</select><input data-lk="lag" type="number" step="1" value="${esc(l.lag || 0)}" aria-label="Lag in days" title="Lag (days)"><button class="btn ic sm danger" data-lk="rm" title="Remove link" aria-label="Remove link">×</button></div>`; };
+    const bl = p.baseline && p.baseline[t.id];
+    const todate = (t.rec || []).reduce((s, r) => s + (+r.v || 0), 0);
+    el.innerHTML = head(`Row ${i + 1} · WBS ${esc(S.st.wbs[i])}${t.code ? ' · ' + esc(t.code) : ''}`, '') + `
+    <div class="isec">
+      <label class="f">Name<input data-k="name" value="${esc(t.name)}"></label>
+      <div class="f2"><label class="f">Activity code<input data-k="code" value="${esc(t.code)}"></label>
+      ${leaf ? `<label class="f">Type<select data-k="type">${opt('task', 'Activity', t.type || 'task')}${opt('milestone', 'Milestone', t.type)}</select></label>` : `<div class="f"><span class="fl">Type</span><span class="ro">Summary (WBS)</span></div>`}</div>
+      ${leaf ? `<label class="f">Calendar<select data-k="cal">${p.cals.map(c => opt(c.id === p.defCal ? '' : c.id, c.name + (c.id === p.defCal ? ' (default)' : '') + ' · ' + num(NX.calHpd(c), 2) + ' h/day', t.cal && t.cal !== p.defCal && p.cals.some(c2 => c2.id === t.cal) ? t.cal : '')).join('')}</select></label>` : ''}
+    </div>
+    ${leaf && !ms ? `<fieldset class="isec"><legend>Quantity and man-hours</legend>
+      <div class="f2"><label class="f">Unit of measure<input data-k="unit" value="${esc(t.unit || '')}" placeholder="m, m³, t, each…" list="nx-units"></label>
+      <label class="f">Scope quantity<input data-k="qty" type="number" min="0" step="any" value="${esc(t.qty || '')}"></label></div>
+      <span class="fl">Man-hours from</span>
+      <div class="pills" role="radiogroup" aria-label="Man-hours from">${[['direct', 'Entered directly'], ['lib', 'Library norm'], ['own', 'Own norm']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${mode === k}" class="pill${mode === k ? ' on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
+      ${mode === 'lib' ? `<label class="f">Norm<select data-k="nlib"><option value="">Choose a norm…</option>${own.length ? `<optgroup label="This project">${own.map(n => opt(n.id, `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}`, t.nlib)).join('')}</optgroup>` : ''}${[...new Set(lib.map(n => n.g))].map(g => `<optgroup label="${esc(g)}">${lib.filter(n => n.g === g).map(n => opt(n.id, `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}`, t.nlib)).join('')}</optgroup>`).join('')}</select></label>
+        ${+t.norm > 0 ? `<p class="hint" style="margin:0">Norm ${esc(num(t.norm, 3))} MH per ${esc(t.unit || 'unit')}. Browse all norms on the Man-hour norms tab.</p>` : ''}` : ''}
+      ${mode === 'own' ? `<div class="f2"><label class="f">Norm (MH per ${esc(t.unit || 'unit')})<input data-k="norm" type="number" min="0" step="any" value="${esc(t.norm || '')}"></label></div>` : ''}
+      ${mode !== 'direct' ? `<label class="f">Productivity factor<input data-k="pf" type="number" min="0" step="0.05" value="${esc(t.pf === '' || t.pf == null ? 1 : t.pf)}" title="1 = norm as is; above 1 = harder conditions"></label>` : ''}
+      <div class="f2"><label class="f">Man-hours<input data-k="mh" type="number" min="0" step="any" value="${esc(x.mh ? Math.round(x.mh * 10) / 10 : '')}" ${mode !== 'direct' ? 'readonly title="Quantity × norm × factor"' : ''}></label>
+      <label class="f">Crew size<input data-k="crew" type="number" min="0" step="1" value="${esc(t.crew || '')}"></label></div>
+      <div class="wbox">Weightage: <b>${(x.weight * 100).toFixed(2)}%</b> of the project (${num(x.mh, 1)} of ${num(totMH)} MH)${mode !== 'direct' && +t.qty > 0 && +t.norm > 0 ? `<br>${num(t.qty, 2)} ${esc(t.unit)} × ${num(t.norm, 3)} × ${t.pf === '' || t.pf == null ? 1 : t.pf} = ${num(x.mh, 1)} MH` : ''}</div>
+      <label class="chk"><input type="checkbox" data-k="autoDur" ${auto ? 'checked' : ''}> Calculate duration from man-hours</label>
+      ${auto ? `<p class="hint" style="margin:0">${+t.crew > 0 && x.mh > 0 ? `${num(x.mh, 1)} MH ÷ (${t.crew} × ${num(hpd, 2)} productive h/day on ${esc(calc.name)}) = <b>${x.dur} days</b>` : 'Enter man-hours and a crew size to calculate the duration.'}</p>` : ''}
+    </fieldset>` : ''}
+    <fieldset class="isec"><legend>Dates</legend>
+      <div class="f2">${leaf ? `<label class="f">Duration (days)<input data-k="dur" type="number" min="0" step="1" value="${esc(x.dur)}" ${ms || (auto && +t.crew > 0 && x.mh > 0) ? 'readonly' : ''}></label>` : `<div class="f"><span class="fl">Duration</span><span class="ro">${x.dur} days</span></div>`}
+      ${leaf ? `<label class="f">Start no earlier than<input data-k="snet" type="date" value="${esc(t.cstr === 'SNET' ? t.cdate : '')}"></label>` : ''}</div>
+      <div class="f2"><div class="f"><span class="fl">Start</span><span class="ro">${esc(D(S.es(i)))}${x.as ? ' (actual)' : ''}</span></div><div class="f"><span class="fl">Finish</span><span class="ro">${esc(D(S.ef(i)))}${x.af ? ' (actual)' : ''}</span></div></div>
+      <div class="f2"><div class="f"><span class="fl">Total float</span><span class="ro${!x.done && x.tf < 0 ? ' neg' : ''}">${x.done ? 'Finished' : x.tf + ' days'}${x.crit ? ' · critical' : ''}</span></div>${leaf ? `<div class="f"><span class="fl">Free float</span><span class="ro">${x.done ? '–' : x.ff + ' days'}</span></div>` : ''}</div>
+      ${leaf ? `<div class="f2"><label class="f">Other constraint<select data-k="cstr">${cstrs.map(([k, l]) => opt(k, l, t.cstr === 'SNET' ? '' : t.cstr)).join('')}</select></label>
+      <label class="f">Constraint date<input data-k="cdate" type="date" value="${esc(t.cstr && t.cstr !== 'SNET' ? t.cdate : '')}" ${!t.cstr || t.cstr === 'SNET' ? 'disabled' : ''}></label></div>` : ''}
+      ${bl ? `<p class="hint" style="margin:0">Baseline ${esc(D(bl.s))} – ${esc(D(bl.f))}</p>` : ''}
+    </fieldset>
+    ${leaf ? `<fieldset class="isec"><legend>Progress</legend>
+      <div class="pbar big"><i style="width:${Math.round(x.pct * 100)}%"></i></div>
+      <p class="kv2"><span>Complete</span><b>${pct(x.pct)}</b></p>
+      <p class="kv2"><span>${+t.qty > 0 ? 'Installed to date' : 'Percent points recorded'}</span><b>${num(todate, 2)}${+t.qty > 0 ? ' of ' + num(t.qty, 2) + ' ' + esc(t.unit || '') : ''}</b></p>
+      <p class="kv2"><span>Earned man-hours</span><b>${num(x.emh, 1)}</b></p>
+      <div class="f2"><label class="f">Actual start<input data-k="as" type="date" value="${esc(t.as || '')}"></label><label class="f">Actual finish<input data-k="af" type="date" value="${esc(t.af || '')}"></label></div>
+      <button class="btn sm" data-act="go-progress">Record progress…</button>
+    </fieldset>
+    <fieldset class="isec"><legend>Predecessors</legend>
+      ${preds.map(l => lnk(l, 'p')).join('') || '<p class="hint" style="margin:0">None.</p>'}
+      <div class="ladd"><select id="nx-ipred" aria-label="Add predecessor"><option value="">Add a predecessor…</option>${p.tasks.map((o, j) => o.id === t.id || S.r[j].sum || preds.some(l => l.p === o.id) ? '' : `<option value="${esc(o.id)}">${esc(o.code)} · ${esc(o.name)}</option>`).join('')}</select></div>
+    </fieldset>
+    <fieldset class="isec"><legend>Successors</legend>${succs.map(l => lnk(l, 's')).join('') || '<p class="hint" style="margin:0">None.</p>'}</fieldset>` : ''}
+    <fieldset class="isec"><legend>Notes</legend><textarea data-k="notes" rows="3" placeholder="Scope, assumptions, constraints">${esc(t.notes || '')}</textarea></fieldset>
+    <datalist id="nx-units">${['m', 'm²', 'm³', 't', 'kg', 'each', 'nos', 'set', 'lot', 'inch-dia', 'joint', 'lm', 'day'].map(u => `<option value="${u}">`).join('')}</datalist>`;
+    const id = t.id;
+    const upd = (fn, label) => setTimeout(() => App.commit(pp => { const tt = pp.tasks.find(o => o.id === id); if (!tt) return false; return fn(tt, pp); }, label), 0);
+    if (!el._fi) el._fi = el.addEventListener('focusin', e => { const k = e.target.dataset && (e.target.dataset.k || e.target.dataset.lk); if (k) App._ifk = { k: e.target.dataset.k ? 'k:' + k : 'lk:' + k, l: e.target.closest('[data-l]')?.dataset.l, t: Date.now(), id: App.cur }; }) || 1;
+    el.onchange = e => {
+      const f = e.target, k = f.dataset.k;
+      if (f.id === 'nx-ipred') { const pid = f.value; if (!pid) return; return upd((tt, pp) => { pp.links.push({ p: pid, s: tt.id, type: 'FS', lag: 0 }); }); }
+      if (f.dataset.lk) { const li = +f.closest('[data-l]').dataset.l; return upd((tt, pp) => { const l = pp.links[li]; if (!l) return false; if (f.dataset.lk === 'type') l.type = f.value; else l.lag = Math.round(+f.value || 0); }); }
+      if (!k) return;
+      const v = f.type === 'checkbox' ? f.checked : f.value;
+      upd((tt, pp) => {
+        switch (k) {
+          case 'name': case 'code': case 'dur': case 'qty': case 'unit': case 'mh': case 'crew': App.setCell(pp, tt, k, String(v).trim()); if (k === 'dur') tt.autoDur = false; break;
+          case 'norm': tt.norm = Math.max(0, +v || 0); tt.nsrc = 'own'; tt.nlib = ''; if (!tt.pf) tt.pf = 1; break;
+          case 'pf': tt.pf = v === '' ? 1 : Math.max(0, +v || 0); break;
+          case 'nlib': { const n = [...own, ...lib].find(o => o.id === v); if (!n) return false; tt.nlib = v; tt.nsrc = 'lib'; tt.norm = +n.r[2]; tt.unit = n.r[1]; if (!tt.pf) tt.pf = 1; if (/^New activity$/.test(tt.name)) tt.name = n.r[0]; break; }
+          case 'autoDur': tt.autoDur = !!v; if (v && !+tt.crew) App.toast('Enter a crew size to calculate the duration'); break;
+          case 'type': tt.type = v; if (v === 'milestone') tt.dur = 0; else if (!tt.dur) tt.dur = 1; break;
+          case 'cal': tt.cal = v; break;
+          case 'snet': if (v) { tt.cstr = 'SNET'; tt.cdate = v; } else if (tt.cstr === 'SNET') { tt.cstr = ''; tt.cdate = ''; } break;
+          case 'cstr': tt.cstr = v; if (!v) tt.cdate = ''; else if (!tt.cdate) tt.cdate = NX.ds(S.es(i)); break;
+          case 'cdate': tt.cdate = v; break;
+          case 'notes': tt.notes = v; break;
+        }
+      }, k === 'notes' ? 'settings' : undefined);
+    };
+    el.onclick = e => {
+      const m = e.target.closest('[data-mode]');
+      if (m) return upd(tt => { tt.nsrc = m.dataset.mode; if (m.dataset.mode === 'direct') { tt.mh = Math.round(x.mh * 10) / 10; tt.norm = 0; tt.nlib = ''; } else if (m.dataset.mode === 'own') tt.nlib = ''; });
+      const r = e.target.closest('[data-lk=rm]');
+      if (r) { const li = +r.closest('[data-l]').dataset.l; return upd((tt, pp) => { pp.links.splice(li, 1); }); }
+      if (e.target.closest('[data-act=go-progress]')) { App.tab = 'progress'; App.render(); }
+    };
+    for (const k of ['as', 'af']) { const f = $(`[data-k=${k}]`, el); if (f) f.onchange = ev => { ev.stopPropagation(); const v = f.value; upd(tt => { tt[k] = v; }, 'progress'); }; }
+    if (fk && !el.contains(document.activeElement)) { const sel = fk.k.startsWith('k:') ? `[data-k="${fk.k.slice(2)}"]` : `[data-l="${fk.l}"] [data-lk="${fk.k.slice(3)}"]`; const n = $(sel, el); if (n) n.focus(); }
   },
 
   /* ---------- progress entry ---------- */
