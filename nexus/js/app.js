@@ -203,7 +203,7 @@ const App = window.NXApp = {
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
 </header>
 <nav class="tabs" role="tablist">
-  ${[['schedule', 'Schedule'], ['progress', 'Progress entry'], ['manpower', 'Resources'], ['calendars', 'Project calendars'], ['dash', 'Dashboard'], ['checks', 'Schedule checks'], ['norms', 'Man-hour norms'], ['settings', 'Project settings']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
+  ${[['settings', 'Project settings'], ['calendars', 'Project calendars'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['manpower', 'Resources']].map(([k, l]) => `<button role="tab" data-tab="${k}">${l}</button>`).join('')}
 </nav>
 <div id="nx-banner" class="banner" hidden></div>
 <section class="pane" data-pane="schedule">
@@ -707,7 +707,7 @@ const App = window.NXApp = {
       <span class="fl">Man-hours from</span>
       <div class="pills" role="radiogroup" aria-label="Man-hours from">${[['direct', 'Entered directly'], ['lib', 'Library norm'], ['own', 'Own norm']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${mode === k}" class="pill${mode === k ? ' on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
       ${mode === 'lib' ? `<label class="f">Norm<select data-k="nlib"><option value="">Choose a norm…</option>${own.length ? `<optgroup label="This project">${own.map(n => opt(n.id, `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}`, t.nlib)).join('')}</optgroup>` : ''}${[...new Set(lib.map(n => n.g))].map(g => `<optgroup label="${esc(g)}">${lib.filter(n => n.g === g).map(n => opt(n.id, `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}`, t.nlib)).join('')}</optgroup>`).join('')}</select></label>
-        ${+t.norm > 0 ? `<p class="hint" style="margin:0">Norm ${esc(num(t.norm, 3))} MH per ${esc(t.unit || 'unit')}. Browse all norms on the Man-hour norms tab.</p>` : ''}` : ''}
+        ${+t.norm > 0 ? `<p class="hint" style="margin:0">Norm ${esc(num(t.norm, 3))} MH per ${esc(t.unit || 'unit')}. Browse all norms on the Norms tab.</p>` : ''}` : ''}
       ${mode === 'own' ? `<div class="f2"><label class="f">Norm (MH per ${esc(t.unit || 'unit')})<input data-k="norm" type="number" min="0" step="any" value="${esc(t.norm || '')}"></label></div>` : ''}
       ${mode !== 'direct' ? `<label class="f">Productivity factor<input data-k="pf" type="number" min="0" step="0.05" value="${esc(t.pf === '' || t.pf == null ? 1 : t.pf)}" title="1 = norm as is; above 1 = harder conditions"></label>` : ''}
       <div class="f2"><label class="f">Man-hours<input data-k="mh" type="number" min="0" step="any" value="${esc(x.mh ? Math.round(x.mh * 10) / 10 : '')}" ${mode !== 'direct' ? 'readonly title="Quantity × norm × factor"' : ''}></label>
@@ -835,7 +835,7 @@ const App = window.NXApp = {
       return `<div class="mon"><b>${NX.MON[m - 1]} ${y}</b><div class="mg">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<u>${x}</u>`).join('')}${cells}</div></div>`;
     };
     const addM = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
-    el.innerHTML = `<div class="ph"><div><h2>Project calendars</h2><p class="hint">Each calendar sets working days, shifts with their non-productive and indirect time, and holidays. Productive hours per day turn crew sizes into durations. Assign a calendar to an activity in the Calendar column on the Schedule tab or in its details.</p></div>
+    el.innerHTML = `<div class="ph"><div><h2>Project calendars</h2><p class="hint">Each calendar sets working days, shifts with their non-productive and indirect time, and holidays. Productive hours per day turn crew sizes into durations. Assign a calendar to an activity in the Calendar column on the Scheduler tab or in its details.</p></div>
       <div class="pc"><select id="cal-tpl" aria-label="Calendar template"><option value="">Blank: 5-day, day shift</option>${NX.CAL_TEMPLATES.map(t => `<option value="${t.k}">${esc(t.name)}</option>`).join('')}</select><button class="btn pri" id="cal-new">New calendar</button></div></div>
     <div class="calw">
       <div class="call">${cals.map(x => { const h = NX.calHours(x), n = useCount(x.id); return `<button class="calc${x.id === c.id ? ' on' : ''}" data-cal="${esc(x.id)}"><b>${esc(x.name)}${x.id === p.defCal ? ' <em class="tag">Default</em>' : ''}</b>
@@ -879,7 +879,7 @@ const App = window.NXApp = {
         <div class="card"><div class="ph" style="margin-bottom:8px"><h3>Preview</h3><div class="pc"><button class="btn sm" data-mv="-3" aria-label="Earlier months">‹</button><button class="btn sm" data-mv="3" aria-label="Later months">›</button></div></div>
           <div class="mons">${[0, 1, 2].map(k => month(addM(m0, k))).join('')}</div>
           <p class="legend"><i class="w"></i>Working <i class="o"></i>Rest day <i class="h"></i>Holiday</p></div>
-        <div class="card"><h3>Activities on this calendar</h3><p class="hint">${useCount(c.id)} activit${useCount(c.id) === 1 ? 'y uses' : 'ies use'} ${esc(c.name)}.${sel.length ? '' : ' Select activities on the Schedule tab to assign them here in one go.'}</p>
+        <div class="card"><h3>Activities on this calendar</h3><p class="hint">${useCount(c.id)} activit${useCount(c.id) === 1 ? 'y uses' : 'ies use'} ${esc(c.name)}.${sel.length ? '' : ' Select activities on the Scheduler tab to assign them here in one go.'}</p>
           ${sel.length ? `<button class="btn" id="cal-asg">Assign to the ${sel.length} selected activit${sel.length === 1 ? 'y' : 'ies'}</button>` : ''}</div>
       </div>
     </div>`;
@@ -1211,7 +1211,7 @@ const App = window.NXApp = {
     const all = [...custom, ...lib];
     const q = (App.nq || '').toLowerCase();
     const hits = all.filter(n => !q || (n.r[0] + ' ' + n.r[1] + ' ' + n.t + ' ' + n.s).toLowerCase().includes(q));
-    el.innerHTML = `<div class="ph"><div><h2>Man-hour norms library</h2><p class="hint">${all.length} norms. ${cur && !App.S.r[p.tasks.indexOf(cur)].sum ? `Apply a norm to <b>${esc(cur.code)} ${esc(cur.name)}</b>: it sets the norm and unit, and man-hours become quantity × norm × factor.` : 'Select an activity on the Schedule tab, then come back to apply a norm to it.'} Values are indicative; calibrate them against your own records.</p></div>
+    el.innerHTML = `<div class="ph"><div><h2>Man-hour norms library</h2><p class="hint">${all.length} norms. ${cur && !App.S.r[p.tasks.indexOf(cur)].sum ? `Apply a norm to <b>${esc(cur.code)} ${esc(cur.name)}</b>: it sets the norm and unit, and man-hours become quantity × norm × factor.` : 'Select an activity on the Scheduler tab, then come back to apply a norm to it.'} Values are indicative; calibrate them against your own records.</p></div>
       <div class="pc"><input type="search" id="nx-nq" placeholder="Search norms, e.g. weld, cable, m³" value="${esc(App.nq || '')}"></div></div>
       <details class="addn"><summary>Add a custom norm to this project</summary><div class="pc"><input id="nx-na" placeholder="Activity"><input id="nx-nu" placeholder="Unit" size="8"><input id="nx-nv" placeholder="MH / unit" inputmode="decimal" size="8"><button class="btn" id="nx-nadd">Add</button></div></details>
       <div class="scroll"><table class="tbl nm"><thead><tr><th>Activity</th><th>Trade</th><th>Unit</th><th class="r">MH / unit</th><th></th></tr></thead><tbody>
@@ -1229,7 +1229,7 @@ const App = window.NXApp = {
   applyNorm(id) {
     const n = (App._normAll || []).find(x => x.id === id); if (!n) return;
     const t = App.p.tasks.find(o => o.id === App.cur);
-    if (!t || App.S.r[App.p.tasks.indexOf(t)].sum) return App.toast('Select an activity on the Schedule tab first');
+    if (!t || App.S.r[App.p.tasks.indexOf(t)].sum) return App.toast('Select an activity on the Scheduler tab first');
     App.commit(p => { const tt = p.tasks.find(o => o.id === t.id); tt.norm = n.r[2]; tt.unit = n.r[1]; if (!tt.pf) tt.pf = 1; if (/^New activity$/.test(tt.name)) tt.name = n.r[0]; if (!tt.qty) App.toast('Norm applied. Enter a quantity to get man-hours.'); else App.toast('Norm applied'); });
   },
 
