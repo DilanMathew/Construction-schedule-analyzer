@@ -194,26 +194,16 @@ const App = window.NXApp = {
     return `<div class="nx">
 <header class="nx-top">
   <span class="brand">${window.NX_LOGO || ''}<span>Nexus</span></span>
-  <input id="nx-name" class="pname" aria-label="Project name">
-  <div class="tb">
-    <button class="btn" data-act="projects">Projects</button>
-    <button class="btn" data-act="import">Import</button>
-    <div class="menu"><button class="btn" data-act="export-menu" aria-haspopup="true">Export</button>
-      <div class="menu-l" id="nx-exp" hidden>
-        <button data-act="x-xlsx"><b>Excel report (.xlsx)</b><span>Dashboard, schedule, text Gantt, critical path, man-hours, S-curve</span></button>
-        <button data-act="x-csv"><b>Schedule as CSV</b><span>Opens in any spreadsheet app</span></button>
-        <button data-act="x-xml"><b>MS Project XML</b><span>For MS Project, ProjectLibre or Primavera</span></button>
-        <button data-act="x-json"><b>Project backup (.json)</b><span>Keep a copy or move it to another device</span></button>
-        <button data-act="x-tpl"><b>Blank import template (.xlsx)</b><span>Fill in your WBS and import it back</span></button>
-        <button data-act="x-tplc"><b>Blank import template (.csv)</b><span>Same headings as plain text</span></button>
-      </div></div>
+  <div class="psw">
+    <input id="nx-name" class="pname" aria-label="Project name" title="Click to rename the project">
+    <button class="pdd" data-act="pmenu" aria-haspopup="true" aria-label="Switch project" title="Switch project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="pmenu" id="nx-pmenu" hidden></div>
   </div>
-  <span id="nx-save" class="save"></span>
   <button class="btn ic theme" data-act="theme" id="nx-theme" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button>
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
 </header>
 <nav class="tabs" role="tablist">
-  ${[['settings', 'Project settings'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg>${l}</button>`).join('')}
+  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg>${l}</button>`).join('')}
 </nav>
 <div id="nx-banner" class="banner" hidden></div>
 <section class="pane" data-pane="schedule">
@@ -260,7 +250,7 @@ const App = window.NXApp = {
       if (z) { App.zoom = z.dataset.zoom; App.renderSchedule(); return; }
       const a = e.target.closest('[data-act]');
       if (a) { App.act(a.dataset.act, a, e); return; }
-      if (!e.target.closest('.menu')) $('#nx-exp', R).hidden = true;
+      if (!e.target.closest('.psw')) { const m = $('#nx-pmenu', R); if (m) m.hidden = true; }
     });
     $('#nx-name', R).addEventListener('change', e => { const v = e.target.value.trim() || 'Untitled project'; App.commit(p => { p.name = v; }, 'settings'); });
     $('#nx-crit', R).addEventListener('change', e => { App.critOnly = e.target.checked; App.renderSchedule(); });
@@ -516,18 +506,25 @@ const App = window.NXApp = {
       case 'lock': App.commit(p => { p.locked = !p.locked; }, 'settings'); break;
       case 'theme': { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; LS.set('nx.theme', nx); App.paintTheme(); App.render(); break; }
       case 'insp': App.insp = !App.insp; LS.set('nx.insp', App.insp); App.renderDetail(); break;
-      case 'projects': App.projects(); break;
+      case 'projects': { const m = $('#nx-pmenu', R); if (m) m.hidden = true; } App.projects(); break;
       case 'import': $('#nx-file', R).click(); break;
-      case 'export-menu': { const m = $('#nx-exp', R); m.hidden = !m.hidden; break; }
-      case 'x-csv': $('#nx-exp', R).hidden = true; { const t = NX.toCSV(NX.scheduleRows(App.S)); saveFile(App.fname('csv'), t, t); } break;
-      case 'x-xml': $('#nx-exp', R).hidden = true; { const t = NX.toMSPXML(App.S); saveFile(App.fname('xml'), t, t); } break;
-      case 'x-json': $('#nx-exp', R).hidden = true; { const t = JSON.stringify(p, null, 1); saveFile(App.fname('json'), t, t); } break;
-      case 'x-tplc': $('#nx-exp', R).hidden = true; { const t = NX.toCSV(NX.templateRows()); saveFile('nexus-import-template.csv', t, t); } break;
-      case 'x-xlsx': case 'x-tpl': $('#nx-exp', R).hidden = true; App.toast('Building the workbook…');
+      case 'pmenu': {
+        const m = $('#nx-pmenu', R); if (!m.hidden) { m.hidden = true; break; }
+        const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length, updated: Date.now() }, ...idx];
+        m.innerHTML = `<div class="pmh">Projects</div>${list.map(x => `<button data-act="popen" data-id="${esc(x.id)}" class="${x.id === p.id ? 'cur' : ''}"><b>${esc(x.name)}</b><span>${x.n} row${x.n === 1 ? "" : "s"}${x.id === p.id ? ' · open now' : ' · edited ' + esc(new Date(x.updated).toLocaleDateString())}</span></button>`).join('')}
+          <hr><button data-act="blank"><b>+ New blank project</b></button><button data-act="example"><b>Open the example project</b></button><button data-act="projects"><b>Manage projects…</b><span>Duplicate or delete</span></button>`;
+        m.hidden = false; break;
+      }
+      case 'popen': { $('#nx-pmenu', R).hidden = true; if (el.dataset.id === p.id) break; const q = Store.load(el.dataset.id); if (q) { App.open(q); App.render(); } break; }
+      case 'x-csv': { const t = NX.toCSV(NX.scheduleRows(App.S)); saveFile(App.fname('csv'), t, t); } break;
+      case 'x-xml': { const t = NX.toMSPXML(App.S); saveFile(App.fname('xml'), t, t); } break;
+      case 'x-json': { const t = JSON.stringify(p, null, 1); saveFile(App.fname('json'), t, t); } break;
+      case 'x-tplc': { const t = NX.toCSV(NX.templateRows()); saveFile('nexus-import-template.csv', t, t); } break;
+      case 'x-xlsx': case 'x-tpl': App.toast('Building the workbook…');
         loadXLSX().then(X => saveFile(a === 'x-tpl' ? 'nexus-import-template.xlsx' : App.fname('xlsx'), new Uint8Array(a === 'x-tpl' ? NX.templateXLSX(X) : NX.toXLSX(App.S, X)))).catch(err => App.toast(err.message));
         break;
-      case 'example': App.open(App.makeExample()); App.tab = 'schedule'; App.render(); break;
-      case 'blank': App.newBlank(); break;
+      case 'example': { const m = $('#nx-pmenu', R); if (m) m.hidden = true; } App.open(App.makeExample()); App.tab = 'schedule'; App.render(); break;
+      case 'blank': { const m = $('#nx-pmenu', R); if (m) m.hidden = true; App.newBlank(); break; }
       case 'goto': { const id = el.dataset.id; App.tab = 'schedule'; App.critOnly = false; App.q = ''; App.render(); App.select(id); App.scrollTo(id); break; }
       case 'apply-norm': App.applyNorm(el.dataset.n); break;
     }
@@ -979,7 +976,7 @@ const App = window.NXApp = {
     const basisSel = (v, attrs) => `<select ${attrs}>${NX.EQ_BASIS.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
     const catSel = (v, attrs) => `<select ${attrs}>${cats.map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
     const num$ = (f, v, lbl) => `<input class="cell r" data-f="${f}" type="number" min="0" step="0.01" value="${esc(v ?? '')}" aria-label="${lbl}">`;
-    el.innerHTML = `<div class="ph"><div><h2>Resources</h2><p class="hint">Labour and equipment for the project. Each entry gets a unique ID automatically; IDs are never reused after a deletion. Click any field in a table to change it. Costs are in the project currency${p.currency ? ' (' + esc(p.currency) + ')' : ''}, set in Project settings.</p></div>
+    el.innerHTML = `<div class="ph"><div><h2>Resources</h2><p class="hint">Labour and equipment for the project. Each entry gets a unique ID automatically; IDs are never reused after a deletion. Click any field in a table to change it. Costs are in the project currency${p.currency ? ' (' + esc(p.currency) + ')' : ''}, set in Project setup.</p></div>
       <div class="pc"><label class="inl">Paid hours per working day <input type="number" id="res-ph" min="1" max="24" step="0.25" value="${esc(+p.paidHpd > 0 ? p.paidHpd : '')}" placeholder="${esc(num(NX.paidHoursDefault(p), 2))}" title="Used for labour cost and hourly equipment. Empty uses the default calendar's shift time."></label></div></div>
     <div class="kpis" style="margin-bottom:6px">
       <div class="kpi"><span>Labour headcount</span><b>${people.length}</b><em>${nCrews} crew${nCrews === 1 ? '' : 's'} · ${people.filter(onSite).length} on site at status date</em></div>
@@ -1256,7 +1253,7 @@ const App = window.NXApp = {
   renderSettings() {
     const el = $('[data-pane=settings]', App.root), { p } = App;
     const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    el.innerHTML = `<div class="set"><h2>Project settings</h2>
+    el.innerHTML = `<div class="set"><h2>Project setup</h2>
       <div class="sg">
         <label>Project name <input data-s="name" value="${esc(p.name)}"></label>
         <label>Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
@@ -1267,6 +1264,18 @@ const App = window.NXApp = {
         <label>Project cost currency <select data-s="currency"><option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === p.currency ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}</select></label>
       </div>
       <div class="pc"><button class="btn pri" id="nx-sset">Save settings</button><button class="btn danger" id="nx-sdel">Delete this project</button></div>
+      <section class="card iox"><h3>Import and export</h3>
+        <p class="hint">Import opens a file as a new project: Primavera P6 .xer, MS Project XML, Excel (.xlsx), CSV or a Nexus .json backup.</p>
+        <div class="pc"><button class="btn pri" data-act="import">Import a file…</button></div>
+        <div class="xg">
+          <button class="xb" data-act="x-xlsx"><b>Excel report (.xlsx)</b><span>Dashboard, schedule, text Gantt, critical path, man-hours, S-curve, resources</span></button>
+          <button class="xb" data-act="x-csv"><b>Schedule as CSV</b><span>Opens in any spreadsheet app</span></button>
+          <button class="xb" data-act="x-xml"><b>MS Project XML</b><span>For MS Project, ProjectLibre or Primavera</span></button>
+          <button class="xb" data-act="x-json"><b>Project backup (.json)</b><span>Keep a copy or move it to another device</span></button>
+          <button class="xb" data-act="x-tpl"><b>Blank import template (.xlsx)</b><span>Fill in your WBS and import it back</span></button>
+          <button class="xb" data-act="x-tplc"><b>Blank import template (.csv)</b><span>Same headings as plain text</span></button>
+        </div>
+      </section>
       <p class="hint">Working days, shifts, non-productive time and holidays are set on the <button class="lnk" style="display:inline" data-go="calendars">Project calendar</button> tab. Durations are in working days of each activity's calendar; float is in days of the combined calendar.</p></div>`;
     $('[data-go]', el).addEventListener('click', () => { App.tab = 'calendars'; App.render(); });
     $('#nx-sset', el).addEventListener('click', () => {

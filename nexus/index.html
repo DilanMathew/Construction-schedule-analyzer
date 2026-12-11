@@ -62,7 +62,7 @@ table{border-collapse:collapse}
 .nx-top .brand svg{border-radius:8px;box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 .nx-top .pname{color:#fff}
 .nx-top .pname::placeholder{color:rgba(255,255,255,.7)}
-.nx-top .pname:hover,.nx-top .pname:focus{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.45)}
+.nx-top .pname:hover,.nx-top .pname:focus{background:transparent;outline:none}
 .nx-top .tb>.btn,.nx-top .tb .menu>.btn,.nx-top .theme{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.38);color:#fff;backdrop-filter:blur(4px)}
 .nx-top .tb>.btn:hover,.nx-top .tb .menu>.btn:hover,.nx-top .theme:hover{background:rgba(255,255,255,.26);border-color:#fff}
 .nx-top .tb .menu>.btn{background:#fff;color:#0b4f4c;border-color:#fff;font-weight:600}
@@ -73,8 +73,28 @@ table{border-collapse:collapse}
 .brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none}
 .nx-top .brand{font-size:16px}
 .nx-top .brand svg{width:26px;height:26px}
-.pname{flex:1 1 220px;max-width:460px;font-size:15px;font-weight:600;border-color:transparent;background:transparent}
-.pname:hover,.pname:focus{border-color:var(--line);background:var(--bg)}
+.psw{position:relative;display:flex;align-items:stretch;flex:0 1 480px;min-width:0;border:1px solid rgba(255,255,255,.4);border-radius:8px;background:rgba(255,255,255,.12)}
+.psw:focus-within{border-color:#fff;background:rgba(255,255,255,.2)}
+.pname{flex:1;min-width:0;font-size:15px;font-weight:600;border:0;background:transparent;border-radius:8px 0 0 8px}
+.pdd{flex:none;width:40px;border:0;border-left:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;cursor:pointer;border-radius:0 8px 8px 0;display:grid;place-items:center}
+.pdd:hover{background:rgba(255,255,255,.2)}
+.pdd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pmenu{position:absolute;z-index:40;top:calc(100% + 6px);left:0;right:0;min-width:300px;max-height:70vh;overflow:auto;background:var(--surf);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.25);padding:6px}
+.pmenu[hidden]{display:none}
+.pmh{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:6px 10px}
+.pmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer;color:var(--ink);font:inherit}
+.pmenu button:hover{background:var(--panel)}
+.pmenu button.cur{background:var(--soft)}
+.pmenu b{display:block;font-size:14px;font-weight:600}.pmenu span{font-size:12.5px;color:var(--mute)}
+.pmenu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.nx-top .theme{margin-left:auto}
+.iox{margin-top:8px;display:flex;flex-direction:column;gap:10px}
+.iox h3{margin:0}
+.xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.xb{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:8px;padding:10px 12px;cursor:pointer;font:inherit}
+.xb:hover{border-color:var(--hv);background:var(--soft)}
+.xb b{font-size:13.5px}.xb span{font-size:12.5px;color:var(--mute)}
+
 .tb{display:flex;gap:6px;flex-wrap:wrap}
 .save{font-size:13px;color:var(--mute);margin-left:auto}
 .menu{position:relative}
@@ -373,7 +393,7 @@ label.inl input{width:90px}
   .save{flex-basis:100%;margin:0}
   .nx-top .btn.theme{position:absolute;top:9px;right:14px;min-width:34px;padding:5px 8px}
   .nx-top .theme span{display:none}
-  .nx-top .pname{max-width:calc(100% - 170px)}
+  .psw{flex:1 1 auto;margin-right:46px}
 }
 @media(max-width:600px){
   .sg{grid-template-columns:minmax(0,1fr)}
