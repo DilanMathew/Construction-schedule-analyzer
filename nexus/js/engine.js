@@ -1310,4 +1310,33 @@ NX.example = () => {
   p.deadline = ds(NX.schedule(p).finishDate);
   return p;
 };
+
+/* A user's own copy of an older example: fill the sections that are still empty with the
+   current example's sample data. Tasks are matched by activity code; nothing already filled is changed. */
+NX.topUpExample = p => {
+  if (!p || p.example || p.exFill === NX.EXAMPLE_V || !/gas compression station expansion/i.test(p.name || '')) return [];
+  const E = NX.example(), map = {}, done = [];
+  for (const t of E.tasks) { const o = (p.tasks || []).find(x => x.code === t.code); map[t.id] = o ? o.id : ''; }
+  const fix = v => { let j = JSON.stringify(v); for (const k in map) j = j.split('"' + k + '"').join('"' + map[k] + '"'); return JSON.parse(j); };
+  const empty = a => !Array.isArray(a) || !a.length;
+  if (empty(p.docs)) { p.docs = fix(E.docs); done.push('DCI documents'); }
+  if (!p.mci || empty(p.mci.items)) { p.mci = fix(E.mci); done.push('MCI materials, POs and material tags'); }
+  else {
+    const m = p.mci, ids = new Set(m.items.map(x => x.id)), fits = E.mci.items.every(x => ids.has(x.id));
+    if (fits && empty(m.pos)) { m.pos = fix(E.mci.pos); done.push('purchase orders'); }
+    if (fits && empty(m.tags) && empty(m.dwgs) && !empty(m.pos) && m.pos.every(x => E.mci.pos.some(y => y.id === x.id))) {
+      m.tags = fix(E.mci.tags); m.dwgs = fix(E.mci.dwgs); m.tagSeq = E.mci.tagSeq; m.issues = (m.issues || []).concat(fix(E.mci.issues.filter(x => x.tag || x.dwg))); done.push('material tags and drawings');
+    }
+    for (const r of m.revs || []) if (!r.file && E.mci.revs.some(x => x.rev === r.rev)) r.file = fix(E.mci.revs.find(x => x.rev === r.rev).file);
+  }
+  if (empty(p.norms)) { p.norms = E.norms; done.push('custom norms'); }
+  for (const c of E.cals) { const o = (p.cals || []).find(x => x.id === c.id); if (o && empty(o.holidays) && !empty(c.holidays)) { o.holidays = c.holidays; done.push('holidays on ' + o.name); } }
+  if (empty(p.people) && !empty(E.people)) { p.people = E.people; p.mpSeq = E.mpSeq; done.push('people'); }
+  if (empty(p.equip) && !empty(E.equip)) { p.equip = E.equip; p.eqSeq = E.eqSeq; done.push('equipment'); }
+  let n = 0; for (const t of E.tasks) if (t.notes) { const o = (p.tasks || []).find(x => x.code === t.code); if (o && !o.notes) { o.notes = t.notes; n++; } }
+  if (n) done.push('activity notes');
+  if (!p.currency && E.currency) p.currency = E.currency;
+  p.exFill = NX.EXAMPLE_V;
+  return done;
+};
 })();

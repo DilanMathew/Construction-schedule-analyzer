@@ -61,7 +61,7 @@ const Store = {
         }
       }
       Store.cloud = 'ok'; App.status();
-      if (changed && App.p) { const fresh = Store.load(App.p.id); if (fresh && fresh.updated > App.p.updated) { App.p = fresh; App.recalc(); App.render(); } }
+      if (changed && App.p) { const fresh = Store.load(App.p.id); if (fresh && fresh.updated > App.p.updated) { if (NX.topUpExample(fresh).length) Store.put(fresh); App.p = fresh; App.recalc(); App.render(); } }
     } catch (e) { Store.cloud = 'off'; App.status(); }
   }
 };
@@ -183,6 +183,8 @@ const App = window.NXApp = {
     const p = NX.example(); p.example = true; Store.put(p, true); return p;
   },
   open(p) {
+    const filled = NX.topUpExample(p);
+    if (filled.length) { Store.put(p); setTimeout(() => App.toast('Sample data added to your copy: ' + filled.join(', ')), 300); }
     App.p = p; App.sel.clear(); App.cur = null; App.undo = []; App.redo = []; App.collapsed.clear();
     LS.set('nx.last', p.id);
     App.recalc(); App.render();
