@@ -234,6 +234,7 @@ NX.mciCalc = (p, S) => {
   const TI = new Map(p.tasks.map((t, i) => [t.id, i]));
   const L = new Map(); // item id -> po lines
   for (const po of m.pos) for (const ln of po.lines || []) {
+    if (!ln.item || (ln.kind && ln.kind !== 'Material')) continue;
     const got = (po.rcv || []).filter(r => r.line === ln.id).reduce((a, r) => a + (+r.qty || 0), 0);
     const last = (po.rcv || []).filter(r => r.line === ln.id).reduce((a, r) => Math.max(a, dn(r.d) ?? -1e9), -1e9);
     if (!L.has(ln.item)) L.set(ln.item, []);
@@ -269,13 +270,13 @@ NX.mciCalc = (p, S) => {
   });
   const byId = new Map(items.map(x => [x.it.id, x]));
   const pos = m.pos.map(po => {
-    const lines = (po.lines || []).map(ln => { const got = (po.rcv || []).filter(r => r.line === ln.id).reduce((a, r) => a + (+r.qty || 0), 0); return { ln, got, x: byId.get(ln.item) }; });
+    const lines = (po.lines || []).map(ln => { const got = (po.rcv || []).filter(r => r.line === ln.id).reduce((a, r) => a + (+r.qty || 0), 0); return { ln, got, x: ln.item && (!ln.kind || ln.kind === 'Material') ? byId.get(ln.item) : undefined, spare: !!ln.kind && ln.kind !== 'Material' }; });
     const q = lines.reduce((a, l) => a + (+l.ln.qty || 0), 0), g = lines.reduce((a, l) => a + Math.min(l.got, +l.ln.qty || 0), 0);
     const value = r2(lines.reduce((a, l) => a + (+l.ln.qty || 0) * (+l.ln.rate || 0), 0));
     const roses = lines.map(l => l.x && l.x.ros).filter(v => v != null), ros = roses.length ? Math.min(...roses) : null;
     const next = NX.MCI_MS.find(([k]) => !((po.ms || {})[k] || {}).a);
-    const d = dn(dlvOf(po)), done = q > 0 && g >= q - 1e-9;
-    return { po, lines, value, ros, dlv: d, done, rpct: q ? g / q : 0, next: next ? next[1] : 'Complete', fl: ros != null && d != null ? ros - d : null, late: !done && ros != null && d != null && d > ros };
+    const d = dn(dlvOf(po)), done = q > 0 && g >= q - 1e-9, dl = (po.ms || {}).dlv || {}, cdd = dn(dl.p), eff = dn(dl.a || dl.f);
+    return { po, lines, value, ros, dlv: d, done, rpct: q ? g / q : 0, next: next ? next[1] : 'Complete', fl: ros != null && d != null ? ros - d : null, late: !done && ros != null && d != null && d > ros, cdd, slip: cdd != null && eff != null ? eff - cdd : null, spares: lines.filter(l => l.spare).length };
   });
   return { m, items, pos, byId };
 };
@@ -283,9 +284,88 @@ const msRows = po => NX.MCI_MS.map(([k, l]) => { const x = (po.ms || {})[k] || {
 NX.mciRows = (p, S) => { const C = NX.mciCalc(p, S), T = p.tasks;
   return [['ID', 'Item code', 'Description', 'Size', 'Spec', 'Unit', 'Discipline', 'Area', 'Linked activity', 'MTO qty', 'Allowance %', 'Required', 'Ordered', 'To order (− = surplus)', 'Received', 'Issued', 'On site', 'Required on site', 'Forecast delivery', 'Float (days)', 'Status', 'POs'],
     ...C.items.map(x => { const t = x.ti != null ? T[x.ti] : null; return [x.it.id, x.it.code, x.it.desc, x.it.size, x.it.spec, x.it.unit, x.it.disc, x.it.area, t ? ((t.code ? t.code + ' ' : '') + t.name) : '', x.mto, x.allow, x.req, x.ord, x.toOrder, x.rcv, x.issued, x.stock, x.ros != null ? ds(x.ros) : '', x.fc != null ? ds(x.fc) : '', x.fl ?? '', x.status + (x.late ? ' (late)' : ''), x.pos.join(' ')]; })]; };
-NX.poRows = (p, S) => { const C = NX.mciCalc(p, S);
-  return [['PO no.', 'Supplier', 'PO date', 'Item code', 'Description', 'Qty', 'Unit', 'Rate' + cur(p), 'Value' + cur(p), 'Received', ...NX.MCI_MS.flatMap(([, l]) => [l + ' planned', l + ' forecast', l + ' actual'])],
-    ...C.pos.flatMap(P => P.lines.map(l => { const it = l.x ? l.x.it : {}; return [P.po.no, P.po.supplier, P.po.date || '', it.code || '', it.desc || '', l.ln.qty, it.unit || '', l.ln.rate, r2(l.ln.qty * l.ln.rate), r2(l.got), ...msRows(P.po).flatMap(r => r.slice(1))]; }))]; };
+NX.PO_KINDS = ['Material', 'Commissioning spare', 'Operating spare', 'Capital spare', 'Special tool'];
+NX.poKind = v => { v = String(v || '').toLowerCase(); if (!v || /mat/.test(v)) return 'Material'; if (/comm/.test(v)) return 'Commissioning spare'; if (/capit|insur/.test(v)) return 'Capital spare'; if (/tool/.test(v)) return 'Special tool'; if (/spare|oper|2.?y/.test(v)) return 'Operating spare'; return 'Material'; };
+/* What a PO line is: its linked MTO material, or its own fields. */
+NX.poLineInfo = (p, ln) => { const it = ln.item ? (NX.mci(p).items.find(o => o.id === ln.item) || null) : null; return { it, code: it ? it.code : ln.code || '', desc: it ? it.desc : ln.desc || '', size: it ? [it.size, it.spec].filter(Boolean).join(' · ') : ln.size || '', unit: it ? it.unit : ln.unit || '' }; };
+NX.poRows = (p, S) => { const C = NX.mciCalc(p, S), c = o => o || {};
+  return [['PO no.', 'Vendor', 'Vendor contact', 'Vendor email', 'Vendor phone', 'Expediting contact', 'Expediting email', 'Expediting phone', 'PO date', 'PO delivery date', 'Forecast delivery', 'Actual delivery', 'Line type', 'Item code', 'Description', 'Size / spec', 'Unit', 'Qty', 'Rate' + cur(p), 'Value' + cur(p), 'Received', 'In MTO'],
+    ...C.pos.flatMap(P => { const po = P.po, d = c(c(po.ms).dlv), h = [po.no, po.supplier, c(po.vc).name || '', c(po.vc).email || '', c(po.vc).phone || '', c(po.xc).name || '', c(po.xc).email || '', c(po.xc).phone || '', po.date || '', d.p || '', d.f || '', d.a || ''];
+      return P.lines.length ? P.lines.map(l => { const I = NX.poLineInfo(p, l.ln); return [...h, l.ln.kind || 'Material', I.code, I.desc, I.size, I.unit, l.ln.qty, l.ln.rate, r2(l.ln.qty * l.ln.rate), r2(l.got), I.it ? 'yes' : 'no']; }) : [[...h, '', '', '', '', '', '', '', '', '', '']]; })]; };
+NX.poTemplateRows = () => [['PO no.', 'Vendor', 'Vendor contact', 'Vendor email', 'Vendor phone', 'Expediting contact', 'Expediting email', 'Expediting phone', 'PO date', 'PO delivery date', 'Forecast delivery', 'Actual delivery', 'Line type', 'Item code', 'Description', 'Size / spec', 'Unit', 'Qty', 'Rate'],
+  ['PO-2001', 'Valve Works', 'A. Vendor', 'sales@example.com', '+00 000 0000', 'B. Expeditor', 'expediting@example.com', '+00 000 0001', '2026-10-01', '2027-01-15', '2027-01-20', '', 'Material', 'VLV-GATE-6-300', 'Gate valve, flanged RF', '6" Class 300', 'each', 32, 1450],
+  ['PO-2001', 'Valve Works', '', '', '', '', '', '', '', '', '', '', 'Commissioning spare', 'SP-VLV-GSK-6', 'Gasket set for 6" gate valve', '6" Class 300', 'set', 4, 45],
+  ['PO-2001', 'Valve Works', '', '', '', '', '', '', '', '', '', '', 'Operating spare', 'SP-VLV-SEAT-6', 'Seat and seal kit, 2-year operation', '6"', 'set', 6, 180]];
+/* Dates as typed in spreadsheets: 2027-01-15, 15/01/2027 (day first unless that is impossible), 15 Jan 27, 15-Jan-2027, Excel serial numbers. */
+NX.anyDate = v => {
+  const s0 = String(v ?? '').trim(); if (!s0) return '';
+  let m = s0.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (m) return ds(Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY);
+  m = s0.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+  if (m) { let a = +m[1], b = +m[2], y = +m[3]; if (y < 100) y += 2000; let d = a, mo = b; if (b > 12 && a <= 12) { d = b; mo = a; } if (mo > 12) return ''; return ds(Date.UTC(y, mo - 1, d) / DAY); }
+  m = s0.match(/^(\d{1,2})[\s-]+([A-Za-z]{3})[A-Za-z]*[\s-]+(\d{2,4})$/);
+  if (m) { const mo = MON.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); let y = +m[3]; if (y < 100) y += 2000; if (mo >= 0) return ds(Date.UTC(y, mo, +m[1]) / DAY); }
+  if (/^\d{5}(\.\d+)?$/.test(s0)) return ds(Math.floor(+s0) - 25569);
+  const t = Date.parse(s0); return Number.isFinite(t) ? ds(Math.floor(t / 864e5)) : '';
+};
+/* Read a PO table (one row per PO line) into purchase orders. */
+NX.poFromTable = (rows) => {
+  const F = [['vemail', /(vendor|supplier).*(mail)/i], ['vphone', /(vendor|supplier).*(phone|tel|mob)/i], ['vname', /(vendor|supplier).*(contact|person|name)/i],
+    ['xemail', /exped.*mail/i], ['xphone', /exped.*(phone|tel|mob)/i], ['xname', /exped/i], ['fc', /forecast/i], ['ac', /actual/i], ['date', /po\s*date|order\s*date|date\s*of\s*(po|order)|issue\s*date/i],
+    ['dd', /deliver|due\s*date/i], ['no', /^\s*p\.?\s*o\.?\s*(no\.?|number|#|ref\.?)?\s*$|purchase\s*order/i], ['supplier', /vendor|supplier/i], ['desc', /desc/i], ['unit', /^\s*(unit|uom|u\.o\.m\.?)\s*$/i],
+    ['qty', /qty|quant/i], ['rate', /rate|price|unit\s*cost/i], ['kind', /type|spare|categ|class/i], ['code', /code|item\s*(no|number|#)|part|tag/i], ['size', /size|spec/i], ['note', /note|remark|comment/i]];
+  let h = -1, map = null;
+  for (let r = 0; r < Math.min(rows.length, 20) && h < 0; r++) {
+    const mm = {}; (rows[r] || []).forEach((c, ci) => { const v = String(c || ''); if (!v.trim()) return; const f = F.find(([k, re]) => mm[k] == null && re.test(v)); if (f) mm[f[0]] = ci; });
+    if (mm.no != null) { h = r; map = mm; }
+  }
+  if (h < 0) throw new Error('No header row with a PO number column was found. Use the PO template headings.');
+  const pos = new Map(); let skipped = 0, last = null;
+  for (const row of rows.slice(h + 1)) {
+    const g = k => map[k] == null ? '' : String(row[map[k]] ?? '').trim();
+    const no = g('no') || (last && !g('supplier') && (g('code') || g('desc')) ? last : '');
+    if (!no) { if (row.some(c => String(c || '').trim())) skipped++; continue; }
+    last = no;
+    const P = pos.get(no.toLowerCase()) || { no, supplier: '', vc: {}, xc: {}, date: '', dd: '', fc: '', ac: '', lines: [] };
+    const set = (o, k, v) => { if (v && !o[k]) o[k] = v; };
+    set(P, 'supplier', g('supplier')); set(P.vc, 'name', g('vname')); set(P.vc, 'email', g('vemail')); set(P.vc, 'phone', g('vphone'));
+    set(P.xc, 'name', g('xname')); set(P.xc, 'email', g('xemail')); set(P.xc, 'phone', g('xphone'));
+    set(P, 'date', NX.anyDate(g('date'))); set(P, 'dd', NX.anyDate(g('dd'))); set(P, 'fc', NX.anyDate(g('fc'))); set(P, 'ac', NX.anyDate(g('ac')));
+    const q = parseFloat(g('qty').replace(/[, ]/g, '')), rt = parseFloat(g('rate').replace(/[, ]/g, ''));
+    if (g('code') || g('desc')) { if (!Number.isFinite(q)) skipped++; else P.lines.push({ code: g('code'), desc: g('desc'), size: g('size'), unit: g('unit'), qty: q, rate: Number.isFinite(rt) ? rt : 0, kind: NX.poKind(g('kind')), note: g('note') }); }
+    pos.set(no.toLowerCase(), P);
+  }
+  return { pos: [...pos.values()], skipped };
+};
+const lineKey = (kind, code, desc) => (kind || 'Material') + '|' + String(code || desc || '').trim().toLowerCase();
+/* What an upload would change, and applying it. Lines match on type + item code (or description). */
+NX.poUpload = (p, parsed, apply) => {
+  const m = NX.mci(p), byCode = new Map(m.items.filter(it => it.code).map(it => [it.code.toLowerCase(), it]));
+  const st = { newPO: 0, updPO: 0, newL: 0, updL: 0, noMTO: 0, spares: 0, list: [] };
+  for (const U of parsed.pos) {
+    let po = m.pos.find(o => o.no.toLowerCase() === U.no.toLowerCase());
+    const isNew = !po; if (isNew) { st.newPO++; po = { id: 'po-' + NX.uid(), no: U.no, supplier: '', date: '', vc: {}, xc: {}, lines: [], ms: {}, rcv: [], notes: '' }; } else st.updPO++;
+    const tgt = apply ? po : JSON.parse(JSON.stringify(po));
+    if (U.supplier) tgt.supplier = U.supplier; if (U.date) tgt.date = U.date;
+    tgt.vc = Object.assign({}, tgt.vc, ...Object.entries(U.vc).filter(([, v]) => v).map(([k, v]) => ({ [k]: v })));
+    tgt.xc = Object.assign({}, tgt.xc, ...Object.entries(U.xc).filter(([, v]) => v).map(([k, v]) => ({ [k]: v })));
+    tgt.ms = tgt.ms || {}; const dl = tgt.ms.dlv = Object.assign({ p: '', f: '', a: '' }, tgt.ms.dlv);
+    if (U.dd) dl.p = U.dd; if (U.fc) dl.f = U.fc; if (U.ac) dl.a = U.ac;
+    if (U.date) { tgt.ms.placed = Object.assign({ p: '', f: '', a: '' }, tgt.ms.placed); if (!tgt.ms.placed.a) tgt.ms.placed.a = U.date; }
+    let nl = 0, ul = 0;
+    for (const L of U.lines) {
+      const it = L.kind === 'Material' && L.code ? byCode.get(L.code.toLowerCase()) : null;
+      if (L.kind !== 'Material') st.spares++; else if (!it) st.noMTO++;
+      const k = lineKey(L.kind, it ? it.code : L.code, L.desc);
+      const ex = tgt.lines.find(ln => lineKey(ln.kind, NX.poLineInfo(p, ln).code, NX.poLineInfo(p, ln).desc) === k);
+      if (ex) { ex.qty = L.qty; if (L.rate) ex.rate = L.rate; if (!ex.item) Object.assign(ex, { code: L.code || ex.code, desc: L.desc || ex.desc, size: L.size || ex.size, unit: L.unit || ex.unit }); if (L.note) ex.note = L.note; ul++; }
+      else { tgt.lines.push({ id: 'pl-' + NX.uid(), kind: L.kind, item: it ? it.id : '', code: L.code, desc: L.desc, size: L.size, unit: L.unit, qty: L.qty, rate: L.rate, note: L.note }); nl++; }
+    }
+    st.newL += nl; st.updL += ul; st.list.push({ no: U.no, supplier: tgt.supplier, isNew, nl, ul, n: U.lines.length, dd: dl.p, fc: dl.f, ac: dl.a });
+    if (apply && isNew) m.pos.push(po);
+  }
+  return st;
+};
+
 NX.mtoTemplateRows = () => [['Item code', 'Description', 'Size', 'Spec', 'Unit', 'Quantity', 'Discipline', 'Area', 'Activity code'],
   ['PIP-CS-8-STD', 'Pipe, carbon steel seamless', '8"', 'A106 Gr.B STD', 'm', 240, 'Piping', 'Area 100', 'PP1000'],
   ['VLV-GATE-6-300', 'Gate valve, flanged RF', '6"', 'Class 300', 'each', 32, 'Piping', 'Area 100', 'PP1020']];
@@ -731,7 +811,7 @@ NX.csvParse = (text) => {
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
-    else if (c === '"') q = true;
+    else if (c === '"' && f === '') q = true;
     else if (c === ',' || c === '\t' && !text.includes(',')) { row.push(f); f = ''; }
     else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
     else f += c;
@@ -1093,6 +1173,13 @@ NX.example = () => {
       { placed: [44, null, 45], vdr: [55, null, 58], fat: [85, null, 88], rfs: [92, null, 95], ship: [96, null, 99], dlv: [100, null, 104] }, [['CT-LADDER-300', 1470, 104], ['CBL-PWR-4C16', 4410, 104], ['CBL-CTL-12C', 5565, 104]]);
     po('PO-1005', 'Precision Instruments', 70, [['INS-PT', 62], ['INS-PG', 21], ['INS-TT', 41]],
       { placed: [68, null, 70], vdr: [85, null, 90], fat: [130, 132, null], rfs: [140, 142, null], ship: [145, 147, null], dlv: [150, 152, null] });
+    const C2 = { 'PO-1001': [['R. Costa', 'orders@coastal-pipe.example', '+1 555 0101'], ['M. Haddad', 'expediting@nexus-project.example', '+1 555 0199']], 'PO-1002': [['L. Fernandes', 'sales@valveworks.example', '+1 555 0102'], ['M. Haddad', 'expediting@nexus-project.example', '+1 555 0199']],
+      'PO-1003': [['J. Berg', 'projects@northsteel.example', '+1 555 0103'], ['S. Iyer', 'expediting@nexus-project.example', '+1 555 0198']], 'PO-1004': [['K. Osei', 'cables@delta.example', '+1 555 0104'], ['S. Iyer', 'expediting@nexus-project.example', '+1 555 0198']],
+      'PO-1005': [['E. Novak', 'orders@precision-inst.example', '+1 555 0105'], ['M. Haddad', 'expediting@nexus-project.example', '+1 555 0199']] };
+    for (const P of m.pos) { const c = C2[P.no]; P.vc = { name: c[0][0], email: c[0][1], phone: c[0][2] }; P.xc = { name: c[1][0], email: c[1][1], phone: c[1][2] }; for (const l of P.lines) l.kind = 'Material'; }
+    const sp = (no, arr) => { const P = m.pos.find(o => o.no === no); for (const [kind, code, desc, size, unit, qty, rate] of arr) P.lines.push({ id: 'pl-' + NX.uid(), kind, item: '', code, desc, size, unit, qty, rate, note: '' }); };
+    sp('PO-1002', [['Commissioning spare', 'SP-VLV-GSK-6', 'Gasket set for 6" gate and check valves', '6" Class 300', 'set', 8, 45], ['Operating spare', 'SP-VLV-SEAT-6', 'Seat and seal kit, 2-year operation', '6"', 'set', 6, 180]]);
+    sp('PO-1005', [['Commissioning spare', 'SP-PT-MAN', '3-valve manifold, spare', 'SS316', 'each', 4, 210], ['Operating spare', 'SP-PT-MOD', 'Transmitter electronics module', '4-20 mA HART', 'each', 3, 620], ['Special tool', 'TL-HART', 'HART communicator', '', 'each', 1, 2800]]);
     m.issues.push({ id: 'is-' + NX.uid(), d: at(105), item: id('STL-BEAM-S355'), qty: 60, note: 'Pipe rack bays 1 to 4' }, { id: 'is-' + NX.uid(), d: at(110), item: id('CT-LADDER-300'), qty: 800, note: 'Rack level 1' });
   }
   p.deadline = ds(S0.finishDate);

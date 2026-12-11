@@ -18,7 +18,7 @@
    LAYOUT top bar, tabs, toolbar, grid left and Gantt right; phone stacks grid over Gantt */
 :root{color-scheme:light dark;--bg:light-dark(#f6f8f9,#0f1418);--surf:light-dark(#ffffff,#161d22);--ink:light-dark(#14202a,#e9eef1);--ink2:light-dark(#44525c,#b4c0c7);--mute:light-dark(#6f7d86,#85939c);--line:light-dark(#d9e1e4,#2b363e);--panel:light-dark(#eef3f4,#1c252b);--panel2:light-dark(#e2eaec,#232e35);--hv:light-dark(#0b7470,#3fb8b0);--hvink:light-dark(#ffffff,#06201f);--soft:light-dark(#dcf0ee,#143634);--blue:light-dark(#0b7470,#3fb8b0);--blue2:light-dark(#0b4f4c,#2a8f88);--red:light-dark(#e8590c,#ff8a4c);--green:light-dark(#0b7470,#3fb8b0);--hl:light-dark(#dcf0ee,#143634);--sel:light-dark(#e3f2f0,#17302e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-:root{--c-settings:light-dark(#2563eb,#6ea2ff);--c-calendars:light-dark(#0891b2,#3cc7e6);--c-schedule:light-dark(#0b7470,#3fb8b0);--c-progress:light-dark(#15803d,#4ade80);--c-checks:light-dark(#e8590c,#ff8a4c);--c-dash:light-dark(#7c3aed,#a78bfa);--c-norms:light-dark(#db2777,#f472b6);--c-manpower:light-dark(#b45309,#fbbf24);--c-dci:light-dark(#4338ca,#818cf8);--c-mci:light-dark(#a16207,#facc15);
+:root{--c-settings:light-dark(#2563eb,#6ea2ff);--c-calendars:light-dark(#0891b2,#3cc7e6);--c-schedule:light-dark(#0b7470,#3fb8b0);--c-progress:light-dark(#15803d,#4ade80);--c-checks:light-dark(#e8590c,#ff8a4c);--c-dash:light-dark(#7c3aed,#a78bfa);--c-norms:light-dark(#db2777,#f472b6);--c-manpower:light-dark(#b45309,#fbbf24);--c-dci:light-dark(#4338ca,#818cf8);--c-mci:light-dark(#a16207,#facc15);--c-po:light-dark(#0369a1,#38bdf8);
   --top:linear-gradient(100deg,light-dark(#0b7470,#0a4d4a) 0%,light-dark(#0e7490,#0b4a5e) 32%,light-dark(#2563eb,#1e3a8a) 68%,light-dark(#7c3aed,#4c1d95) 100%)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
@@ -112,7 +112,7 @@ table{border-collapse:collapse}
 .tabs button{--tc:var(--hv);flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;background:none;padding:7px 12px;font-weight:600;font-size:13.5px;cursor:pointer;border-radius:8px;white-space:nowrap;color:rgba(255,255,255,.92)}
 .tabs button svg{color:#fff;opacity:.9}
 .tabs button:hover{background:rgba(255,255,255,.16);color:#fff}
-.tabs .t-settings{--tc:var(--c-settings)}.tabs .t-calendars{--tc:var(--c-calendars)}.tabs .t-schedule{--tc:var(--c-schedule)}.tabs .t-progress{--tc:var(--c-progress)}.tabs .t-checks{--tc:var(--c-checks)}.tabs .t-dash{--tc:var(--c-dash)}.tabs .t-norms{--tc:var(--c-norms)}.tabs .t-manpower{--tc:var(--c-manpower)}.tabs .t-dci{--tc:var(--c-dci)}.tabs .t-mci{--tc:var(--c-mci)}
+.tabs .t-settings{--tc:var(--c-settings)}.tabs .t-calendars{--tc:var(--c-calendars)}.tabs .t-schedule{--tc:var(--c-schedule)}.tabs .t-progress{--tc:var(--c-progress)}.tabs .t-checks{--tc:var(--c-checks)}.tabs .t-dash{--tc:var(--c-dash)}.tabs .t-norms{--tc:var(--c-norms)}.tabs .t-manpower{--tc:var(--c-manpower)}.tabs .t-dci{--tc:var(--c-dci)}.tabs .t-mci{--tc:var(--c-mci)}.tabs .t-po{--tc:var(--c-po)}
 .tabs button[aria-selected=true]{color:var(--tc);background:var(--surf);border-color:var(--surf);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .tabs button[aria-selected=true] svg{color:var(--tc);opacity:1}
 .banner{background:var(--hl);padding:8px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
@@ -374,10 +374,21 @@ label.att{display:inline;cursor:pointer}
 .mbar.sm{display:inline-block;width:56px;height:6px;margin:0 6px 0 0;vertical-align:middle}
 .mrow{display:flex;justify-content:space-between;font-size:13.5px;margin-top:6px}
 .mfig{width:100%;height:auto;display:block;margin-top:6px}.mfig .gd{stroke:var(--line)}.mfig .ax{font-size:11px;fill:var(--mute)}.mfig .pl{fill:none;stroke:var(--ink2);stroke-width:2.5}.mfig .er{fill:none;stroke:var(--red);stroke-width:3}.mfig .stl{stroke:var(--ink);stroke-dasharray:4 3}
-dialog:has(#po-b),dialog:has(.tbl.hist){max-width:min(1000px,96vw)}
+dialog:has(.tbl.hist){max-width:min(1000px,96vw)}
 .dlg h4{font-size:14.5px;margin:16px 0 6px}
 .tbl.pom input{min-width:140px}.tbl.pol2 select{min-width:230px;max-width:330px}.tbl.pol2 input{width:96px}.tbl.pol2 td,.tbl.pom td{padding:4px 6px}
 .kpis.dk{grid-template-columns:repeat(5,minmax(0,1fr));margin:10px 0}.kpis.dk .kpi{padding:8px 10px}
+.tbl.pot{min-width:1400px}.tbl.pot td.cn{min-width:170px;max-width:230px}.tbl.pot td small{display:block;color:var(--mute);font-size:12px;line-height:1.45}
+.tbl.pot td small a,.tbl.pot td.cn a{color:var(--blue);text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl.pot tr.pod>td{background:var(--panel);padding:8px 10px 12px}
+.tbl.pli{background:var(--surf);border-radius:8px}.tbl.pli td,.tbl.pli th{padding:5px 8px;font-size:13px}
+.tbl tr.spare td{background:color-mix(in srgb,var(--c-checks) 6%,transparent)}
+.pocon{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.pocon fieldset{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;padding:6px 10px 10px}
+.pocon input,.pocon legend{color:var(--ink)}.pomd{margin-top:10px}.pomd summary{cursor:pointer;font-weight:600;font-size:14px}
+.tbl.pol2 .w-code{width:120px}.tbl.pol2 .w-desc{width:180px}.tbl.pol2 .w-size{width:96px}.tbl.pol2 .w-unit{width:52px}.tbl.pol2 .w-n{width:72px}
+.tbl.pol2 select[data-lf=kind]{min-width:138px;max-width:150px}.tbl.pol2 select.mto{min-width:160px;max-width:190px}.tbl.pol2 td small{display:block;font-size:11.5px}
+.tbl.pol2 input:disabled{background:transparent;border-color:transparent;color:var(--ink2)}
+dialog:has(#po-b){max-width:min(1360px,97vw)}
 .calw{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:start}
 .call{display:flex;flex-direction:column;gap:8px;position:sticky;top:0}
 .calc{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--surf);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit}
@@ -445,6 +456,7 @@ dialog:has(#po-b),dialog:has(.tbl.hist){max-width:min(1000px,96vw)}
   .mons{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mpf,.eqf,.dcif,.dcir{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mgrid2{grid-template-columns:minmax(0,1fr)}
+  .pocon,.pocon fieldset{grid-template-columns:minmax(0,1fr)}
   .kpis.dk{grid-template-columns:repeat(3,minmax(0,1fr))}
   .save{flex-basis:100%;margin:0}
   .nx-top{flex-wrap:wrap}
