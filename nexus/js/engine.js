@@ -190,10 +190,224 @@ NX.addDoc = (p, o) => {
   if (o.rev) d.revs.push(o.rev);
   p.docs.push(d); return d;
 };
-NX.dciRows = (p) => {
+NX.dciRows = (p, S) => {
   const T = new Map((p.tasks || []).map(t => [t.id, t]));
-  return [['Document no.', 'Title', 'Discipline', 'Type', 'Current revision', 'Status', 'Revision date', 'File', 'Revisions', 'Linked activity', 'Remarks'],
-    ...(p.docs || []).map(d => { const r = NX.dciLatest(d) || {}, t = T.get(d.act); return [d.no, d.title, d.disc, d.type, r.rev || '', r.status ? NX.dciStatus(r.status)[1] : '', r.date || '', r.name || '', (d.revs || []).length, t ? ((t.code ? t.code + ' ' : '') + t.name) : '', d.remarks || '']; })];
+  S = S || NX.schedule(p);
+  return [['Document no.', 'Title', 'Discipline', 'Type', 'Originator', 'Revision plan', 'Current revision', 'Status', 'Revision date', 'File', 'Next issue', 'Next planned', 'Next forecast', 'Files uploaded', 'Needed by activity', 'Remarks'],
+    ...(p.docs || []).map(d => { NX.dciNorm(d); const r = NX.dciLatest(d) || {}, t = T.get(d.act), nx = NX.dciNext(p, S, d); return [d.no, d.title, d.disc, d.type, d.orig, NX.dciPlanText(d), r.rev || '', r.status ? NX.dciStatus(r.status)[1] : '', r.date || '', r.name || '', nx ? nx.rev + ' ' + nx.status : 'Complete', nx ? nx.pd : '', nx ? nx.fd : '', d.revs.filter(x => x.key || x.sample).length, t ? ((t.code ? t.code + ' ' : '') + t.name) : '', d.remarks || '']; })];
+};
+
+/* DCI as a deliverables register: each document carries a revision plan (the issues it will go through),
+   preparation and review durations, and the activity that needs it. The plan can be turned into Scheduler
+   activities; uploading a file issues that planned revision and completes its activity. */
+NX.DCI_ORIG = ['In-house engineering', 'Vendor', 'Subcontractor', 'Client', 'Other'];
+NX.DCI_PLANS = [
+  ['ab0', 'A IFR → B IFA → 0 IFC', [['A', 'IFR'], ['B', 'IFA'], ['0', 'IFC']]],
+  ['a0', 'A IFR → 0 IFC', [['A', 'IFR'], ['0', 'IFC']]],
+  ['ab0asb', 'A IFR → B IFA → 0 IFC → 1 as-built', [['A', 'IFR'], ['B', 'IFA'], ['0', 'IFC'], ['1', 'ASB']]],
+  ['vnd', 'A IFR → 0 AFC (vendor)', [['A', 'IFR'], ['0', 'AFC']]],
+  ['ifc', '0 IFC (single issue)', [['0', 'IFC']]],
+  ['ifi', '0 IFI (for information)', [['0', 'IFI']]]
+];
+NX.DCI_DUR = { Drawing: [15, 10], Document: [10, 10], Datasheet: [8, 10], Specification: [15, 10], Procedure: [10, 10], Calculation: [10, 10], Report: [10, 5], 'Vendor document': [20, 15], Other: [10, 10] };
+NX.dciDur = type => NX.DCI_DUR[type] || [10, 10];
+const sameRev = (a, b) => String(a ?? '').trim().toUpperCase() === String(b ?? '').trim().toUpperCase();
+/* Older registers have no plan: take it from the revisions issued so far. */
+NX.dciNorm = d => {
+  d.revs = d.revs || [];
+  if (!Array.isArray(d.plan)) d.plan = d.revs.map(r => ({ rev: r.rev, status: r.status, pd: '' }));
+  if (!d.orig) d.orig = d.type === 'Vendor document' ? 'Vendor' : 'In-house engineering';
+  const [a, b] = NX.dciDur(d.type);
+  if (d.prep == null || d.prep === '') d.prep = a;
+  if (d.rv == null || d.rv === '') d.rv = b;
+  return d;
+};
+NX.dciPlanKey = d => {
+  const pl = (d.plan || []).map(e => String(e.rev).toUpperCase() + ' ' + e.status).join(',');
+  const m = NX.DCI_PLANS.find(([, , L]) => L.map(([r, s]) => r + ' ' + s).join(',') === pl);
+  return m ? m[0] : (d.plan || []).length ? 'custom' : '';
+};
+NX.dciPlanText = d => (d.plan || []).map(e => e.rev + ' ' + e.status).join(' → ');
+/* Parse "A IFR, B IFA, 0 IFC" (or a template name) into plan entries. */
+NX.dciParsePlan = txt => {
+  const s = String(txt || '').trim(); if (!s) return null;
+  const t = NX.DCI_PLANS.find(([k, l]) => k.toLowerCase() === s.toLowerCase() || l.toLowerCase() === s.toLowerCase());
+  if (t) return t[2].map(([rev, status]) => ({ rev, status, pd: '' }));
+  const out = [];
+  for (const part of s.split(/\s*(?:,|;|→|->|>|\|)\s*/)) {
+    const m = part.trim().match(/^(?:rev\.?\s*)?([A-Za-z]{1,2}\d*|\d+)\s+([A-Za-z]{3,4})$/i);
+    if (!m) return null;
+    const st = m[2].toUpperCase(); if (!NX.DCI_STATUS.some(x => x[0] === st)) return null;
+    out.push({ rev: m[1].toUpperCase(), status: st, pd: '' });
+  }
+  return out.length ? out : null;
+};
+/* Change the plan: issued revisions stay, future ones come from the new list (dates and activities kept by revision). */
+NX.dciSetPlan = (d, entries) => {
+  NX.dciNorm(d);
+  const cur = NX.dciLatest(d), old = d.plan;
+  const keep = old.filter(e => d.revs.some(r => sameRev(r.rev, e.rev)));
+  const fut = entries.filter(e => !cur || NX.revCmp(e.rev, cur.rev) > 0).filter(e => !keep.some(k => sameRev(k.rev, e.rev)))
+    .map(e => { const o = old.find(x => sameRev(x.rev, e.rev)); return { rev: e.rev, status: e.status, pd: (o && o.pd) || e.pd || '', tid: o && o.tid }; });
+  d.plan = [...keep, ...fut].sort((a, b) => NX.revCmp(a.rev, b.rev));
+  for (const e of d.plan) if (!e.tid) delete e.tid;
+};
+/* Every revision line of a document, planned or issued, with planned and forecast dates. */
+NX.dciLines = (p, S, d) => {
+  NX.dciNorm(d);
+  S = S || NX.schedule(p);
+  const idx = new Map(p.tasks.map((t, i) => [t.id, i])), bl = p.baseline || {};
+  const ref = dn(p.status) ?? dn(today());
+  const cur = NX.dciLatest(d);
+  const L = d.plan.map((e, k) => ({ rev: e.rev, status: e.status, pk: k, tid: e.tid || '', pd: e.pd || '', fd: '', issued: null }));
+  d.revs.forEach((r, k) => { const x = L.find(l => sameRev(l.rev, r.rev)); if (x) { x.issued = r; x.ik = k; x.status = r.status; } else L.push({ rev: r.rev, status: r.status, pk: -1, tid: '', pd: '', fd: '', issued: r, ik: k }); });
+  for (const x of L) {
+    const i = x.tid ? idx.get(x.tid) : undefined;
+    if (i != null && S.r[i] && !S.r[i].sum) { x.fd = ds(S.ef(i)); x.pd = x.pd || (bl[x.tid] ? bl[x.tid].f : x.fd); x.inSched = true; }
+    else { x.tid = ''; x.fd = x.pd; }
+    x.cur = !!(x.issued && cur && x.issued === cur);
+    x.sup = !!(x.issued && !x.cur);
+    x.skip = !x.issued && cur && NX.revCmp(x.rev, cur.rev) < 0;
+    x.late = !x.issued && !x.skip && !!(x.pd || x.fd) && dn(x.pd || x.fd) < ref;
+    x.slip = !x.issued && !!x.pd && !!x.fd && dn(x.fd) > dn(x.pd);
+  }
+  return L.sort((a, b) => NX.revCmp(a.rev, b.rev));
+};
+NX.dciNext = (p, S, d) => NX.dciLines(p, S, d).find(x => !x.issued && !x.skip) || null;
+/* Issue a revision (with or without its file). Only a revision after the current one can be issued. */
+NX.dciIssue = (p, d, o) => {
+  NX.dciNorm(d);
+  const cur = NX.dciLatest(d);
+  if (d.revs.some(r => sameRev(r.rev, o.rev))) return 'Revision ' + o.rev + ' is already issued';
+  if (cur && NX.revCmp(o.rev, cur.rev) < 0) return `Revision ${o.rev} comes before the current revision ${cur.rev}. Only a later revision can supersede it.`;
+  const r = { rev: o.rev, status: o.status, date: o.date || today(), note: o.note || '', at: new Date().toISOString(), ...(o.file || {}) };
+  d.revs.push(r);
+  if (!d.plan.some(e => sameRev(e.rev, o.rev))) d.plan.push({ rev: o.rev, status: o.status, pd: '' });
+  d.plan.sort((a, b) => NX.revCmp(a.rev, b.rev));
+  const e = d.plan.find(x => sameRev(x.rev, o.rev)); e.status = o.status;
+  const t = e.tid && p.tasks.find(x => x.id === e.tid);
+  if (t) {
+    const done = (t.rec || []).reduce((a, x) => a + (+x.v || 0), 0), q = +t.qty || 0, full = q > 0 ? q : 100;
+    t.rec = t.rec || [];
+    if (done < full) t.rec.push({ d: r.date, v: Math.round((full - done) * 1000) / 1000, dci: 1 });
+    if (!t.as) t.as = r.date;
+    t.af = r.date;
+  }
+  return '';
+};
+NX.dciUnissue = (p, d, k) => {
+  const r = d.revs[k]; if (!r) return;
+  d.revs.splice(k, 1);
+  const e = (d.plan || []).find(x => sameRev(x.rev, r.rev)), t = e && e.tid && p.tasks.find(x => x.id === e.tid);
+  if (t) { t.rec = (t.rec || []).filter(x => !x.dci); t.af = ''; if (!t.rec.length) t.as = ''; }
+};
+/* Build (or rebuild) the deliverables block in the Scheduler from the register.
+   Tasks already made keep their id, progress and any links the planner added. */
+NX.dciPlanSchedule = (p, o) => {
+  o = o || {};
+  const docs = (p.docs || []).filter(d => { NX.dciNorm(d); return d.plan.length && (!o.disc || d.disc === o.disc); });
+  const T = p.tasks, isGen = t => t.dciRoot || t.dciDisc || t.dciDoc;
+  // where the block goes: where it was, or after the Engineering section, or at the top
+  let at = T.findIndex(t => t.dciRoot), lvl = 0;
+  const oldById = new Map(T.filter(isGen).map(t => [t.id, t]));
+  if (at >= 0) lvl = T[at].lvl | 0;
+  else {
+    const e = T.findIndex(t => (t.lvl | 0) === 0 && /^engineering/i.test(t.name));
+    if (e >= 0) { let j = e + 1; while (j < T.length && (T[j].lvl | 0) > 0) j++; at = j; lvl = 1; } else at = 0;
+  }
+  const before = T.slice(0, at).filter(t => !isGen(t)), after = T.slice(at).filter(t => !isGen(t));
+  const used = new Set([...before, ...after].map(t => t.code).filter(Boolean));
+  let n = 1000; const code = pre => { let c; do { c = pre + n; n += 10; } while (used.has(c)); used.add(c); return c; };
+  const sumCode = c => { let x = c, k = 1; while (used.has(x)) x = c + '-' + (++k); used.add(x); return x; };
+  const block = [], st = { added: 0, kept: 0, removed: 0, docs: docs.length };
+  const keepIds = new Set();
+  const root = [...oldById.values()].find(t => t.dciRoot) || NX.newTask({ name: 'Document deliverables (DCI)', dciRoot: true });
+  Object.assign(root, { lvl, type: 'task', dciRoot: true }); root.code = sumCode(root.code || 'DCI');
+  block.push(root); keepIds.add(root.id);
+  const discs = [...new Set(docs.map(d => d.disc || 'Other'))];
+  const newLinks = [];
+  for (const [di, disc] of discs.entries()) {
+    const ds0 = [...oldById.values()].find(t => t.dciDisc === disc) || NX.newTask({ name: disc + ' deliverables', dciDisc: disc });
+    Object.assign(ds0, { lvl: lvl + 1, type: 'task' }); ds0.code = sumCode(ds0.code || 'DCI.' + (di + 1));
+    block.push(ds0); keepIds.add(ds0.id);
+    for (const d of docs.filter(x => (x.disc || 'Other') === disc)) {
+      let prev = null;
+      d.plan.forEach((e, k) => {
+        let t = e.tid && oldById.get(e.tid);
+        const issued = d.revs.find(r => sameRev(r.rev, e.rev));
+        const dur = Math.max(1, Math.round(+(k === 0 ? d.prep : d.rv) || 1));
+        if (!t) { t = NX.newTask({ code: code('DOC'), dur }); st.added++; } else { st.kept++; if (!t.code || used.has(t.code)) t.code = code('DOC'); else used.add(t.code); }
+        Object.assign(t, { lvl: lvl + 2, type: 'task', dur, dciDoc: d.id, dciRev: e.rev, name: `${d.no} Rev ${e.rev} ${e.status}: ${k === 0 ? 'prepare and issue' : 'review comments and reissue'}` });
+        if (k === 0 && e.pd && !t.cstr && !issued) { if (dn(e.pd) != null) { t.cstr = 'FNET'; t.cdate = e.pd; } }
+        if (issued && !t.af) { const q = +t.qty || 0; t.rec = [{ d: issued.date || today(), v: q > 0 ? q : 100, dci: 1 }]; t.as = t.as || issued.date; t.af = issued.date; }
+        e.tid = t.id; keepIds.add(t.id); block.push(t);
+        if (prev) newLinks.push({ p: prev.id, s: t.id, type: 'FS', lag: 0, dci: 1 });
+        prev = t;
+      });
+      const need = d.act && T.find(x => x.id === d.act && !isGen(x));
+      const fin = [...d.plan].reverse().find(e => /IFC|AFC|AFD/.test(e.status)) || d.plan[d.plan.length - 1];
+      if (need && fin && fin.tid) newLinks.push({ p: fin.tid, s: need.id, type: 'FS', lag: 0, dci: 1 });
+    }
+  }
+  st.removed = [...oldById.keys()].filter(id => !keepIds.has(id)).length;
+  if (o.dry) return st;
+  p.tasks = [...before, ...block, ...after];
+  const ids = new Set(p.tasks.map(t => t.id));
+  p.links = (p.links || []).filter(l => !l.dci && ids.has(l.p) && ids.has(l.s)).concat(newLinks);
+  for (const d of p.docs || []) for (const e of d.plan || []) if (e.tid && !ids.has(e.tid)) delete e.tid;
+  return st;
+};
+/* Register upload: one row per document; matched by number. Revisions and files are never touched. */
+NX.dciTemplateRows = p => [['Document no.', 'Title', 'Discipline', 'Type', 'Originator', 'Revision plan', 'Prep days', 'Review days', 'Planned first issue', 'Needed by activity', 'Remarks'],
+  ...((p.docs || []).length ? p.docs.map(d => { NX.dciNorm(d); const t = p.tasks.find(x => x.id === d.act); return [d.no, d.title, d.disc, d.type, d.orig, NX.dciPlanText(d), d.prep, d.rv, (d.plan[0] || {}).pd || '', t ? t.code : '', d.remarks || '']; })
+    : [['PRJ-PIP-ISO-2001', 'Piping isometrics, area 200', 'Piping', 'Drawing', 'In-house engineering', 'A IFR → B IFA → 0 IFC', 15, 10, '', '', '']])];
+NX.dciFromTable = (p, rows) => {
+  const H = (rows[0] || []).map(h => String(h).toLowerCase().replace(/[^a-z]/g, ''));
+  const col = (...keys) => H.findIndex(h => keys.some(k => h === k || h.startsWith(k)));
+  const c = { no: col('documentno', 'docno', 'documentnumber', 'number', 'no'), title: col('title', 'description'), disc: col('discipline'), type: col('type', 'documenttype'),
+    orig: col('originator', 'origin', 'by'), plan: col('revisionplan', 'plan', 'revisions'), prep: col('prepdays', 'prep', 'preparation'), rv: col('reviewdays', 'review'),
+    pd: col('plannedfirstissue', 'planned', 'firstissue', 'date'), act: col('neededbyactivity', 'neededby', 'activity', 'linkedactivity'), rm: col('remarks', 'notes', 'comment') };
+  const out = { add: [], upd: [], warn: [], same: 0 };
+  if (c.no < 0) { out.warn.push('No "Document no." column found'); return out; }
+  const seen = new Set();
+  rows.slice(1).forEach((r, k) => {
+    const g = i => i < 0 ? '' : String(r[i] ?? '').trim();
+    const no = g(c.no); if (!no) return;
+    if (seen.has(no.toLowerCase())) { out.warn.push(`Row ${k + 2}: ${no} appears twice; the first row is used`); return; } seen.add(no.toLowerCase());
+    const o = { no };
+    if (g(c.title)) o.title = g(c.title);
+    if (g(c.disc)) o.disc = g(c.disc);
+    if (g(c.type)) o.type = g(c.type);
+    if (g(c.orig)) o.orig = g(c.orig);
+    if (g(c.plan)) { const pl = NX.dciParsePlan(g(c.plan)); if (pl) o.plan = pl; else out.warn.push(`Row ${k + 2}: revision plan "${g(c.plan)}" not understood; write it like "A IFR, B IFA, 0 IFC"`); }
+    if (g(c.prep) !== '' && !isNaN(+g(c.prep))) o.prep = Math.max(1, Math.round(+g(c.prep)));
+    if (g(c.rv) !== '' && !isNaN(+g(c.rv))) o.rv = Math.max(1, Math.round(+g(c.rv)));
+    if (g(c.pd)) { const v = NX.anyDate(g(c.pd)); if (v) o.pd = v; else out.warn.push(`Row ${k + 2}: date "${g(c.pd)}" not understood`); }
+    if (g(c.act)) { const t = p.tasks.find(x => x.code.toLowerCase() === g(c.act).toLowerCase()); if (t) o.act = t.id; else out.warn.push(`Row ${k + 2}: activity ${g(c.act)} is not in the schedule`); }
+    if (c.rm >= 0) o.remarks = g(c.rm);
+    const d = (p.docs || []).find(x => x.no.toLowerCase() === no.toLowerCase());
+    if (!d) { if (!o.title) { out.warn.push(`Row ${k + 2}: ${no} has no title and was skipped`); return; } out.add.push(o); }
+    else {
+      NX.dciNorm(d);
+      const ch = Object.keys(o).filter(f => f !== 'no' && (f === 'plan' ? NX.dciPlanText({ plan: o.plan }) !== NX.dciPlanText(d) : f === 'pd' ? o.pd !== ((d.plan[0] || {}).pd || '') : String(o[f]) !== String(d[f] ?? '')));
+      if (ch.length) out.upd.push({ d, o, ch }); else out.same++;
+    }
+  });
+  return out;
+};
+NX.dciApplyTable = (p, res) => {
+  for (const o of res.add) {
+    const [a, b] = NX.dciDur(o.type || 'Document');
+    const d = NX.addDoc(p, { ...o, disc: o.disc || 'Other', type: o.type || 'Document' });
+    Object.assign(d, { orig: o.orig || 'In-house engineering', prep: o.prep ?? a, rv: o.rv ?? b, plan: (o.plan || NX.DCI_PLANS[0][2].map(([rev, status]) => ({ rev, status, pd: '' }))) });
+    if (o.pd && d.plan[0]) d.plan[0].pd = o.pd;
+  }
+  for (const { o } of res.upd) {
+    const d = p.docs.find(x => x.no.toLowerCase() === o.no.toLowerCase()); if (!d) continue;
+    for (const f of ['title', 'disc', 'type', 'orig', 'prep', 'rv', 'act', 'remarks']) if (o[f] !== undefined) d[f] = o[f];
+    if (o.plan) NX.dciSetPlan(d, o.plan);
+    if (o.pd && d.plan[0] && !d.revs.length) d.plan[0].pd = o.pd;
+  }
 };
 
 /* Revision order: letters (A, B, ... AA) come before numbers (0, 1, 2); returns <0, 0, >0. */
@@ -876,6 +1090,15 @@ NX.checks = (S) => {
     const anyPO = (p.mci.pos || []).length > 0;
     add('mat', 'Material arrives after the activity starts', late, late.length, 0, anyPO ? late.length === 0 : null, anyPO ? 'Forecast delivery of linked materials is on or after the activity start, from the Material control tab.' : 'Add purchase orders with delivery dates in the MCI tab to measure.', 'n');
   }
+  if ((p.docs || []).length) {
+    const late = [], seen = new Set();
+    for (const d of p.docs) {
+      if (!d.act) continue; const t = T.findIndex(x => x.id === d.act); if (t < 0 || r[t].sum || r[t].started || seen.has(t)) continue;
+      const L = NX.dciLines(p, S, d), fin = [...L].reverse().find(x => /IFC|AFC|AFD/.test(x.status));
+      if (fin && !fin.issued && fin.fd && dn(fin.fd) >= dn(ds(S.es(t)))) { late.push(r[t]); seen.add(t); }
+    }
+    add('docs', 'Document issued after the activity that needs it starts', late, late.length, 0, late.length === 0, 'Forecast IFC or AFC issue of the linked DCI document is on or after the activity start.', 'n');
+  }
   // critical path test: delay the first critical activity and see the finish move
   // test the remaining path: the first critical activity not yet started (started work with out-of-sequence progress cannot drive the finish)
   const crit = L.filter(x => x.crit && x.dur > 0 && !x.started).sort((a, b) => a.es - b.es);
@@ -1235,6 +1458,15 @@ NX.example = () => {
    ['PRJ-QA-ITP-001', 'Inspection and test plan, piping', 'QA/QC', 'Procedure', [['0', 'IFC', 5]], /hydro|test/i],
    ['PRJ-HSE-PLN-001', 'Lifting plan, 100 t crawler crane', 'HSE', 'Procedure', [['A', 'IFR', 12], ['0', 'IFC', 20]], /lift|steel|erect/i]]
     .forEach(([no, title, disc, type, revs, re]) => { const d = NX.addDoc(p, { no, title, disc, type, act: re ? tk(re) : '', added: p.start }); d.revs = revs.map(([rev, status, k]) => ({ rev, status, date: at(Math.max(0, k)), note: '' })); });
+  // the register also plans what is still to come: planned dates for future issues, some already overdue
+  for (const d of p.docs) { NX.dciNorm(d); d.plan.forEach((e, k) => { e.pd = ds(dn(d.revs[k].date) - (k % 2 ? 4 : 0)); }); }
+  const planAdd = (no, list) => { const d = p.docs.find(x => x.no === no); for (const [rev, status, k] of list) d.plan.push({ rev, status, pd: at(k) }); };
+  planAdd('PRJ-ELE-SLD-3001', [['B', 'IFA', 70], ['0', 'IFC', 140]]);
+  planAdd('PRJ-INS-IDX-4001', [['0', 'IFC', 150]]);
+  [['PRJ-ELE-CS-3002', 'Cable schedule, power and control', 'Electrical', 'Document', 'In-house engineering', [['A', 'IFR', 125], ['0', 'IFC', 150]], /cable pull/i, 10, 10],
+   ['PRJ-MEC-DS-5001', 'Compressor package datasheets', 'Mechanical', 'Vendor document', 'Vendor', [['A', 'IFR', 100], ['0', 'AFC', 135]], /set compressor/i, 20, 15],
+   ['PRJ-INS-LD-4002', 'Instrument loop diagrams', 'Instrumentation', 'Drawing', 'In-house engineering', [['A', 'IFR', 130], ['B', 'IFA', 150], ['0', 'IFC', 170]], /loop/i, 15, 10]]
+    .forEach(([no, title, disc, type, orig, list, re, prep, rv]) => { const d = NX.addDoc(p, { no, title, disc, type, act: tk(re), added: p.start }); Object.assign(d, { orig, prep, rv, plan: [] }); planAdd(no, list); });
   // material control: base MTO, an IFC revision, purchase orders and some receipts
   {
     const byCode = c => (p.tasks.find(t => t.code === c) || {}).id || '';
