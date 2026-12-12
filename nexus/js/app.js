@@ -155,7 +155,7 @@ const ROW = 28;
 const ZOOM = { day: 22, week: 5, month: 1.4 };
 
 const App = window.NXApp = {
-  p: null, S: null, sel: new Set(), cur: null, col: 3, tab: 'schedule', zoom: 'week', undo: [], redo: [], collapsed: new Set(),
+  p: null, S: null, sel: new Set(), cur: null, col: 3, tab: 'settings', zoom: 'week', undo: [], redo: [], collapsed: new Set(),
   critOnly: false, q: '', est: true, root: null, editing: null,
 
   /* ---------- lifecycle ---------- */
