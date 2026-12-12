@@ -150,7 +150,7 @@ const COLS = [
   { k: 'mh', h: 'MH', w: 70, ed: 'num', leaf: 1, cls: 'r' },
   { k: 'pct', h: '%', w: 52, cls: 'r' }
 ];
-const TAB_ICONS = {"settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "mci": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>", "po": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2Z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>", "mid": "<path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
+const TAB_ICONS = {"org": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"3\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"15\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><path d=\"M12 8v4M6 16v-4h12v4\"/>", "settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "mci": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>", "po": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2Z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>", "mid": "<path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
 const ROW = 28;
 const ZOOM = { day: 22, week: 5, month: 1.4 };
 
@@ -183,6 +183,7 @@ const App = window.NXApp = {
     const p = NX.example(); p.example = true; Store.put(p, true); return p;
   },
   open(p) {
+    App.oz = null; App.ocenter = true; App.orgCol = new Set(); App.odept = ''; App.oq = '';
     const filled = NX.topUpExample(p);
     if (filled.length) { Store.put(p); setTimeout(() => App.toast('Sample data added to your copy: ' + filled.join(', ')), 300); }
     App.p = p; App.sel.clear(); App.cur = null; App.undo = []; App.redo = []; App.collapsed.clear();
@@ -234,7 +235,7 @@ const App = window.NXApp = {
 <header class="nx-top">
   <span class="brand">${window.NX_LOGO || ''}<span>Nexus</span></span>
   <nav class="tabs" role="tablist">
-  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI'], ['po', 'PO'], ['mid', 'Material ID']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : k === 'po' ? ' title="Purchase orders"' : k === 'mid' ? ' title="Material identification: tags, drawings and issues to site"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${l}</span></button>`).join('')}
+  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['org', 'Org chart'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI'], ['po', 'PO'], ['mid', 'Material ID']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'org' ? ' title="Project organogram: who reports to whom"' : k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : k === 'po' ? ' title="Purchase orders"' : k === 'mid' ? ' title="Material identification: tags, drawings and issues to site"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${l}</span></button>`).join('')}
   </nav>
   <button class="btn ic theme" data-act="theme" id="nx-theme" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button>
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
@@ -277,6 +278,7 @@ const App = window.NXApp = {
 <section class="pane" data-pane="mci"></section>
 <section class="pane" data-pane="po"></section>
 <section class="pane" data-pane="mid"></section>
+<section class="pane" data-pane="org"></section>
 <section class="pane" data-pane="settings"></section>
 <p class="foot">${window.NX_INCLAUDE ? 'Your projects are stored in this browser and, when you are signed in to Claude, in your account.' : 'Your projects are stored only in this browser.'} Export a backup to keep your own copy.</p>
 <dialog id="nx-dlg"></dialog>
@@ -702,12 +704,12 @@ const App = window.NXApp = {
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
     { const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
       $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)} · ${x.n} row${x.n === 1 ? '' : 's'}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
-      $('#nx-pbt', R).textContent = { settings: 'Name, dates, deadline and currency; start a new project here', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing' }[App.tab] || ''; }
+      $('#nx-pbt', R).textContent = { settings: 'Name, dates, deadline and currency; start a new project here', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing', org: 'Who is who on this project, from the top down' }[App.tab] || ''; }
     const bn = $('#nx-banner', R);
     bn.hidden = !p.example || App.tab !== 'schedule';
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
-    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, po: App.renderPo, mid: App.renderMid, settings: App.renderSettings })[App.tab]();
+    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, po: App.renderPo, mid: App.renderMid, org: App.renderOrg, settings: App.renderSettings })[App.tab]();
   },
 
   renderSchedule() {
@@ -1553,6 +1555,190 @@ const App = window.NXApp = {
       ${res.upd.map(u => `<tr><td class="mono">${esc(u.o.no)}</td><td><small class="mute">Update</small></td><td>${esc(u.o.title || u.d.title)}</td><td>${esc(u.o.plan ? NX.dciPlanText({ plan: u.o.plan }) : NX.dciPlanText(u.d))}</td><td>${esc(u.ch.map(c => F[c] || c).join(', '))}</td></tr>`).join('')}
       </tbody></table></div>`,
     [['Apply', () => { App.commit(pp => { NX.dciApplyTable(pp, res); }, 'settings'); App.toast(`Register updated: ${res.add.length} added, ${res.upd.length} updated`); }]]);
+  },
+
+  /* ---------- Org chart: the project team, top down ---------- */
+  orgCardHTML(x, T, opts) {
+    const d = NX.orgDept(x.dept), kids = T.kids.get(x.id) || [], col = App.orgCol.has(x.id);
+    const ini = (x.name || x.role || '?').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    const q = (App.oq || '').toLowerCase(), hit = q && [x.name, x.role, x.company, x.dept].join(' ').toLowerCase().includes(q);
+    const team = n => { let c = 0; const w = i => (T.kids.get(i) || []).forEach(k => { c++; w(k.id); }); w(n); return c; };
+    return `<div class="oc${kids.length ? ' hk' : ''}${hit ? ' hit' : ''}${!x.name ? ' vac' : ''}${App.odept && App.odept !== x.dept ? ' dim' : ''}" style="--dc:${d[1]}" data-oid="${esc(x.id)}" ${opts && opts.print ? '' : 'draggable="true" tabindex="0"'} title="${esc([x.name || 'Vacant', x.role, x.dept, x.company, x.email, x.phone].filter(Boolean).join('\n'))}">
+      <span class="av" aria-hidden="true">${x.name ? esc(ini) : '?'}</span>
+      <span class="ot1"><b class="onm">${esc(x.name || 'Vacant')}</b><span class="orl">${esc(x.role || 'No role')}</span>${x.company ? `<small class="oco">${esc(x.company)}</small>` : ''}</span>
+      ${opts && opts.print ? '' : `<span class="oa"><button type="button" data-oadd="${esc(x.id)}" title="Add someone who reports to ${esc(x.name || x.role)}" aria-label="Add a report">+</button><button type="button" data-oedit="${esc(x.id)}" title="Edit" aria-label="Edit ${esc(x.name || x.role)}">✎</button></span>`}
+      ${kids.length ? `<button type="button" class="ox" ${opts && opts.print ? 'disabled' : `data-ocol="${esc(x.id)}"`} title="${col ? 'Show' : 'Hide'} the ${team(x.id)} people below" aria-expanded="${!col}">${col ? '▸ ' + team(x.id) : '▾ ' + kids.length}</button>` : ''}
+    </div>`;
+  },
+  orgTreeHTML(p, opts) {
+    const T = NX.orgTree(p);
+    const node = x => {
+      const kids = T.kids.get(x.id) || [], col = App.orgCol.has(x.id) && !(opts && opts.print);
+      const stack = kids.length > 2 && kids.every(k => !(T.kids.get(k.id) || []).length);
+      return `<li>${App.orgCardHTML(x, T, opts)}${kids.length && !col ? `<ul class="${stack ? 'vl' : ''}">${kids.map(node).join('')}</ul>` : ''}</li>`;
+    };
+    return `<div class="ot"><ul>${T.roots.map(node).join('')}</ul></div>`;
+  },
+  renderOrg() {
+    const el = $('[data-pane=org]', App.root), { p } = App;
+    const L = NX.org(p), T = NX.orgTree(p);
+    const prev = $('#org-wrap', el), keep = prev ? [prev.scrollLeft, prev.scrollTop] : null;
+    App.orgCol = App.orgCol || new Set(); App.oview = App.oview || 'chart';
+    const depts = NX.ORG_DEPTS.filter(([d]) => L.some(x => x.dept === d));
+    const cos = [...new Set(L.map(x => x.company).filter(Boolean))];
+    const vac = L.filter(x => !x.name).length;
+    const nameOf = id => { const o = L.find(x => x.id === id); return o ? (o.name || 'Vacant') + ' · ' + o.role : ''; };
+    el.innerHTML = `<div class="ph"><div><h2>Org chart</h2><p class="hint">The project team from the top down. Add the person at the top first, then use <b>+</b> on any card to add someone who reports to them. Click a card to edit it; drag it onto another card to change who they report to.</p></div>
+      <div class="pc"><button class="btn pri" id="org-add">+ Add person</button>${!L.length ? '<button class="btn" id="org-start">Start from a typical EPC structure</button>' : ''}<button class="btn" id="org-up">Upload list</button><button class="btn" id="org-tpl">List template</button>${L.length ? '<button class="btn" id="org-csv">Export CSV</button><button class="btn" id="org-print">Print or PDF</button>' : ''}</div></div>
+    ${L.length ? `<div class="kpis" style="margin-bottom:10px">
+      <div class="kpi"><span>People</span><b>${L.length - vac}</b><em>${vac ? `${vac} vacant position${vac === 1 ? '' : 's'}` : 'every position filled'}</em></div>
+      <div class="kpi"><span>Departments</span><b>${depts.length}</b><em>${esc(depts.map(d => d[0]).slice(0, 4).join(', '))}${depts.length > 4 ? '…' : ''}</em></div>
+      <div class="kpi"><span>Companies</span><b>${cos.length}</b><em>${esc(cos.slice(0, 2).join(', ') || 'none entered')}${cos.length > 2 ? '…' : ''}</em></div>
+      <div class="kpi"><span>Levels</span><b>${T.levels}</b><em>from the top to the furthest report</em></div></div>
+    <div class="pc org-tools">
+      <div class="seg" role="group" aria-label="View">${[['chart', 'Chart'], ['list', 'List']].map(([k, l]) => `<button class="btn${App.oview === k ? ' on' : ''}" data-oview="${k}" aria-pressed="${App.oview === k}">${l}</button>`).join('')}</div>
+      <input type="search" id="org-q" placeholder="Find a person, role or company" value="${esc(App.oq || '')}" aria-label="Find a person">
+      <div class="odl">${depts.map(([d, c]) => `<button type="button" class="odc${App.odept === d ? ' on' : ''}" style="--dc:${c}" data-odept="${esc(d)}" title="Highlight ${esc(d)}"><i></i>${esc(d)} <b>${L.filter(x => x.dept === d).length}</b></button>`).join('')}</div>
+      ${App.oview === 'chart' ? `<div class="seg ozm" role="group" aria-label="Zoom"><button class="btn" data-oz="-" title="Zoom out" aria-label="Zoom out">−</button><button class="btn" data-oz="1" title="Actual size">${Math.round((App.oz || 1) * 100)}%</button><button class="btn" data-oz="+" title="Zoom in" aria-label="Zoom in">+</button><button class="btn" data-oz="fit" title="Fit the whole chart on screen">Fit</button></div><button class="btn" id="org-exp">${App.orgCol.size ? 'Expand all' : 'Collapse all'}</button>` : ''}
+    </div>` : ''}
+    ${!L.length ? `<div class="card oempty"><div class="oe-art" aria-hidden="true"><span></span><i></i><span></span><span></span><span></span></div><h3>No one in the org chart yet</h3><p class="hint">Start with the person at the top, such as the Project Director, then add the people who report to them. Or start from a typical EPC structure and fill in the names.</p>
+      <div class="pc" style="justify-content:center"><button class="btn pri" data-oempty="add">Add the person at the top</button><button class="btn" data-oempty="start">Start from a typical EPC structure</button></div></div>`
+    : App.oview === 'chart' ? `<div class="owrap${App.oq ? ' searching' : ''}" id="org-wrap"><div class="ozoom" style="zoom:${App.oz || 1}">${App.orgTreeHTML(p)}</div><div class="otop" data-odrop="" title="Drop a card here to put that person at the top">Drop here to place at the top level</div></div>`
+    : `<div class="scroll"><table class="tbl mp org"><thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Department</th><th>Reports to</th><th>Company</th><th>Email</th><th>Phone</th><th class="r">Reports</th><th></th></tr></thead><tbody>
+      ${(() => { const out = []; const walk = (x, lv) => { out.push([x, lv]); if (!App.orgCol.has(x.id)) (T.kids.get(x.id) || []).forEach(k => walk(k, lv + 1)); }; T.roots.forEach(r => walk(r, 0)); return out; })().filter(([x]) => !App.oq || [x.name, x.role, x.company, x.dept].join(' ').toLowerCase().includes(App.oq.toLowerCase())).map(([x, lv]) => `<tr data-id="${esc(x.id)}">
+        <td class="mono">${esc(x.id)}</td>
+        <td><span class="olv" style="padding-left:${lv * 16}px"><i style="background:${NX.orgDept(x.dept)[1]}"></i><input class="cell" data-f="name" value="${esc(x.name)}" placeholder="Vacant" aria-label="Name"></span></td>
+        <td><input class="cell" data-f="role" value="${esc(x.role)}" list="org-roles" aria-label="Role of ${esc(x.name || x.id)}"></td>
+        <td><select class="cell" data-f="dept" aria-label="Department of ${esc(x.name || x.id)}">${NX.ORG_DEPTS.map(([d]) => `<option ${d === x.dept ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></td>
+        <td><select class="cell" data-f="parent" aria-label="${esc(x.name || x.id)} reports to"><option value="">Top of the chart</option>${L.filter(o => o.id !== x.id && NX.orgCanMove(p, x.id, o.id)).map(o => `<option value="${esc(o.id)}" ${o.id === x.parent ? 'selected' : ''}>${esc(nameOf(o.id))}</option>`).join('')}</select></td>
+        <td><input class="cell" data-f="company" value="${esc(x.company)}" list="org-cos" aria-label="Company of ${esc(x.name || x.id)}"></td>
+        <td><input class="cell" data-f="email" type="email" value="${esc(x.email)}" aria-label="Email of ${esc(x.name || x.id)}"></td>
+        <td><input class="cell" data-f="phone" value="${esc(x.phone)}" aria-label="Phone of ${esc(x.name || x.id)}"></td>
+        <td class="r">${(T.kids.get(x.id) || []).length || ''}</td>
+        <td class="r nowrap"><button class="btn sm" data-oadd="${esc(x.id)}">+ Report</button> <button class="btn sm danger" data-odel="${esc(x.id)}">Delete</button></td></tr>`).join('')}
+      </tbody></table></div>`}
+    <datalist id="org-roles">${NX.ORG_ROLES.map(r => `<option value="${esc(r)}">`).join('')}</datalist><datalist id="org-cos">${[...new Set([...cos, 'EPC contractor', 'Owner (client)'])].map(c => `<option value="${esc(c)}">`).join('')}</datalist>`;
+    const wrap = $('#org-wrap', el);
+    if (wrap) {
+      if (App.oz == null) { const sw = $('.ot', wrap).scrollWidth, fit = Math.max(0.5, Math.min(1, Math.floor((wrap.clientWidth - 40) / sw * 20) / 20)); App.oz = fit; $('.ozoom', wrap).style.zoom = fit; const zb = $('[data-oz="1"]', el); if (zb) zb.textContent = Math.round(fit * 100) + '%'; App.ocenter = true; }
+      if (App.ocenter !== false || !keep) { wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2; App.ocenter = false; } else { wrap.scrollLeft = keep[0]; wrap.scrollTop = keep[1]; }
+    }
+    const on = (sel, ev, fn) => { const n = $(sel, el); if (n) n.addEventListener(ev, fn); };
+    on('#org-add', 'click', () => App.orgEdit(null, ''));
+    on('#org-start', 'click', () => App.orgStart());
+    on('#org-up', 'click', () => App.orgUpload());
+    on('#org-tpl', 'click', () => { const t = NX.toCSV(NX.orgTemplateRows()); saveFile('nexus-org-chart-template.csv', t, t); });
+    on('#org-csv', 'click', () => { const t = NX.toCSV(NX.orgRows(p)); saveFile(App.fname('csv').replace(/\.csv$/, '-org-chart.csv'), t, t); });
+    on('#org-print', 'click', () => App.orgPrint());
+    on('#org-exp', 'click', () => { if (App.orgCol.size) App.orgCol.clear(); else T.kids.forEach((v, k) => { if (!T.roots.some(r => r.id === k)) App.orgCol.add(k); }); App.renderOrg(); });
+    on('#org-q', 'input', e => { App.oq = e.target.value; const pos = e.target.selectionStart; App.renderOrg(); const n = $('#org-q', el); n.focus(); n.setSelectionRange(pos, pos); const h = $('.oc.hit', el); if (h) h.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+    el.onclick = e => {
+      const b = e.target.closest('[data-oadd],[data-oedit],[data-ocol],[data-oview],[data-odept],[data-oz],[data-odel],[data-oempty]'); if (!b) { const c = e.target.closest('.oc[data-oid]'); if (c && !e.target.closest('button') && e.detail === 1) App.orgEdit(c.dataset.oid); return; }
+      const ds = b.dataset;
+      if (ds.oadd != null) return App.orgEdit(null, ds.oadd);
+      if (ds.oedit) return App.orgEdit(ds.oedit);
+      if (ds.ocol) { App.orgCol.has(ds.ocol) ? App.orgCol.delete(ds.ocol) : App.orgCol.add(ds.ocol); return App.renderOrg(); }
+      if (ds.oview) { App.oview = ds.oview; return App.renderOrg(); }
+      if (ds.odept) { App.odept = App.odept === ds.odept ? '' : ds.odept; return App.renderOrg(); }
+      if (ds.oz) { App.oz = ds.oz === 'fit' ? null : ds.oz === '1' ? 1 : Math.max(0.4, Math.min(1.6, Math.round(((App.oz || 1) + (ds.oz === '+' ? 0.1 : -0.1)) * 10) / 10)); App.ocenter = true; return App.renderOrg(); }
+      if (ds.oempty) return ds.oempty === 'add' ? App.orgEdit(null, '') : App.orgStart();
+      if (ds.odel) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm'; return; } const x = L.find(o => o.id === ds.odel); App.commit(pp => NX.orgRemove(pp, ds.odel), 'settings'); App.toast(`Removed ${x.name || x.role}; their reports now report to the next person up`); }
+    };
+    el.onkeydown = e => { const c = e.target.closest && e.target.closest('.oc[data-oid]'); if (c && e.key === 'Enter') { e.preventDefault(); App.orgEdit(c.dataset.oid); } };
+    // drag a card onto another to change who they report to
+    let drag = null;
+    el.ondragstart = e => { const c = e.target.closest('.oc[data-oid]'); if (!c) return; drag = c.dataset.oid; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', drag); } catch (err) {} el.classList.add('odragging'); };
+    el.ondragend = () => { drag = null; el.classList.remove('odragging'); $$('.drop', el).forEach(n => n.classList.remove('drop')); };
+    el.ondragover = e => { const t = e.target.closest('.oc[data-oid],[data-odrop]'); if (!t || !drag) return; const to = t.dataset.oid || ''; if (to === drag || !NX.orgCanMove(p, drag, to)) return; e.preventDefault(); $$('.drop', el).forEach(n => n !== t && n.classList.remove('drop')); t.classList.add('drop'); };
+    el.ondragleave = e => { const t = e.target.closest('.drop'); if (t && !t.contains(e.relatedTarget)) t.classList.remove('drop'); };
+    el.ondrop = e => {
+      const t = e.target.closest('.oc[data-oid],[data-odrop]'); if (!t || !drag) return; e.preventDefault();
+      const id = drag, to = t.dataset.oid || ''; drag = null;
+      if (to === id || !NX.orgCanMove(p, id, to)) return;
+      const x = L.find(o => o.id === id), m = L.find(o => o.id === to);
+      App.commit(pp => { pp.org.find(o => o.id === id).parent = to; }, 'settings');
+      App.toast(m ? `${x.name || x.role} now reports to ${m.name || m.role}` : `${x.name || x.role} is now at the top`);
+    };
+    const tb = $('table.org', el);
+    if (tb) tb.addEventListener('change', e => {
+      const inp = e.target.closest('.cell'); if (!inp) return;
+      const id = inp.closest('tr').dataset.id, f = inp.dataset.f, v = inp.value.trim();
+      if (f === 'parent' && !NX.orgCanMove(p, id, v)) { App.toast('That would make a loop'); return App.renderOrg(); }
+      App.commit(pp => { const x = pp.org.find(o => o.id === id); if (!x) return false; x[f] = v; }, 'settings');
+    });
+  },
+  orgEdit(id, parent) {
+    const p = App.p, L = NX.org(p), x = id ? L.find(o => o.id === id) : null;
+    const up = x ? x.parent : parent || '', boss = L.find(o => o.id === up);
+    const dept = x ? x.dept : boss ? boss.dept : 'Management';
+    const can = L.filter(o => !x || (o.id !== x.id && NX.orgCanMove(p, x.id, o.id)));
+    const cos = [...new Set([...L.map(o => o.company).filter(Boolean), 'EPC contractor', 'Owner (client)'])];
+    const people = [...new Set((p.people || []).map(o => o.name).filter(Boolean))];
+    const html = `<div class="mpf oform">
+      <label>Name<input id="of-name" value="${esc(x ? x.name : '')}" list="of-people" placeholder="Leave empty for a vacant position"></label>
+      <label>Role<input id="of-role" value="${esc(x ? x.role : '')}" list="org-roles2" placeholder="e.g. Construction Manager" required></label>
+      <label>Department<select id="of-dept">${NX.ORG_DEPTS.map(([d]) => `<option ${d === dept ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
+      <label>Reports to<select id="of-up"><option value="">Nobody (top of the chart)</option>${can.map(o => `<option value="${esc(o.id)}" ${o.id === up ? 'selected' : ''}>${esc((o.name || 'Vacant') + ' · ' + o.role)}</option>`).join('')}</select></label>
+      <label>Company<input id="of-co" value="${esc(x ? x.company : (boss && boss.company) || '')}" list="of-cos"></label>
+      <label>Email<input id="of-em" type="email" value="${esc(x ? x.email : '')}"></label>
+      <label>Phone<input id="of-ph" value="${esc(x ? x.phone : '')}"></label>
+      <label class="w2">Notes<input id="of-note" value="${esc(x ? x.note : '')}" placeholder="Optional, e.g. based on site, joins in March"></label></div>
+      <datalist id="org-roles2">${NX.ORG_ROLES.map(r => `<option value="${esc(r)}">`).join('')}</datalist><datalist id="of-cos">${cos.map(c => `<option value="${esc(c)}">`).join('')}</datalist><datalist id="of-people">${people.map(c => `<option value="${esc(c)}">`).join('')}</datalist>`;
+    const save = (d, again) => {
+      const g = s => d.querySelector(s).value.trim();
+      if (!g('#of-role') && !g('#of-name')) { App.toast('Enter a name or a role'); return false; }
+      const o = { name: g('#of-name'), role: g('#of-role'), dept: g('#of-dept'), parent: g('#of-up'), company: g('#of-co'), email: g('#of-em'), phone: g('#of-ph'), note: g('#of-note') };
+      let nid = id;
+      App.commit(pp => { if (x) Object.assign(pp.org.find(q => q.id === id), o); else nid = NX.orgAdd(pp, o).id; }, 'settings');
+      if (o.parent) App.orgCol.delete(o.parent);
+      App.toast(x ? `Saved ${o.name || o.role}` : `Added ${o.name || o.role}`);
+      if (again) { setTimeout(() => App.orgEdit(null, o.parent), 0); return; }
+      setTimeout(() => { const c = $(`.oc[data-oid="${nid}"]`, App.root); if (c) { c.scrollIntoView({ block: 'nearest', inline: 'center' }); c.classList.add('flash'); } }, 50);
+    };
+    const acts = [[x ? 'Save' : 'Add person', d => save(d)]];
+    if (!x) acts.push(['Add and add another', d => save(d, true)]);
+    if (x) acts.push(['Add a report', () => { setTimeout(() => App.orgEdit(null, x.id), 0); }], ['Remove from the chart', () => { App.commit(pp => NX.orgRemove(pp, x.id), 'settings'); App.toast(`Removed ${x.name || x.role}; their reports now report to the next person up`); }]);
+    App.dialog(x ? `Edit: ${x.name || x.role}` : boss ? `Add someone who reports to ${boss.name || boss.role}` : 'Add a person', html, acts);
+    setTimeout(() => { const n = $('#of-name', App.root); if (n) n.focus(); }, 30);
+  },
+  orgStart() {
+    App.dialog('Start from a typical EPC structure', `<p>Adds ${NX.ORG_STARTER.length} positions with their reporting lines: ${esc(NX.ORG_STARTER.map(r => r[0]).join(', '))}. They start as vacant; click a card to put a name in, and add or remove positions as you need.</p>
+      <div class="mpf dcir"><label class="w3">Company<input id="os-co" value="EPC contractor"></label></div>`,
+    [['Add the structure', d => { const co = d.querySelector('#os-co').value.trim(); App.commit(pp => NX.orgStarter(pp, co), 'settings'); App.toast('Structure added. Click a card to fill in the name.'); }]]);
+  },
+  orgUpload() {
+    App.dialog('Upload the team list', `<p>CSV or Excel, one row per person. Columns are matched by their headings: Name, Role, Department, Reports to, Company, Email, Phone, Notes. <b>Reports to</b> can be the manager's name or role. Download the list template to start.</p>
+      <p class="hint">A name already in the chart is updated. Department is one of: ${esc(NX.ORG_DEPTS.map(d => d[0]).join(', '))}.</p>
+      <div class="mpf dcir"><label class="w3">Team list<input id="ou-f" type="file" accept=".csv,.txt,.xlsx,.xls"></label></div>`,
+    [['Check the file', async dlg => {
+      const f = dlg.querySelector('#ou-f').files[0]; if (!f) { App.toast('Choose the file'); return false; }
+      let res;
+      try {
+        const ext = (f.name.split('.').pop() || '').toLowerCase(); let rows;
+        if (ext === 'xlsx' || ext === 'xls') { const X = await loadXLSX(); const wb = X.read(await f.arrayBuffer(), { type: 'array' }); rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }); }
+        else rows = NX.csvParse(await f.text());
+        res = NX.orgFromTable(App.p, rows);
+      } catch (err) { App.toast(err.message || 'The file could not be read'); return false; }
+      if (!res.add.length && !res.upd.length) { App.toast(res.warn[0] || 'No people were found in the file'); return false; }
+      setTimeout(() => App.dialog('Team list: check before applying', `<p>Read from ${esc(f.name)}.</p>
+        <div class="kpis dk"><div class="kpi"><span>New people</span><b>${res.add.length}</b></div><div class="kpi"><span>Updated</span><b>${res.upd.length}</b></div><div class="kpi"><span>Warnings</span><b>${res.warn.length}</b></div></div>
+        ${res.warn.length ? `<ul class="cwarn">${res.warn.slice(0, 10).map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+        <div class="scroll" style="max-height:320px"><table class="tbl hist"><thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Reports to</th><th></th></tr></thead><tbody>
+        ${[...res.add.map(o => [o, 'New']), ...res.upd.map(u => [u.o, 'Update'])].map(([o, k]) => `<tr><td>${esc(o.name || 'Vacant')}</td><td>${esc(o.role)}</td><td>${esc(o.dept || '')}</td><td>${esc(o.up)}</td><td>${k === 'New' ? '<em class="tag">New</em>' : '<small class="mute">Update</small>'}</td></tr>`).join('')}</tbody></table></div>`,
+        [['Apply', () => { App.commit(pp => NX.orgApplyTable(pp, res), 'settings'); App.toast(`Org chart updated: ${res.add.length} added, ${res.upd.length} updated`); }]]), 0);
+    }]]);
+  },
+  orgPrint() {
+    const p = App.p, html = `<div class="oprint"><h2>${esc(p.name)}: project org chart</h2><p>${esc(NX.fmtD(NX.dn(NX.today())))} · ${NX.org(p).length} positions</p>${App.orgTreeHTML(p, { print: true })}</div>`;
+    const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
+    App.dialog('Print or save the org chart', '<p>Print uses landscape pages; choose "Save as PDF" in the print dialog for a PDF. The downloaded file opens in any browser and prints the same way.</p>', [
+      ['Print', () => {
+        let host = document.getElementById('nx-print'); if (!host) { host = document.createElement('div'); host.id = 'nx-print'; document.body.appendChild(host); }
+        host.innerHTML = `<style>@page{size:landscape;margin:10mm}</style>${html}`; document.body.classList.add('printing');
+        const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+        window.addEventListener('afterprint', done); setTimeout(() => { try { window.print(); } catch (e) { App.toast('Printing is blocked in this view. Use Download instead.'); } setTimeout(done, 1500); }, 50);
+      }],
+      ['Download', () => { const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(p.name)} org chart</title><style>${css}\n@page{size:landscape;margin:10mm}body{margin:16px;overflow:auto}</style></head><body>${html}</body></html>`; saveFile(App.fname('html').replace(/\.html$/, '-org-chart.html'), doc, doc); }]]);
   },
 
   /* ---------- MCI: material control index ---------- */

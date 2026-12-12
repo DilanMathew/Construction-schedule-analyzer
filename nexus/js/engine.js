@@ -1360,7 +1360,7 @@ NX.toXLSX = (S, XLSX) => {
 NX.templateXLSX = (XLSX) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.templateRows()), 'Schedule'); return XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); };
 
 /* ---------- example project ---------- */
-NX.EXAMPLE_V = 4;
+NX.EXAMPLE_V = 5;
 NX.example = () => {
   const p = NX.newProject('Example: gas compression station expansion');
   const t0 = dn(today());
@@ -1547,9 +1547,80 @@ NX.example = () => {
   note('EI1010', 'Pull from drums tagged on the Material ID tab; issue by cable schedule.');
   for (const d of p.docs) for (const r of d.revs) { r.sample = true; r.name = d.no + '_Rev' + r.rev + '.pdf'; r.size = NX.dciSampleFile(p, d, r).length; }
   for (const r of p.mci.revs) r.file = { sample: true, name: 'MTO_Rev' + r.rev + '.csv', size: NX.mtoAtRev(p, r.rev).length };
+  // project team, top down
+  {
+    const by = {}, C = 'EPC contractor';
+    [['Daniel Okafor', 'Project Director', 'Management', '', C], ['Maria Lindqvist', 'Project Manager', 'Management', 'Project Director', C],
+     ['Hannah Weber', 'Client Representative', 'Client', '', 'Owner (client)'], ['Ravi Menon', 'Engineering Manager', 'Engineering', 'Project Manager', C],
+     ['Sofia Costa', 'Procurement Manager', 'Procurement', 'Project Manager', C], ['Tom Brennan', 'Construction Manager', 'Construction', 'Project Manager', C],
+     ['Aisha Rahman', 'Project Controls Manager', 'Project controls', 'Project Manager', C], ['Lucas Moreau', 'HSE Manager', 'HSE', 'Project Manager', C],
+     ['Priya Nair', 'QA/QC Manager', 'QA/QC', 'Project Manager', C], ['Ken Watanabe', 'Commissioning Manager', 'Commissioning', 'Project Manager', C],
+     ['Elena Petrova', 'Lead Process Engineer', 'Engineering', 'Engineering Manager', C], ['Omar Haddad', 'Lead Piping Engineer', 'Engineering', 'Engineering Manager', C], ['Grace Liu', 'Lead Electrical Engineer', 'Engineering', 'Engineering Manager', C],
+     ['Marco Rossi', 'Buyer', 'Procurement', 'Procurement Manager', C], ['Fatima Zahra', 'Expediter', 'Procurement', 'Procurement Manager', C],
+     ['Jack Murphy', 'Site Manager', 'Construction', 'Construction Manager', C], ['Ahmed Saleh', 'Piping Supervisor', 'Construction', 'Site Manager', C], ['Peter Novak', 'E&I Supervisor', 'Construction', 'Site Manager', C], ['Carlos Mendes', 'Civil Supervisor', 'Construction', 'Site Manager', 'Groundworks Ltd (subcontractor)'],
+     ['Nadia Karim', 'Planning Engineer', 'Project controls', 'Project Controls Manager', C], ['Ben Carter', 'Document Controller', 'Project controls', 'Project Controls Manager', C],
+     ['Sam Osei', 'HSE Officer', 'HSE', 'HSE Manager', C], ['Ivan Horvat', 'Welding Inspector', 'QA/QC', 'QA/QC Manager', C], ['Mei Tanaka', 'Commissioning Engineer', 'Commissioning', 'Commissioning Manager', C]]
+      .forEach(([name, role, dept, up, company]) => { by[role] = NX.orgAdd(p, { name, role, dept, company, parent: up ? by[up].id : '', email: name.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com' }); });
+  }
   p.exv = NX.EXAMPLE_V;
   p.deadline = ds(NX.schedule(p).finishDate);
   return p;
+};
+
+/* Org chart: the project team, top down. Each person reports to one other person (or is at the top). */
+NX.ORG_DEPTS = [['Management', '#2563eb'], ['Engineering', '#4f46e5'], ['Procurement', '#0284c7'], ['Construction', '#d97706'], ['HSE', '#16a34a'], ['QA/QC', '#e11d48'], ['Project controls', '#7c3aed'], ['Commissioning', '#0891b2'], ['Client', '#475569'], ['Subcontractor', '#a16207'], ['Other', '#64748b']];
+NX.ORG_ROLES = ['Project Director', 'Project Manager', 'Deputy Project Manager', 'Engineering Manager', 'Procurement Manager', 'Construction Manager', 'Site Manager', 'HSE Manager', 'QA/QC Manager', 'Project Controls Manager', 'Commissioning Manager', 'Planning Engineer', 'Cost Engineer', 'Document Controller', 'Lead Process Engineer', 'Lead Mechanical Engineer', 'Lead Piping Engineer', 'Lead Civil / Structural Engineer', 'Lead Electrical Engineer', 'Lead Instrument Engineer', 'Buyer', 'Expediter', 'Logistics Coordinator', 'Materials Controller', 'Piping Supervisor', 'Mechanical Supervisor', 'E&I Supervisor', 'Civil Supervisor', 'Steel Erection Supervisor', 'HSE Officer', 'QC Inspector', 'Welding Inspector', 'Commissioning Engineer', 'Client Representative', 'Foreman', 'Storekeeper'];
+NX.orgDept = d => NX.ORG_DEPTS.find(x => x[0] === d) || NX.ORG_DEPTS[NX.ORG_DEPTS.length - 1];
+NX.org = p => { p.org = p.org || []; if (p.orgSeq == null) p.orgSeq = p.org.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0); return p.org; };
+NX.orgAdd = (p, o) => {
+  NX.org(p); p.orgSeq++;
+  const x = { id: 'OR-' + String(p.orgSeq).padStart(3, '0'), name: String(o.name || '').trim(), role: String(o.role || '').trim(), dept: o.dept || 'Other', company: String(o.company || '').trim(), email: String(o.email || '').trim(), phone: String(o.phone || '').trim(), parent: o.parent || '', note: String(o.note || '').trim() };
+  p.org.push(x); return x;
+};
+/* Children by parent; a person whose manager is missing (or who would close a loop) is shown at the top. */
+NX.orgTree = p => {
+  const L = NX.org(p), ids = new Set(L.map(x => x.id)), kids = new Map(), roots = [];
+  const up = x => { const seen = new Set([x.id]); let c = x; while (c && c.parent && ids.has(c.parent)) { if (seen.has(c.parent)) return false; seen.add(c.parent); c = L.find(o => o.id === c.parent); } return true; };
+  for (const x of L) { if (x.parent && ids.has(x.parent) && up(x)) { if (!kids.has(x.parent)) kids.set(x.parent, []); kids.get(x.parent).push(x); } else roots.push(x); }
+  const depth = (x, d) => Math.max(d, ...(kids.get(x.id) || []).map(k => depth(k, d + 1)));
+  const levels = roots.length ? Math.max(...roots.map(r => depth(r, 1))) : 0;
+  return { kids, roots, levels };
+};
+NX.orgSub = (p, id) => { const T = NX.orgTree(p), out = new Set([id]), walk = i => (T.kids.get(i) || []).forEach(k => { out.add(k.id); walk(k.id); }); walk(id); return out; };
+NX.orgCanMove = (p, id, parent) => !parent || !NX.orgSub(p, id).has(parent);
+NX.orgRemove = (p, id) => { const x = NX.org(p).find(o => o.id === id); if (!x) return; for (const k of p.org) if (k.parent === id) k.parent = x.parent || ''; p.org = p.org.filter(o => o.id !== id); };
+NX.orgRows = p => { const L = NX.org(p), nm = id => { const o = L.find(x => x.id === id); return o ? o.name || o.role : ''; };
+  return [['ID', 'Name', 'Role', 'Department', 'Reports to', 'Company', 'Email', 'Phone', 'Notes'], ...L.map(x => [x.id, x.name, x.role, x.dept, nm(x.parent), x.company, x.email, x.phone, x.note])]; };
+NX.orgTemplateRows = () => [['Name', 'Role', 'Department', 'Reports to', 'Company', 'Email', 'Phone', 'Notes'],
+  ['A. Person', 'Project Manager', 'Management', '', 'EPC contractor', '', '', ''], ['B. Person', 'Construction Manager', 'Construction', 'A. Person', 'EPC contractor', '', '', 'Reports to can be a name or a role']];
+/* A starting structure for a typical EPC project: roles only, names to fill in. */
+NX.ORG_STARTER = [['Project Director', 'Management', ''], ['Project Manager', 'Management', 'Project Director'], ['Engineering Manager', 'Engineering', 'Project Manager'], ['Procurement Manager', 'Procurement', 'Project Manager'], ['Construction Manager', 'Construction', 'Project Manager'], ['Project Controls Manager', 'Project controls', 'Project Manager'], ['HSE Manager', 'HSE', 'Project Manager'], ['QA/QC Manager', 'QA/QC', 'Project Manager'], ['Commissioning Manager', 'Commissioning', 'Project Manager'], ['Planning Engineer', 'Project controls', 'Project Controls Manager'], ['Document Controller', 'Project controls', 'Project Controls Manager'], ['Site Manager', 'Construction', 'Construction Manager']];
+NX.orgStarter = (p, company) => { const by = {}; for (const [role, dept, up] of NX.ORG_STARTER) by[role] = NX.orgAdd(p, { name: '', role, dept, company: company || '', parent: up ? by[up].id : '' }); };
+/* Upload: one row per person; Reports to is a name or a role. Rows matching an existing name are updated. */
+NX.orgFromTable = (p, rows) => {
+  const H = (rows[0] || []).map(h => String(h).toLowerCase().replace(/[^a-z]/g, ''));
+  const col = (...k) => H.findIndex(h => k.some(x => h === x || h.startsWith(x)));
+  const c = { name: col('name', 'fullname', 'person'), role: col('role', 'position', 'title', 'designation'), dept: col('department', 'dept', 'function', 'discipline'), up: col('reportsto', 'reporting', 'manager', 'supervisor', 'lineman'), co: col('company', 'organisation', 'organization', 'employer'), em: col('email', 'mail'), ph: col('phone', 'mobile', 'tel', 'contact'), note: col('notes', 'note', 'remarks') };
+  const out = { add: [], upd: [], warn: [] };
+  if (c.name < 0 && c.role < 0) { out.warn.push('No Name or Role column found'); return out; }
+  rows.slice(1).forEach((r, k) => {
+    const g = i => i < 0 ? '' : String(r[i] ?? '').trim();
+    const o = { name: g(c.name), role: g(c.role), up: g(c.up), company: g(c.co), email: g(c.em), phone: g(c.ph), note: g(c.note), row: k + 2 };
+    if (!o.name && !o.role) return;
+    const dv = g(c.dept); if (dv) { const d = NX.ORG_DEPTS.find(x => x[0].toLowerCase() === dv.toLowerCase()); o.dept = d ? d[0] : 'Other'; if (!d) out.warn.push(`Row ${k + 2}: department "${dv}" is shown as Other`); }
+    const ex = o.name && NX.org(p).find(x => x.name.toLowerCase() === o.name.toLowerCase());
+    if (ex) out.upd.push({ x: ex, o }); else out.add.push(o);
+  });
+  const all = [...NX.org(p).map(x => ({ name: x.name, role: x.role })), ...out.add];
+  for (const o of [...out.add, ...out.upd.map(u => u.o)]) if (o.up && !all.some(x => (x.name && x.name.toLowerCase() === o.up.toLowerCase()) || (x.role && x.role.toLowerCase() === o.up.toLowerCase()))) out.warn.push(`Row ${o.row}: reports to "${o.up}" is not in the list; shown at the top`);
+  return out;
+};
+NX.orgApplyTable = (p, res) => {
+  const made = [];
+  for (const o of res.add) made.push([NX.orgAdd(p, { ...o, dept: o.dept || 'Other' }), o]);
+  for (const { x, o } of res.upd) { for (const f of ['role', 'company', 'email', 'phone', 'note']) if (o[f]) x[f] = o[f]; if (o.dept) x.dept = o.dept; made.push([x, o]); }
+  const L = NX.org(p), find = v => { const s = v.toLowerCase(); return L.find(x => x.name && x.name.toLowerCase() === s) || L.find(x => x.role && x.role.toLowerCase() === s); };
+  for (const [x, o] of made) if (o.up) { const m = find(o.up); if (m && m.id !== x.id && NX.orgCanMove(p, x.id, m.id)) x.parent = m.id; }
 };
 
 /* A user's own copy of an older example: fill the sections that are still empty with the
@@ -1571,6 +1642,7 @@ NX.topUpExample = p => {
     for (const r of m.revs || []) if (!r.file && E.mci.revs.some(x => x.rev === r.rev)) r.file = fix(E.mci.revs.find(x => x.rev === r.rev).file);
   }
   if (empty(p.norms)) { p.norms = E.norms; done.push('custom norms'); }
+  if (empty(p.org)) { p.org = E.org; p.orgSeq = E.orgSeq; done.push('org chart'); }
   for (const c of E.cals) { const o = (p.cals || []).find(x => x.id === c.id); if (o && empty(o.holidays) && !empty(c.holidays)) { o.holidays = c.holidays; done.push('holidays on ' + o.name); } }
   if (empty(p.people) && !empty(E.people)) { p.people = E.people; p.mpSeq = E.mpSeq; done.push('people'); }
   if (empty(p.equip) && !empty(E.equip)) { p.equip = E.equip; p.eqSeq = E.eqSeq; done.push('equipment'); }
