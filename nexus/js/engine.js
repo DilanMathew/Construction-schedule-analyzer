@@ -777,7 +777,16 @@ NX.structure = (p) => {
 };
 
 /* Duration from man-hours ÷ (crew × productive hours) when ticked; older files: whenever a crew is set. */
-NX.autoDur = t => +t.crew > 0 && (t.autoDur == null ? true : !!t.autoDur);
+/* Crews come from the Resources tab: a crew's size is the number of people assigned to it.
+   An activity can use a named crew (times a number of crews) or a crew size typed directly. */
+NX.crews = p => { const m = new Map(); for (const x of (p && p.people) || []) { const k = String(x.crew || '').trim(); if (!k) continue; const c = m.get(k) || { name: k, size: 0, crafts: {} }; c.size++; if (x.craft) c.crafts[x.craft] = (c.crafts[x.craft] || 0) + 1; m.set(k, c); } return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); };
+NX.taskCrew = (p, t) => {
+  if (t && t.crewName && p) { const c = NX.crews(p).find(o => o.name === t.crewName); if (c && c.size) return c.size * Math.max(1, +t.crewQty || 1); }
+  return +(t && t.crew) || 0;
+};
+NX.autoDur = (t, p) => (p ? NX.taskCrew(p, t) : +t.crew || (t.crewName ? 1 : 0)) > 0 && (t.autoDur == null ? true : !!t.autoDur);
+/* Fixed units per time: duration = work ÷ (crew × productive hours per day). */
+NX.calcDur = (mh, crew, hpd) => mh > 0 && crew > 0 ? Math.max(1, Math.ceil(mh / (crew * (hpd || 8)))) : 0;
 
 NX.taskMH = (t, p) => {
   const q = +t.qty || 0, nm = +t.norm || 0, pf = t.pf === '' || t.pf == null ? 1 : +t.pf;
@@ -843,7 +852,7 @@ NX.schedule = (p) => {
     if (x.sum) continue;
     x.mh = NX.taskMH(t, p);
     let d = t.type === 'milestone' ? 0 : Math.max(0, Math.round(+t.dur || 0));
-    if (t.type !== 'milestone' && NX.autoDur(t) && x.mh > 0) d = Math.max(1, Math.ceil(x.mh / (+t.crew * K.get(x.cal).hpd)));
+    if (t.type !== 'milestone' && NX.autoDur(t, p) && x.mh > 0) d = NX.calcDur(x.mh, NX.taskCrew(p, t), K.get(x.cal).hpd);
     x.dur = d;
     x.pct = NX.pctAt(t, statusN);
     x.emh = x.pct * x.mh;
@@ -1105,9 +1114,9 @@ NX.checks = (S) => {
   let cpOk = null;
   if (crit.length) {
     const t = T[crit[0].i];
-    const save = { dur: t.dur, crew: t.crew };
-    t.dur = (+t.dur || 0) + 600; t.crew = 0;
-    try { const S2 = NX.schedule(p); cpOk = S2.end - S.end >= 300 || (S.lim !== S.end); /* mixed calendars: the finish moves by roughly, not exactly, the delay */ } finally { t.dur = save.dur; t.crew = save.crew; }
+    const save = { dur: t.dur, crew: t.crew, crewName: t.crewName };
+    t.dur = (+t.dur || 0) + 600; t.crew = 0; t.crewName = '';
+    try { const S2 = NX.schedule(p); cpOk = S2.end - S.end >= 300 || (S.lim !== S.end); /* mixed calendars: the finish moves by roughly, not exactly, the delay */ } finally { t.dur = save.dur; t.crew = save.crew; t.crewName = save.crewName; }
     NX.fixCodes(p);
   }
   add('cpt', 'Critical path test', crit.slice(0, 1), cpOk == null ? null : cpOk ? 1 : 0, 1, cpOk, 'Delaying the first critical activity must delay the project finish.', 'bool');
@@ -1281,7 +1290,7 @@ NX.scheduleRows = (S) => {
   for (const l of p.links) { const a = predsOf.get(l.s) || []; a.push(NX.predText(l, codeOf.get(l.p))); predsOf.set(l.s, a); }
   const head = ['Level', 'WBS', 'Code', 'Name', 'Type', 'Duration', 'Start', 'Finish', 'Total float', 'Critical', 'Predecessors', 'Quantity', 'Unit', 'Norm', 'Factor', 'Crew', 'Man-hours', '% complete', 'Earned MH', 'Constraint', 'Constraint date'];
   const rows = p.tasks.map((t, i) => { const x = r[i]; return [t.lvl + 1, st.wbs[i], t.code, t.name, x.sum ? 'summary' : t.type, x.dur, ds(S.es(i)), ds(S.ef(i)), x.done ? '' : x.tf, x.crit ? 'yes' : '', (predsOf.get(t.id) || []).join(', '),
-    x.sum ? '' : t.qty || '', x.sum ? '' : t.unit, x.sum ? '' : t.norm || '', x.sum ? '' : t.pf, x.sum ? '' : t.crew || '', Math.round(x.mh * 10) / 10, Math.round(x.pct * 1000) / 10, Math.round(x.emh * 10) / 10, t.cstr, t.cdate]; });
+    x.sum ? '' : t.qty || '', x.sum ? '' : t.unit, x.sum ? '' : t.norm || '', x.sum ? '' : t.pf, x.sum ? '' : NX.taskCrew(p, t) || '', Math.round(x.mh * 10) / 10, Math.round(x.pct * 1000) / 10, Math.round(x.emh * 10) / 10, t.cstr, t.cdate]; });
   return [head, ...rows];
 };
 NX.templateRows = () => [['Level', 'Code', 'Name', 'Type', 'Duration', 'Predecessors', 'Quantity', 'Unit', 'Norm', 'Factor', 'Crew', 'Constraint', 'Constraint date'],
@@ -1351,7 +1360,7 @@ NX.toXLSX = (S, XLSX) => {
 NX.templateXLSX = (XLSX) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.templateRows()), 'Schedule'); return XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); };
 
 /* ---------- example project ---------- */
-NX.EXAMPLE_V = 3;
+NX.EXAMPLE_V = 4;
 NX.example = () => {
   const p = NX.newProject('Example: gas compression station expansion');
   const t0 = dn(today());
