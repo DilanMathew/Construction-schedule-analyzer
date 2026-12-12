@@ -242,8 +242,6 @@ const App = window.NXApp = {
 <div class="projbar">
   <label for="nx-psel" class="pbl">Project</label>
   <select id="nx-psel" aria-label="Choose the project to work on"></select>
-  <button class="btn sm" data-act="blank">+ New project</button>
-  <button class="btn sm" data-act="projects">Manage projects</button>
   <span class="pbt" id="nx-pbt"></span>
 </div>
 <div id="nx-banner" class="banner" hidden></div>
@@ -258,7 +256,7 @@ const App = window.NXApp = {
     <div class="grp"><label class="chk"><input type="checkbox" id="nx-crit"> Critical only</label><label class="chk"><input type="checkbox" id="nx-est" checked> Estimate columns</label></div>
     <div class="grp"><input id="nx-q" type="search" placeholder="Find activity" aria-label="Find activity"></div>
     <div class="grp"><button class="btn" data-act="insp" title="Show or hide the details panel">Details panel</button></div>
-    <div class="grp"><label class="lag">Status date <input id="nx-status" type="date"></label><button class="btn" data-act="baseline">Set baseline</button><button class="btn" data-act="lock" id="nx-lockb">Lock</button></div>
+    <div class="grp"><label class="lag" title="The date progress is measured to">Data date <input id="nx-status" type="date"></label><button class="btn" data-act="baseline">Set baseline</button><button class="btn" data-act="lock" id="nx-lockb">Lock</button></div>
   </div>
   <div id="nx-lockmsg" class="lockmsg" hidden>The schedule is locked. Progress can still be recorded; unlock it to change activities, dates, links or man-hours. <button class="btn" data-act="lock">Unlock</button></div>
   <div class="sbody">
@@ -301,6 +299,7 @@ const App = window.NXApp = {
     $('#nx-est', R).addEventListener('change', e => { App.est = e.target.checked; App.renderSchedule(); });
     $('#nx-q', R).addEventListener('input', e => { App.q = e.target.value.trim().toLowerCase(); App.renderSchedule(); });
     $('#nx-status', R).addEventListener('change', e => { if (e.target.value) App.commit(p => { p.status = e.target.value; }, 'settings'); });
+    R.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('dd-in') && e.target.value) App.commit(p => { p.status = e.target.value; }, 'settings'); });
     $('#nx-file', R).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) App.importFile(f); });
     // grid + gantt scroll sync
     const gp = $('#nx-gridp', R), gt = $('#nx-ganttp', R);
@@ -703,7 +702,7 @@ const App = window.NXApp = {
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
     { const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
       $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)} · ${x.n} row${x.n === 1 ? '' : 's'}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
-      $('#nx-pbt', R).textContent = { settings: 'Set up dates, calendar and currency for this project', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing' }[App.tab] || ''; }
+      $('#nx-pbt', R).textContent = { settings: 'Name, dates, deadline and currency; start a new project here', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing' }[App.tab] || ''; }
     const bn = $('#nx-banner', R);
     bn.hidden = !p.example || App.tab !== 'schedule';
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
@@ -2244,8 +2243,9 @@ const App = window.NXApp = {
       return { name: t.name, w, a: w ? e / w : 0, pl: w ? pl / w : 0 };
     }).filter(x => x.w > 0);
     el.innerHTML = `<div class="dash">
+      <div class="pc dhead">${App.ddHTML()}<span class="hint" style="margin:0">Progress, SPI and the planned curve are measured to this date.</span></div>
       <div class="kpis">
-        ${tile('Forecast finish', esc(D(S.finishDate)), dl != null ? (varD > 0 ? `<span class="bad">${varD} working days late</span> vs deadline ${esc(D(dl))}` : `${-varD} working days ahead of deadline`) : 'Set a deadline in settings', varD > 0 ? 'warn' : '')}
+        ${tile('Forecast finish', esc(D(S.finishDate)), dl != null ? (varD > 0 ? `<span class="bad">${varD} working days late</span> vs deadline ${esc(D(dl))}` : `${-varD} working days ahead of deadline`) : 'Set a deadline in Project setup', varD > 0 ? 'warn' : '')}
         ${tile('Progress at status date', pct(S.overall), `planned ${pct(planPct)} · ${S.overall - planPct >= 0 ? '+' : ''}${((S.overall - planPct) * 100).toFixed(1)} points`, S.overall < planPct ? 'warn' : '')}
         ${tile('SPI', ev.spi == null ? 'n/a' : ev.spi.toFixed(2), `earned ${num(ev.ev)} of planned ${num(ev.pv)} ${ev.unit}`, ev.spi != null && ev.spi < 0.95 ? 'warn' : '')}
         ${tile('CPI', ev.cpi == null ? 'n/a' : ev.cpi.toFixed(2), ev.ac == null ? 'Record actual man-hours to measure' : `actual ${num(ev.ac)} MH · EAC ${num(ev.eac)}`, ev.cpi != null && ev.cpi < 0.95 ? 'warn' : '')}
@@ -2291,13 +2291,14 @@ const App = window.NXApp = {
   },
 
   /* ---------- checks ---------- */
+  ddHTML() { return `<label class="ddate" title="The date progress is measured to. It is the same date on every tab.">Data date <input type="date" class="dd-in" value="${esc(App.p.status || '')}"></label>`; },
   renderChecks() {
     const el = $('[data-pane=checks]', App.root), { p, S } = App;
     const ck = NX.checks(S);
     const passN = ck.filter(c => c.pass === true).length, failN = ck.filter(c => c.pass === false).length;
     const fv = c => c.val == null ? 'n/a' : c.fmt === 'n' ? String(c.val) : c.fmt === 'bool' ? (c.val ? 'Pass' : 'Fail') : (c.val * 100).toFixed(1) + '%';
     const fl = c => c.fmt === 'n' ? '= ' + c.limit : c.fmt === 'bool' ? 'must pass' : (c.fmt === 'min' ? '≥ ' : '≤ ') + Math.round(c.limit * 100) + '%';
-    el.innerHTML = `<div class="ph"><div><h2>${failN ? `${failN} of ${ck.length} schedule checks need attention` : 'The schedule passes every check that applies'}</h2><p class="hint">Tests in the style of the DCMA 14-point assessment, plus a materials check, run on unfinished activities. ${passN} pass, ${failN} fail, ${ck.length - passN - failN} not measurable yet.</p></div></div>
+    el.innerHTML = `<div class="ph"><div><h2>${failN ? `${failN} of ${ck.length} schedule checks need attention` : 'The schedule passes every check that applies'}</h2><p class="hint">Tests in the style of the DCMA 14-point assessment, plus a materials check, run on unfinished activities. ${passN} pass, ${failN} fail, ${ck.length - passN - failN} not measurable yet.</p></div><div class="pc">${App.ddHTML()}</div></div>
     <div class="scroll"><table class="tbl ck"><thead><tr><th>Check</th><th class="r">Result</th><th class="r">Target</th><th>Status</th><th>What it means</th><th>Activities</th></tr></thead><tbody>
     ${ck.map(c => `<tr><td><b>${esc(c.name)}</b></td><td class="r">${fv(c)}</td><td class="r">${fl(c)}</td><td><span class="badge ${c.pass == null ? 'na' : c.pass ? 'ok' : 'no'}">${c.pass == null ? 'n/a' : c.pass ? 'Pass' : 'Fail'}</span></td><td>${esc(c.note)}</td>
       <td>${c.list.length ? `<details><summary>${c.list.length} activit${c.list.length > 1 ? 'ies' : 'y'}</summary>${c.list.slice(0, 60).map(i => `<button class="lnk" data-act="goto" data-id="${esc(p.tasks[i].id)}">${esc(p.tasks[i].code)} ${esc(p.tasks[i].name)}</button>`).join('')}</details>` : ''}</td></tr>`).join('')}
@@ -2340,13 +2341,11 @@ const App = window.NXApp = {
   renderSettings() {
     const el = $('[data-pane=settings]', App.root), { p } = App;
     const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    el.innerHTML = `<div class="set"><h2>Project setup</h2>
+    el.innerHTML = `<div class="set"><div class="ph"><h2>Project setup</h2><div class="pc"><button class="btn pri" data-act="blank">+ New project</button></div></div>
       <div class="sg">
         <label>Project name <input data-s="name" value="${esc(p.name)}"></label>
         <label>Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
-        <label>Status (data) date <input type="date" data-s="status" value="${esc(p.status)}"></label>
         <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
-        <label>Default calendar <select data-s="defCal">${NX.cals(p).map(c => `<option value="${esc(c.id)}" ${c.id === p.defCal ? 'selected' : ''}>${esc(c.name)} · ${num(NX.calHpd(c), 2)} h/day</option>`).join('')}</select></label>
         <label>Critical when total float ≤ <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
         <label>Project cost currency <select data-s="currency"><option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === p.currency ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}</select></label>
       </div>
@@ -2363,12 +2362,11 @@ const App = window.NXApp = {
           <button class="xb" data-act="x-tplc"><b>Blank import template (.csv)</b><span>Same headings as plain text</span></button>
         </div>
       </section>
-      <p class="hint">Working days, shifts, non-productive time and holidays are set on the <button class="lnk" style="display:inline" data-go="calendars">Project calendar</button> tab. Durations are in working days of each activity's calendar; float is in days of the combined calendar.</p></div>`;
-    $('[data-go]', el).addEventListener('click', () => { App.tab = 'calendars'; App.render(); });
+</div>`;
     $('#nx-sset', el).addEventListener('click', () => {
       const v = k => el.querySelector(`[data-s=${k}]`).value;
       if (!NX.dn(v('start'))) return App.toast('Enter a valid start date');
-      App.commit(p => { p.name = v('name').trim() || p.name; p.start = v('start'); p.status = v('status') || p.status; p.deadline = v('deadline'); p.defCal = v('defCal'); p.critTF = +v('critTF') || 0; p.currency = v('currency'); NX.cals(p); }, 'settings');
+      App.commit(p => { p.name = v('name').trim() || p.name; p.start = v('start'); p.deadline = v('deadline'); p.critTF = +v('critTF') || 0; p.currency = v('currency'); NX.cals(p); }, 'settings');
       App.toast('Settings saved');
     });
     $('#nx-sdel', el).addEventListener('click', e => {
