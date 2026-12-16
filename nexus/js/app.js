@@ -2630,24 +2630,106 @@ const App = window.NXApp = {
   },
 
   /* ---------- settings ---------- */
+  /* ---------- project change requests: create, modify and delete need the Project Manager's approval ---------- */
+  reqs() { return LS.get('nx.reqs', []); },
+  reqSave(a) { LS.set('nx.reqs', a); },
+  reqNo() { const n = (+LS.get('nx.rseq', 0) || 0) + 1; LS.set('nx.rseq', n); return 'REQ-' + String(n).padStart(4, '0'); },
+  reqPending(pid) { return App.reqs().find(r => r.status === 'pending' && r.pid === pid); },
+  pmOf(p) {
+    if (p && p.pm && p.pm.name) return { name: p.pm.name, email: p.pm.email || '' };
+    const o = ((p && p.org) || []).find(x => /^project manager$/i.test(x.role || '') && x.name);
+    return o ? { name: o.name, email: o.email || '' } : { name: '', email: '' };
+  },
+  REQ_F: { name: 'Project name', start: 'Project start', deadline: 'Deadline', critTF: 'Critical float (days)', currency: 'Currency', pm: 'Project Manager' },
+  reqVal(k, v) {
+    if (k === 'start' || k === 'deadline') return v ? App.isoToDmy(v) : '—';
+    if (k === 'pm') return v && v.name ? v.name + (v.email ? ' <' + v.email + '>' : '') : '—';
+    return v === '' || v == null ? '—' : String(v);
+  },
+  reqLines(r) {
+    if (r.type === 'create') return Object.keys(App.REQ_F).map(k => `${App.REQ_F[k]}: ${App.reqVal(k, r.data[k])}`);
+    if (r.type === 'modify') return Object.keys(r.data.after).map(k => `${App.REQ_F[k]}: ${App.reqVal(k, r.data.before[k])} → ${App.reqVal(k, r.data.after[k])}`);
+    return ['Delete the project and everything in it'];
+  },
+  reqAdd(r) { const a = App.reqs(); Object.assign(r, { id: App.reqNo(), status: 'pending', at: new Date().toISOString() }); a.unshift(r); App.reqSave(a); return r; },
+  reqMail(r) {
+    if (!r.pm || !r.pm.email) return '';
+    const what = { create: 'Create project', modify: 'Modify project', delete: 'Delete project' }[r.type];
+    const body = `Hello ${r.pm.name},\n\nPlease approve or reject ${r.id}: ${what} ${r.no ? r.no + ' - ' : ''}${r.name}.\n\n${App.reqLines(r).join('\n')}\n\nOpen Nexus, Project setup, Approval requests: ${location.href.split('#')[0]}\n`;
+    return `mailto:${encodeURIComponent(r.pm.email)}?subject=${encodeURIComponent(`Approval needed: ${r.id} ${what} ${r.no ? r.no + ' - ' : ''}${r.name}`)}&body=${encodeURIComponent(body)}`;
+  },
+  // can this request still be carried out?
+  reqCheck(r) {
+    if (r.type === 'create') return App.nameTaken(r.data.name) ? `A project called ${r.data.name} already exists` : '';
+    if (!Store.load(r.pid) && !(App.p && App.p.id === r.pid)) return 'The project no longer exists';
+    if (r.type === 'modify' && r.data.after.name && App.nameTaken(r.data.after.name, r.pid)) return `Another project is already called ${r.data.after.name}`;
+    return '';
+  },
+  reqApply(r) {
+    if (r.type === 'create') {
+      const d = r.data, q = NX.newProject(d.name);
+      r.no = Store.nextNo(); Object.assign(q, { no: r.no, start: d.start, status: d.start > NX.today() ? d.start : NX.today(), deadline: d.deadline || '', critTF: +d.critTF || 0, currency: d.currency, pm: d.pm });
+      q.tasks.push(NX.newTask({ name: 'Project start', type: 'milestone', dur: 0 }));
+      NX.fixCodes(q); NX.cals(q); Store.put(q); return q;
+    }
+    if (r.type === 'modify') {
+      const set = x => { Object.assign(x, JSON.parse(JSON.stringify(r.data.after))); NX.cals(x); };
+      if (App.p.id === r.pid) App.commit(set, 'settings'); else { const q = Store.load(r.pid); set(q); Store.put(q); }
+      return;
+    }
+    Store.remove(r.pid); Files.gc();
+    if (App.p.id === r.pid) { const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); }
+  },
+  reqDecide(id, ok, note) {
+    const a = App.reqs(), r = a.find(x => x.id === id); if (!r || r.status !== 'pending') return false;
+    if (ok) { const err = App.reqCheck(r); if (err) { App.toast(err + '. The request cannot be approved; reject it instead.'); return false; } }
+    Object.assign(r, { status: ok ? 'approved' : 'rejected', decided: new Date().toISOString(), by: r.pm && r.pm.name ? r.pm.name : 'Project Manager', note: String(note || '').trim() });
+    App.reqSave(a);
+    if (ok) { const q = App.reqApply(r); App.reqSave(a); if (q) App.open(q); }
+    App.tab = 'settings'; App.render();
+    App.toast(`${r.id} ${ok ? 'approved' : 'rejected'}: ${{ create: 'create', modify: 'modify', delete: 'delete' }[r.type]} ${r.no ? r.no + ' - ' : ''}${r.name}${ok && r.type === 'create' ? '. It is now the open project.' : ''}`);
+    return true;
+  },
+  reqWithdraw(id) { const a = App.reqs(), r = a.find(x => x.id === id); if (!r || r.status !== 'pending') return; Object.assign(r, { status: 'withdrawn', decided: new Date().toISOString() }); App.reqSave(a); App.render(); App.toast(r.id + ' withdrawn'); },
+  reqWhen(iso) { const d = new Date(iso); return isNaN(d) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; },
+  reqsHTML() {
+    const all = App.reqs(); if (!all.length) return '';
+    const pend = all.filter(r => r.status === 'pending'), done = all.filter(r => r.status !== 'pending');
+    const TY = { create: ['Create', 'c'], modify: ['Modify', 'm'], delete: ['Delete', 'd'] }, ST = { approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn', pending: 'Waiting for approval' };
+    const row = r => `<tr class="rq-${r.status}"><td class="rq-id">${esc(r.id)}</td><td><span class="rqt rqt-${TY[r.type][1]}">${TY[r.type][0]}</span></td><td><b>${esc(r.no || 'New')}</b> - ${esc(r.name)}</td>
+      <td class="rq-d">${App.reqLines(r).map(l => `<div>${esc(l)}</div>`).join('')}</td><td class="nowrap">${App.reqWhen(r.at)}</td>
+      <td>${r.pm && r.pm.name ? `${esc(r.pm.name)}<small class="mute">Project Manager</small>` : '<span class="mute">Project Manager not named</span>'}</td>
+      <td>${r.status === 'pending' ? `<div class="rq-a"><button class="btn sm pri" data-rq-ok="${r.id}">Approve</button><button class="btn sm danger" data-rq-no="${r.id}">Reject</button>${App.reqMail(r) ? `<a class="btn sm" href="${esc(App.reqMail(r))}" title="Open an email to ${esc(r.pm.email)}">Email</a>` : ''}<button class="btn sm ghost" data-rq-wd="${r.id}" title="Cancel this request">Withdraw</button></div>`
+        : `<span class="rqs rqs-${r.status}">${ST[r.status]}</span><small class="mute">${App.reqWhen(r.decided)}${r.status !== 'withdrawn' ? ' · ' + esc(r.by) : ''}</small>${r.note ? `<small class="rq-n">“${esc(r.note)}”</small>` : ''}`}</td></tr>`;
+    return `<section class="card setc rqc" id="rq-card"><h3 class="seth">Approval requests <span class="reqn ${pend.length ? 'on' : ''}">${pend.length} waiting for the Project Manager</span></h3>
+      ${pend.length ? `<div class="scroll"><table class="tbl rqt-tbl"><thead><tr><th>Request</th><th>Type</th><th>Project</th><th>Details</th><th>Requested</th><th>Approver</th><th>Decision</th></tr></thead><tbody>${pend.map(row).join('')}</tbody></table></div>` : '<p class="hint" style="margin:0">Nothing is waiting for approval.</p>'}
+      ${done.length ? `<details class="rqh" ${App.rqOpen ? 'open' : ''}><summary>History (${done.length})</summary><div class="scroll"><table class="tbl rqt-tbl"><thead><tr><th>Request</th><th>Type</th><th>Project</th><th>Details</th><th>Requested</th><th>Approver</th><th>Decision</th></tr></thead><tbody>${done.map(row).join('')}</tbody></table></div></details>` : ''}
+    </section>`;
+  },
   renderSettings() {
     const el = $('[data-pane=settings]', App.root), { p } = App;
     const curOpt = v => `<option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === v ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}`;
-    const n = Store.index().length;
+    const pm = App.pmOf(p), pend = App.reqPending(p.id);
+    const pms = new Map(); for (const x of Store.index()) { const q = x.id === p.id ? p : Store.load(x.id); const m = App.pmOf(q); if (m.name) pms.set(m.name, m.email); }
+    const req = '<b class="req" title="Required">*</b>';
     el.innerHTML = `<div class="set"><div class="setg">
+      ${App.reqsHTML()}
       <form class="card setc" id="np-form" autocomplete="off" novalidate><h3 class="seth">Create new project <span class="reqn"><b class="req">*</b> Required fields</span></h3>
+        <datalist id="nx-dl-pm">${[...pms.keys()].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
         <div class="sg sg4">
           <label>Project ID <input id="np-no" value="${esc(Store.fmtNo(Store.peekNo()))}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
-          <label class="s2"><span>Project name <b class="req" title="Required">*</b></span><input id="np-name" required></label>
-          <label><span>Project start <b class="req" title="Required">*</b></span>${App.dmyHTML('id="np-start" required', '')}</label>
+          <label class="s2"><span>Project name ${req}</span><input id="np-name" required></label>
+          <label><span>Project start ${req}</span>${App.dmyHTML('id="np-start" required', '')}</label>
           <label class="r2">Deadline ${App.dmyHTML('id="np-dl"', '')}</label>
-          <label><span><span title="Activities with total float at or below this are critical">Critical float ≤ (days)</span> <b class="req" title="Required">*</b></span><input type="number" step="1" id="np-tf" value="0" required></label>
-          <label><span>Project cost currency <b class="req" title="Required">*</b></span><select id="np-cur" required>${curOpt(p.currency || '')}</select></label>
+          <label><span><span title="Activities with total float at or below this are critical">Critical float ≤ (days)</span> ${req}</span><input type="number" step="1" id="np-tf" value="0" required></label>
+          <label><span>Project cost currency ${req}</span><select id="np-cur" required>${curOpt(p.currency || '')}</select></label>
+          <label class="r2 s2"><span>Project Manager (approver) ${req}</span><input id="np-pm" list="nx-dl-pm" required></label>
+          <label class="s2"><span>Project Manager email ${req}</span><input id="np-pme" type="email" required></label>
         </div>
-        
-        <div class="pc"><button class="btn pri" type="submit" id="np-create">Create project</button></div>
+        <div class="pc"><button class="btn pri" type="submit" id="np-create">Send for approval</button></div>
       </form>
       <section class="card setc"><h3>Modify project setup</h3>
+        ${pend ? `<div class="rqb"><b>${esc(pend.id)}</b> (${pend.type === 'delete' ? 'delete' : 'modify'}) is waiting for ${esc(pend.pm.name || 'the Project Manager')}'s approval. New requests for this project can be sent once it is decided.</div>` : ''}
         <div class="sg sg4">
           <label class="s2"><span class="lrow">Project name <button type="button" class="btn sm" id="mp-ren" title="Rename this project">Rename</button></span><select id="mp-sel" aria-label="Project name: choose the project to modify">${(Store.index().some(x => x.id === p.id) ? Store.index() : [{ id: p.id, no: p.no, name: p.name }, ...Store.index()]).map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('')}</select></label>
           <label id="mp-renl" hidden>New name for this project <input data-s="name" value="${esc(p.name)}"></label>
@@ -2656,40 +2738,67 @@ const App = window.NXApp = {
           <label>Deadline ${App.dmyHTML('data-s="deadline"', p.deadline || '')}</label>
           <label><span title="Activities with total float at or below this are critical">Critical float ≤ (days)</span> <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
           <label>Project cost currency <select data-s="currency">${curOpt(p.currency)}</select></label>
+          <label class="r2 s2">Project Manager (approver) <input data-s="pm" list="nx-dl-pm" value="${esc(pm.name)}"></label>
+          <label class="s2">Project Manager email <input data-s="pme" type="email" value="${esc(pm.email)}"></label>
         </div>
-        <div class="pc"><button class="btn pri" id="nx-sset">Save changes</button><button class="btn danger" id="nx-sdel">Delete this project</button></div>
+        <div class="pc"><button class="btn pri" id="nx-sset" ${pend ? 'disabled' : ''}>Request changes</button><button class="btn danger" id="nx-sdel" ${pend ? 'disabled' : ''}>Request deletion</button></div>
       </section></div></div>`;
+    const pmFill = (nameSel, mailSel) => { const n = $(nameSel, el), m = $(mailSel, el); n.addEventListener('change', () => { const e = pms.get(n.value.trim()); if (e && !m.value.trim()) m.value = e; }); };
+    pmFill('#np-pm', '#np-pme'); pmFill('[data-s=pm]', '[data-s=pme]');
+    const EM = NX.EMAIL_RE;
+    const sent = r => { App.render(); const c = $('#rq-card', el); if (c) c.scrollIntoView({ block: 'nearest' }); App.toast(`${r.id} sent to ${r.pm.name || 'the Project Manager'} for approval`); };
     $('#np-form', el).addEventListener('submit', e => {
       e.preventDefault();
-      const g = id => $(id, el).value.trim(), name = g('#np-name');
-      const dup = App.nameTaken(name), st = App.dmyToIso(g('#np-start')), dl = App.dmyToIso(g('#np-dl'));
-      const need = [[!name, '#np-name', 'the project name'], [dup, '#np-name', 'a project name that is not already used'], [!st, '#np-start', 'the project start as dd/mm/yy'], [dl === null || (dl && dl < st), '#np-dl', 'a deadline after the start, as dd/mm/yy'], [g('#np-tf') === '' || isNaN(+g('#np-tf')), '#np-tf', 'the critical float'], [!g('#np-cur'), '#np-cur', 'the project cost currency']].filter(x => x[0]);
+      const g = id => $(id, el).value.trim(), name = g('#np-name').replace(/\s+/g, ' ');
+      const dup = App.nameTaken(name) || App.reqs().some(r => r.status === 'pending' && r.type === 'create' && r.name.toLowerCase() === name.toLowerCase());
+      const st = App.dmyToIso(g('#np-start')), dl = App.dmyToIso(g('#np-dl'));
+      const need = [[!name, '#np-name', 'the project name'], [dup, '#np-name', 'a project name that is not already used'], [!st, '#np-start', 'the project start as dd/mm/yy'], [dl === null || (dl && dl < st), '#np-dl', 'a deadline after the start, as dd/mm/yy'], [g('#np-tf') === '' || isNaN(+g('#np-tf')), '#np-tf', 'the critical float'], [!g('#np-cur'), '#np-cur', 'the project cost currency'], [!g('#np-pm'), '#np-pm', 'the Project Manager'], [!EM.test(g('#np-pme')), '#np-pme', "the Project Manager's email"]].filter(x => x[0]);
       el.querySelectorAll('#np-form .bad').forEach(x => x.classList.remove('bad'));
-      if (need.length) { need.forEach(x => $(x[1], el).classList.add('bad')); $(need[0][1], el).focus(); return App.toast(dup && need.length === 1 ? `A project called ${name} already exists. Choose a different name.` : 'Enter ' + need.map(x => x[2]).join(', ')); }
-      const q = NX.newProject(name);
-      Object.assign(q, { start: st, status: st > NX.today() ? st : NX.today(), deadline: dl || '', critTF: +g('#np-tf') || 0, currency: g('#np-cur') });
-      q.tasks.push(NX.newTask({ name: 'Project start', type: 'milestone', dur: 0 }));
-      NX.fixCodes(q); NX.cals(q); Store.put(q); App.open(q); App.tab = 'settings'; App.render();
-      App.toast(`Created ${q.no} - ${name}. It is now the open project.`);
+      if (need.length) { need.forEach(x => $(x[1], el).classList.add('bad')); $(need[0][1], el).focus(); return App.toast(dup && need.length === 1 ? `A project called ${name} already exists or is waiting for approval. Choose a different name.` : 'Enter ' + need.map(x => x[2]).join(', ')); }
+      const r = App.reqAdd({ type: 'create', no: '', name, pm: { name: g('#np-pm'), email: g('#np-pme') }, data: { name, start: st, deadline: dl || '', critTF: +g('#np-tf') || 0, currency: g('#np-cur'), pm: { name: g('#np-pm'), email: g('#np-pme') } } });
+      sent(r);
     });
     App.dmyBind(el);
     $('#mp-ren', el).addEventListener('click', e => { e.preventDefault(); const l = $('#mp-renl', el); l.hidden = !l.hidden; if (!l.hidden) { const i = l.querySelector('input'); i.focus(); i.select(); } });
     $('#mp-sel', el).addEventListener('change', e => { const q = Store.load(e.target.value); if (q && q.id !== p.id) { App.open(q); App.tab = 'settings'; App.render(); App.toast('Opened ' + q.name); } });
     $('#nx-sset', el).addEventListener('click', () => {
-      const v = k => el.querySelector(`[data-s=${k}]`).value;
-      const st = App.dmyToIso(v('start')), dl = App.dmyToIso(v('deadline'));
-      if (!st) { el.querySelector('[data-s=start]').classList.add('bad'); return App.toast('Enter the project start as dd/mm/yy'); }
-      if (dl === null || (dl && dl < st)) { el.querySelector('[data-s=deadline]').classList.add('bad'); return App.toast('Enter a deadline after the start, as dd/mm/yy, or leave it empty'); }
-      const nm = v('name').trim().replace(/\s+/g, ' ');
-      if (!nm) return App.toast('Enter the project name');
-      if (App.nameTaken(nm, p.id)) { el.querySelector('[data-s=name]').classList.add('bad'); return App.toast(`Another project is already called ${nm}. Choose a different name.`); }
-      App.commit(p => { p.name = nm; p.start = st; p.deadline = dl || ''; p.critTF = +v('critTF') || 0; p.currency = v('currency'); NX.cals(p); }, 'settings');
-      App.toast('Changes saved');
+      const v = k => el.querySelector(`[data-s=${k}]`).value.trim(), bad = k => { el.querySelector(`[data-s=${k}]`).classList.add('bad'); };
+      el.querySelectorAll('.setc [data-s].bad').forEach(x => x.classList.remove('bad'));
+      const st = App.dmyToIso(v('start')), dl = App.dmyToIso(v('deadline')), nm = v('name').replace(/\s+/g, ' ');
+      if (!nm) { bad('name'); return App.toast('Enter the project name'); }
+      if (App.nameTaken(nm, p.id) || App.reqs().some(r => r.status === 'pending' && r.type === 'create' && r.name.toLowerCase() === nm.toLowerCase())) { bad('name'); return App.toast(`Another project is already called ${nm}. Choose a different name.`); }
+      if (!st) { bad('start'); return App.toast('Enter the project start as dd/mm/yy'); }
+      if (dl === null || (dl && dl < st)) { bad('deadline'); return App.toast('Enter a deadline after the start, as dd/mm/yy, or leave it empty'); }
+      if (!v('pm')) { bad('pm'); return App.toast('Enter the Project Manager who approves changes'); }
+      if (!EM.test(v('pme'))) { bad('pme'); return App.toast("Enter the Project Manager's email"); }
+      const cur = { name: p.name, start: p.start, deadline: p.deadline || '', critTF: +p.critTF || 0, currency: p.currency || '', pm: pm };
+      const nw = { name: nm, start: st, deadline: dl || '', critTF: +v('critTF') || 0, currency: v('currency'), pm: { name: v('pm'), email: v('pme') } };
+      const before = {}, after = {};
+      for (const k in nw) if (JSON.stringify(cur[k]) !== JSON.stringify(nw[k])) { before[k] = cur[k]; after[k] = nw[k]; }
+      if (!Object.keys(after).length) return App.toast('Nothing has changed');
+      // a change of Project Manager is approved by the current one (or the new one if none was named)
+      sent(App.reqAdd({ type: 'modify', pid: p.id, no: p.no, name: p.name, pm: pm.name ? pm : nw.pm, data: { before, after } }));
     });
     $('#nx-sdel', el).addEventListener('click', e => {
-      const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again to delete for good'; return; }
-      Store.remove(p.id); const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); Files.gc(); App.tab = 'settings'; App.render();
+      const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again to request deletion'; return; }
+      if (!pm.name) { const n = el.querySelector('[data-s=pm]'), m = el.querySelector('[data-s=pme]'); if (!n.value.trim() || !EM.test(m.value.trim())) { n.classList.add('bad'); return App.toast('Name the Project Manager and their email first, so the request has an approver'); } }
+      sent(App.reqAdd({ type: 'delete', pid: p.id, no: p.no, name: p.name, pm: pm.name ? pm : { name: el.querySelector('[data-s=pm]').value.trim(), email: el.querySelector('[data-s=pme]').value.trim() }, data: {} }));
     });
+    const rc = $('#rq-card', el);
+    if (rc) {
+      const h = rc.querySelector('details'); if (h) h.addEventListener('toggle', () => { App.rqOpen = h.open; });
+      rc.addEventListener('click', e => {
+        const ok = e.target.closest('[data-rq-ok]'), no = e.target.closest('[data-rq-no]'), wd = e.target.closest('[data-rq-wd]');
+        const r = App.reqs().find(x => x.id === (ok || no || wd || {}).dataset?.[ok ? 'rqOk' : no ? 'rqNo' : 'rqWd']);
+        if (!r) return;
+        if (wd) return App.reqWithdraw(r.id);
+        const who = r.pm && r.pm.name ? r.pm.name : 'the Project Manager';
+        App.dialog(`${ok ? 'Approve' : 'Reject'} ${r.id}`, `<p>${ok ? 'Approve' : 'Reject'} as <b>${esc(who)}</b> (Project Manager): ${esc({ create: 'create', modify: 'modify', delete: 'delete' }[r.type])} <b>${r.no ? esc(r.no) + ' - ' : ''}${esc(r.name)}</b>.</p>
+          <ul class="rq-dl">${App.reqLines(r).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+          <label class="rq-cm">${ok ? 'Comment (optional)' : 'Reason for rejecting'} <textarea id="rq-note" rows="3"></textarea></label>`,
+          [[ok ? 'Approve' : 'Reject', d => { const note = d.querySelector('#rq-note').value; if (!ok && !note.trim()) { d.querySelector('#rq-note').classList.add('bad'); App.toast('Give a reason for rejecting'); return false; } setTimeout(() => App.reqDecide(r.id, !!ok, note), 0); }]]);
+      });
+    }
   }
 };
 })();
