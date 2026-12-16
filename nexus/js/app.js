@@ -758,6 +758,7 @@ const App = window.NXApp = {
         if (!name || taken(name)) { App.toast(name ? `A project called ${name} already exists or is waiting for approval` : 'Enter the project name'); return false; }
         if (!v('#im-pm')) { App.toast('Enter the Project Manager'); return false; }
         if (!NX.EMAIL_RE.test(v('#im-pme'))) { App.toast("Enter the Project Manager's email"); return false; }
+        if (App.selfPM(v('#im-pme'))) { App.toast('The Project Manager email cannot be your own'); return false; }
         p.no = ''; p.example = false;
         const r = App.reqAdd({ type: 'create', no: '', name, pm: { name: v('#im-pm'), email: v('#im-pme') }, data: { project: p, file: f.name } });
         setTimeout(() => { App.tab = 'settings'; App.render(); App.toast(`${r.id} sent to ${r.pm.name} for approval`); }, 0);
@@ -2661,6 +2662,8 @@ const App = window.NXApp = {
   canEdit(p) { if (App.openMode() || App._sys) return true; const u = App.me(); if (!u || !p) return false; return u.role === 'admin' || !!p.example || (u.projects || []).includes(p.id) || App.isPM(p, u); },
   canApprove(r) { if (App.openMode()) return true; const u = App.me(); if (!u) return false; return u.role === 'admin' || !!(r.pm && r.pm.email && r.pm.email.toLowerCase() === String(u.email).toLowerCase()); },
   vis() { return Store.index().filter(x => App.canSee(x)); },
+  // nobody can name themselves as the approving Project Manager
+  selfPM(email) { const u = App.me(); return !!u && String(email || '').trim().toLowerCase() === String(u.email).toLowerCase(); },
   grant(match, pid) { if (!pid) return; const a = App.users(); let ch = false; for (const u of a) if (match(u) && !(u.projects || []).includes(pid)) { u.projects = [...(u.projects || []), pid]; ch = true; } if (ch) App.usersSave(a); },
   async hashPw(pw, salt) {
     const d = new TextEncoder().encode(salt + '|' + pw);
@@ -2894,7 +2897,7 @@ const App = window.NXApp = {
         </div>
         <div class="pc"><button class="btn pri" id="nx-sset" ${pend || !App.canEdit(p) ? 'disabled' : ''}>Request changes</button><button class="btn danger" id="nx-sdel" ${pend || !App.canEdit(p) ? 'disabled' : ''}>Request deletion</button>${App.canEdit(p) ? '' : '<span class="mute">View only: this project is not assigned to you</span>'}</div>
       </section></div></div>`;
-    const pmFill = (nameSel, mailSel) => { const n = $(nameSel, el), m = $(mailSel, el); n.addEventListener('change', () => { const e = pms.get(n.value.trim()); if (e && !m.value.trim()) m.value = e; }); };
+    const pmFill = (nameSel, mailSel) => { const n = $(nameSel, el), m = $(mailSel, el); n.addEventListener('input', () => { const e = pms.get(n.value.trim()); if (e && !m.value.trim()) m.value = e; }); };
     pmFill('#np-pm', '#np-pme'); pmFill('[data-s=pm]', '[data-s=pme]');
     const EM = NX.EMAIL_RE;
     const sent = r => { App.render(); const c = $('#rq-card', el); if (c) c.scrollIntoView({ block: 'nearest' }); App.toast(`${r.id} sent to ${r.pm.name || 'the Project Manager'} for approval`); };
@@ -2903,9 +2906,9 @@ const App = window.NXApp = {
       const g = id => $(id, el).value.trim(), name = g('#np-name').replace(/\s+/g, ' ');
       const dup = App.nameTaken(name) || App.reqs().some(r => r.status === 'pending' && r.type === 'create' && r.name.toLowerCase() === name.toLowerCase());
       const st = App.dmyToIso(g('#np-start')), dl = App.dmyToIso(g('#np-dl'));
-      const need = [[!name, '#np-name', 'the project name'], [dup, '#np-name', 'a project name that is not already used'], [!st, '#np-start', 'the project start as dd/mm/yy'], [dl === null || (dl && dl < st), '#np-dl', 'a deadline after the start, as dd/mm/yy'], [g('#np-tf') === '' || isNaN(+g('#np-tf')), '#np-tf', 'the critical float'], [!g('#np-cur'), '#np-cur', 'the project cost currency'], [!g('#np-pm'), '#np-pm', 'the Project Manager'], [!EM.test(g('#np-pme')), '#np-pme', "the Project Manager's email"]].filter(x => x[0]);
+      const need = [[!name, '#np-name', 'the project name'], [dup, '#np-name', 'a project name that is not already used'], [!st, '#np-start', 'the project start as dd/mm/yy'], [dl === null || (dl && dl < st), '#np-dl', 'a deadline after the start, as dd/mm/yy'], [g('#np-tf') === '' || isNaN(+g('#np-tf')), '#np-tf', 'the critical float'], [!g('#np-cur'), '#np-cur', 'the project cost currency'], [!g('#np-pm'), '#np-pm', 'the Project Manager'], [!EM.test(g('#np-pme')), '#np-pme', "the Project Manager's email"], [App.selfPM(g('#np-pme')), '#np-pme', 'a Project Manager email that is not your own']].filter(x => x[0]);
       el.querySelectorAll('#np-form .bad').forEach(x => x.classList.remove('bad'));
-      if (need.length) { need.forEach(x => $(x[1], el).classList.add('bad')); $(need[0][1], el).focus(); return App.toast(dup && need.length === 1 ? `A project called ${name} already exists or is waiting for approval. Choose a different name.` : 'Enter ' + need.map(x => x[2]).join(', ')); }
+      if (need.length) { need.forEach(x => $(x[1], el).classList.add('bad')); $(need[0][1], el).focus(); return App.toast(need.length === 1 && need[0][1] === '#np-pme' && App.selfPM(g('#np-pme')) ? 'The Project Manager email cannot be your own: someone else has to approve the request' : dup && need.length === 1 ? `A project called ${name} already exists or is waiting for approval. Choose a different name.` : 'Enter ' + need.map(x => x[2]).join(', ')); }
       const r = App.reqAdd({ type: 'create', no: '', name, pm: { name: g('#np-pm'), email: g('#np-pme') }, data: { name, start: st, deadline: dl || '', critTF: +g('#np-tf') || 0, currency: g('#np-cur'), pm: { name: g('#np-pm'), email: g('#np-pme') } } });
       sent(r);
     });
@@ -2922,18 +2925,20 @@ const App = window.NXApp = {
       if (dl === null || (dl && dl < st)) { bad('deadline'); return App.toast('Enter a deadline after the start, as dd/mm/yy, or leave it empty'); }
       if (!v('pm')) { bad('pm'); return App.toast('Enter the Project Manager who approves changes'); }
       if (!EM.test(v('pme'))) { bad('pme'); return App.toast("Enter the Project Manager's email"); }
+      if (App.selfPM(v('pme'))) { bad('pme'); return App.toast('The Project Manager email cannot be your own: name someone else to approve'); }
       const cur = { name: p.name, start: p.start, deadline: p.deadline || '', critTF: +p.critTF || 0, currency: p.currency || '', pm: pm };
       const nw = { name: nm, start: st, deadline: dl || '', critTF: +v('critTF') || 0, currency: v('currency'), pm: { name: v('pm'), email: v('pme') } };
       const before = {}, after = {};
       for (const k in nw) if (JSON.stringify(cur[k]) !== JSON.stringify(nw[k])) { before[k] = cur[k]; after[k] = nw[k]; }
       if (!Object.keys(after).length) return App.toast('Nothing has changed');
       // a change of Project Manager is approved by the current one (or the new one if none was named)
-      sent(App.reqAdd({ type: 'modify', pid: p.id, no: p.no, name: p.name, pm: pm.name ? pm : nw.pm, data: { before, after } }));
+      sent(App.reqAdd({ type: 'modify', pid: p.id, no: p.no, name: p.name, pm: pm.name && !App.selfPM(pm.email) ? pm : nw.pm, data: { before, after } }));
     });
     $('#nx-sdel', el).addEventListener('click', e => {
       const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again to request deletion'; return; }
-      if (!pm.name) { const n = el.querySelector('[data-s=pm]'), m = el.querySelector('[data-s=pme]'); if (!n.value.trim() || !EM.test(m.value.trim())) { n.classList.add('bad'); return App.toast('Name the Project Manager and their email first, so the request has an approver'); } }
-      sent(App.reqAdd({ type: 'delete', pid: p.id, no: p.no, name: p.name, pm: pm.name ? pm : { name: el.querySelector('[data-s=pm]').value.trim(), email: el.querySelector('[data-s=pme]').value.trim() }, data: {} }));
+      const usePm = pm.name && pm.email && !App.selfPM(pm.email);
+      if (!usePm) { const n = el.querySelector('[data-s=pm]'), m = el.querySelector('[data-s=pme]'); if (!n.value.trim() || !EM.test(m.value.trim()) || App.selfPM(m.value)) { m.classList.add('bad'); b.dataset.sure = ''; b.textContent = 'Request deletion'; return App.toast(App.selfPM(m.value) ? 'You are the Project Manager here: enter someone else as Project Manager to approve the deletion' : 'Name the Project Manager and their email first, so the request has an approver'); } }
+      sent(App.reqAdd({ type: 'delete', pid: p.id, no: p.no, name: p.name, pm: usePm ? pm : { name: el.querySelector('[data-s=pm]').value.trim(), email: el.querySelector('[data-s=pme]').value.trim() }, data: {} }));
     });
     const rc = $('#rq-card', el);
     if (rc) {
