@@ -737,6 +737,7 @@ const App = window.NXApp = {
     const R = App.root, p = App.p;
     $$('[data-tab]', R).forEach(b => b.setAttribute('aria-selected', b.dataset.tab === App.tab));
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
+    $('.projbar', R).hidden = App.tab === 'settings';
     { const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
       $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
       $('#nx-pbt', R).textContent = { settings: 'Create a new project or change this one', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing', org: 'Who is who on this project, from the top down', appr: 'Who approves what on this project, level by level' }[App.tab] || ''; }
@@ -2615,9 +2616,9 @@ const App = window.NXApp = {
     const el = $('[data-pane=settings]', App.root), { p } = App;
     const curOpt = v => `<option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === v ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}`;
     const n = Store.index().length;
-    el.innerHTML = `<div class="set"><div class="ph"><div><h2>Project setup</h2><p class="hint">Create a new project, or change the details of the one open now. Calendars are set on the Project calendar tab; importing and exporting schedules is on the Scheduler tab.</p></div></div>
+    el.innerHTML = `<div class="set"><div class="ph"><div><h2>Project setup</h2></div></div>
       <div class="setg">
-      <form class="card setc" id="np-form" autocomplete="off" novalidate><h3>Create a new project</h3>
+      <form class="card setc" id="np-form" autocomplete="off" novalidate><h3>Create new project</h3>
         <div class="sg">
           <label class="w2">Project ID <input id="np-no" value="${esc(Store.fmtNo(Store.peekNo()))}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
           <label class="w2"><span>Project name <b class="req" title="Required">*</b></span><input id="np-name" required placeholder="e.g. Tank farm expansion, phase 2"></label>
@@ -2629,9 +2630,11 @@ const App = window.NXApp = {
         <p class="hint" style="margin:8px 0 0"><b class="req">*</b> Required</p>
         <div class="pc"><button class="btn pri" type="submit" id="np-create">Create project</button><span class="hint" style="margin:0">It opens with a start milestone; add calendars, the org chart, resources and activities next.</span></div>
       </form>
-      <section class="card setc"><h3>This project <span class="pid" title="Project ID">ID ${esc(p.no || '')}</span> <small class="mute">${n} project${n === 1 ? '' : 's'} in this browser · switch with the picker above</small></h3>
+      <section class="card setc"><h3>Modify project setup</h3>
         <div class="sg">
-          <label class="w2">Project name <input data-s="name" value="${esc(p.name)}"></label>
+          <label class="w2"><span class="lrow">Project name <button type="button" class="btn sm" id="mp-ren" title="Rename this project">Rename</button></span><select id="mp-sel" aria-label="Project name: choose the project to modify">${(Store.index().some(x => x.id === p.id) ? Store.index() : [{ id: p.id, no: p.no, name: p.name }, ...Store.index()]).map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('')}</select></label>
+          <label class="w2" id="mp-renl" hidden>New name for this project <input data-s="name" value="${esc(p.name)}"></label>
+          <label>Project ID <input value="${esc(p.no || '')}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label><span></span>
           <label>Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
           <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
           <label>Critical when total float ≤ (days) <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
@@ -2652,6 +2655,8 @@ const App = window.NXApp = {
       NX.fixCodes(q); NX.cals(q); Store.put(q); App.open(q); App.tab = 'settings'; App.render();
       App.toast(`Created ${q.no} - ${name}. It is now the open project.`);
     });
+    $('#mp-ren', el).addEventListener('click', e => { e.preventDefault(); const l = $('#mp-renl', el); l.hidden = !l.hidden; if (!l.hidden) { const i = l.querySelector('input'); i.focus(); i.select(); } });
+    $('#mp-sel', el).addEventListener('change', e => { const q = Store.load(e.target.value); if (q && q.id !== p.id) { App.open(q); App.tab = 'settings'; App.render(); App.toast('Opened ' + q.name); } });
     $('#nx-sset', el).addEventListener('click', () => {
       const v = k => el.querySelector(`[data-s=${k}]`).value;
       if (!NX.dn(v('start'))) return App.toast('Enter a valid start date');
