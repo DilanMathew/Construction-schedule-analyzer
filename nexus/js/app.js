@@ -19,10 +19,25 @@ const Store = {
   db: null, uid: null, cloud: 'pending', ready: false,
   index() { return LS.get('nx.index', []); },
   load(id) { return LS.get('nx.p.' + id, null); },
+  // project ID: 0001, 0002 … numbered automatically and never reused; the stock example is 0000
+  peekNo() {
+    const max = Store.index().reduce((m, x) => Math.max(m, parseInt(String(x.no || '').replace(/\D/g, '')) || 0), 0);
+    return Math.max(max, +LS.get('nx.pseq', 0) || 0) + 1;
+  },
+  fmtNo: n => String(n).padStart(4, '0'),
+  nextNo() { const n = Store.peekNo(); LS.set('nx.pseq', n); return Store.fmtNo(n); },
+  numberAll() {
+    const idx = Store.index(); if (idx.every(x => x.no)) return;
+    for (const x of [...idx].reverse()) {
+      if (x.no) continue; const p = Store.load(x.id); if (!p) continue;
+      x.no = p.no || (p.example ? Store.fmtNo(0) : Store.nextNo()); p.no = x.no; LS.set('nx.p.' + p.id, p); LS.set('nx.index', idx);
+    }
+  },
   put(p, local) {
     p.updated = Date.now();
+    if (!p.no) p.no = p.example ? Store.fmtNo(0) : Store.nextNo();
     const idx = Store.index().filter(x => x.id !== p.id);
-    idx.unshift({ id: p.id, name: p.name, updated: p.updated, n: p.tasks.length, example: !!p.example });
+    idx.unshift({ id: p.id, no: p.no, name: p.name, updated: p.updated, n: p.tasks.length, example: !!p.example });
     LS.set('nx.index', idx); LS.set('nx.p.' + p.id, p);
     if (!local) Store.push(p);
   },
@@ -150,7 +165,7 @@ const COLS = [
   { k: 'mh', h: 'MH', w: 70, ed: 'num', leaf: 1, cls: 'r' },
   { k: 'pct', h: '%', w: 52, cls: 'r' }
 ];
-const TAB_ICONS = {"org": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"3\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"15\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><path d=\"M12 8v4M6 16v-4h12v4\"/>", "settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "mci": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>", "po": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2Z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>", "mid": "<path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
+const TAB_ICONS = {"appr": "<circle cx=\"5\" cy=\"12\" r=\"2.5\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/><circle cx=\"19\" cy=\"12\" r=\"2.5\"/><path d=\"M7.5 12h2M14.5 12h2\"/><path d=\"m16.5 5 1.6 1.6L21 3.7\"/>", "org": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"3\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"15\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><path d=\"M12 8v4M6 16v-4h12v4\"/>", "settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "mci": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>", "po": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2Z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>", "mid": "<path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
 const ROW = 28;
 const ZOOM = { day: 22, week: 5, month: 1.4 };
 
@@ -183,6 +198,7 @@ const App = window.NXApp = {
     const p = NX.example(); p.example = true; Store.put(p, true); return p;
   },
   open(p) {
+    Store.numberAll(); if (!p.no) { const x = Store.index().find(i => i.id === p.id); if (x && x.no) p.no = x.no; }
     App.oz = null; App.ocenter = true; App.orgCol = new Set(); App.odept = ''; App.oq = '';
     const filled = NX.topUpExample(p);
     if (filled.length) { Store.put(p); setTimeout(() => App.toast('Sample data added to your copy: ' + filled.join(', ')), 300); }
@@ -192,13 +208,16 @@ const App = window.NXApp = {
     clearTimeout(App._gc); App._gc = setTimeout(() => Files.gc(), 3000);
   },
   recalc() { App.S = NX.schedule(App.p); },
+  // project names are unique in this browser (case and spaces ignored)
+  nameTaken(name, except) { const k = String(name || '').trim().replace(/\s+/g, ' ').toLowerCase(); return !!k && Store.index().some(x => x.id !== except && String(x.name || '').trim().replace(/\s+/g, ' ').toLowerCase() === k); },
+  uniqName(name, except) { let n = String(name || '').trim() || 'Project'; const b = n.replace(/ \(\d+\)$/, ''); for (let i = 2; App.nameTaken(n, except); i++) n = `${b} (${i})`; return n; },
   commit(fn, label) {
     if (App.p.locked && label !== 'progress' && label !== 'settings') { App.toast('The schedule is locked. Unlock it in the toolbar to change tasks.'); return false; }
     const before = JSON.stringify(App.p);
     const r = fn(App.p);
     if (r === false) return false;
     App.undo.push(before); if (App.undo.length > 60) App.undo.shift(); App.redo = [];
-    if (App.p.example) { App.p.example = false; App.p.name = App.p.name.replace(/^Example: (.)/, (m, c) => c.toUpperCase()) + ' (my copy)'; App.p.id = NX.uid(); LS.set('nx.last', App.p.id); App.toast('Saved as your own copy of the example'); }
+    if (App.p.example) { App.p.example = false; App.p.id = NX.uid(); App.p.no = ''; App.p.name = App.uniqName(App.p.name.replace(/^Example: (.)/, (m, c) => c.toUpperCase()) + ' (my copy)', App.p.id); LS.set('nx.last', App.p.id); App.toast('Saved as your own copy of the example'); }
     Store.put(App.p); App.recalc(); App.render(); return true;
   },
   doUndo(redo) {
@@ -235,7 +254,7 @@ const App = window.NXApp = {
 <header class="nx-top">
   <span class="brand">${window.NX_LOGO || ''}<span>Nexus</span></span>
   <nav class="tabs" role="tablist">
-  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['org', 'Org chart'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI'], ['po', 'PO'], ['mid', 'Material ID']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'org' ? ' title="Project organogram: who reports to whom"' : k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : k === 'po' ? ' title="Purchase orders"' : k === 'mid' ? ' title="Material identification: tags, drawings and issues to site"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span>${l}</span></button>`).join('')}
+  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['org', 'Org chart'], ['appr', 'Approval workflows'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI'], ['po', 'PO'], ['mid', 'Material ID']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'appr' ? ' title="Who approves what: L1, L2 and L3 approvers"' : k === 'org' ? ' title="Project organogram: who reports to whom"' : k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : k === 'po' ? ' title="Purchase orders"' : k === 'mid' ? ' title="Material identification: tags, drawings and issues to site"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span${k === 'appr' ? ' class="tl" data-short="Approvals"' : ''}>${l}</span></button>`).join('')}
   </nav>
   <button class="btn ic theme" data-act="theme" id="nx-theme" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button>
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
@@ -279,6 +298,7 @@ const App = window.NXApp = {
 <section class="pane" data-pane="po"></section>
 <section class="pane" data-pane="mid"></section>
 <section class="pane" data-pane="org"></section>
+<section class="pane" data-pane="appr"></section>
 <section class="pane" data-pane="settings"></section>
 <p class="foot">${window.NX_INCLAUDE ? 'Your projects are stored in this browser and, when you are signed in to Claude, in your account.' : 'Your projects are stored only in this browser.'} Export a backup to keep your own copy.</p>
 <dialog id="nx-dlg"></dialog>
@@ -678,7 +698,7 @@ const App = window.NXApp = {
   },
   fname(ext) { return (App.p.name || 'schedule').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.' + ext; },
   newBlank() {
-    const p = NX.newProject('New project');
+    const p = NX.newProject(App.uniqName('New project'));
     p.tasks.push(NX.newTask({ name: 'Project start', type: 'milestone', dur: 0 }));
     NX.fixCodes(p); Store.put(p); App.open(p); App.tab = 'schedule'; App.render(); App.toast('New project created. Add activities with + Activity, or paste rows from Excel.');
   },
@@ -689,7 +709,7 @@ const App = window.NXApp = {
     d.querySelector('.plist').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.po) { const p = Store.load(b.dataset.po); if (p) { App.open(p); d.close(); } }
-      if (b.dataset.pd) { const p = Store.load(b.dataset.pd); if (p) { p.id = NX.uid(); p.name += ' (copy)'; p.example = false; Store.put(p); d.close(); App.open(p); App.toast('Duplicated'); } }
+      if (b.dataset.pd) { const p = Store.load(b.dataset.pd); if (p) { p.id = NX.uid(); p.name = App.uniqName(p.name + ' (copy)', p.id); p.no = ''; p.example = false; Store.put(p); d.close(); App.open(p); App.toast('Duplicated'); } }
       if (b.dataset.px) { if (b.dataset.sure) { Store.remove(b.dataset.px); if (b.dataset.px === App.p.id) { const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); } d.close(); App.projects(); Files.gc(); } else { b.dataset.sure = 1; b.textContent = 'Confirm delete'; } }
     });
   },
@@ -702,10 +722,11 @@ const App = window.NXApp = {
         const text = await f.text();
         if (ext === 'xer' || text.startsWith('ERMHDR')) p = NX.fromXER(text);
         else if (ext === 'xml' || text.trimStart().startsWith('<')) p = NX.fromMSPXML(text);
-        else if (ext === 'json') { p = JSON.parse(text); if (!p || !Array.isArray(p.tasks)) throw new Error('This JSON file is not a Nexus backup.'); p.id = NX.uid(); p.example = false; }
+        else if (ext === 'json') { p = JSON.parse(text); if (!p || !Array.isArray(p.tasks)) throw new Error('This JSON file is not a Nexus backup.'); p.id = NX.uid(); p.no = ''; p.example = false; }
         else p = NX.fromTable(NX.csvParse(text), name);
       }
       if (!p.tasks.length) throw new Error('No activities were found in that file.');
+      const nm = App.uniqName(p.name, p.id); if (nm !== p.name) { p.name = nm; setTimeout(() => App.toast(`A project with that name already exists, so this one is called ${nm}`), 2500); }
       Store.put(p); App.open(p); App.tab = 'schedule'; App.render();
       App.toast(`Imported ${p.tasks.length} rows and ${p.links.length} links from ${f.name}`);
     } catch (err) { App.dialog('Import failed', `<p>${esc(err.message || err)}</p><p>Nexus reads Primavera P6 .xer, MS Project XML, Excel (.xlsx), CSV and Nexus .json backups. Native .mpp files must first be saved as XML from MS Project or ProjectLibre.</p>`); }
@@ -717,13 +738,13 @@ const App = window.NXApp = {
     $$('[data-tab]', R).forEach(b => b.setAttribute('aria-selected', b.dataset.tab === App.tab));
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
     { const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
-      $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)} · ${x.n} row${x.n === 1 ? '' : 's'}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
-      $('#nx-pbt', R).textContent = { settings: 'Create a new project or change this one', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing', org: 'Who is who on this project, from the top down' }[App.tab] || ''; }
+      $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
+      $('#nx-pbt', R).textContent = { settings: 'Create a new project or change this one', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing', org: 'Who is who on this project, from the top down', appr: 'Who approves what on this project, level by level' }[App.tab] || ''; }
     const bn = $('#nx-banner', R);
     bn.hidden = !p.example || App.tab !== 'schedule';
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
-    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, po: App.renderPo, mid: App.renderMid, org: App.renderOrg, settings: App.renderSettings })[App.tab]();
+    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, po: App.renderPo, mid: App.renderMid, org: App.renderOrg, appr: App.renderAppr, settings: App.renderSettings })[App.tab]();
   },
 
   renderSchedule() {
@@ -1720,6 +1741,58 @@ const App = window.NXApp = {
       <div class="mpf dcir"><label class="w3">Company<input id="os-co" value="EPC contractor"></label></div>`,
     [['Add the structure', d => { const co = d.querySelector('#os-co').value.trim(); App.commit(pp => NX.orgStarter(pp, co), 'settings'); App.toast('Structure added. Click a card to fill in the name.'); }]]);
   },
+  renderAppr() {
+    const el = $('[data-pane=appr]', App.root), p = App.p, W = NX.wf(p);
+    const st = W.map(NX.wfStatus), ok = st.filter(x => x.ok).length;
+    const people = new Set(W.flatMap(w => w.levels.map(l => (l.email || l.name).toLowerCase())).filter(Boolean)).size;
+    const roles = [...new Set([...(p.org || []).map(o => o.role), ...NX.ORG_ROLES].filter(Boolean))];
+    const named = (p.org || []).filter(o => o.name);
+    const LV = ['First check', 'Review', 'Final approval'];
+    const inp = (w, i, f, ph, extra = '') => { const v = w.levels[i][f], bad = f === 'email' && v && !NX.EMAIL_RE.test(v); return `<input data-wf="${w.id}" data-l="${i}" data-f="${f}" value="${esc(v)}" placeholder="${ph}"${extra} class="${!v ? 'miss' : ''}${bad ? ' bad' : ''}" aria-label="${NX.WF_LEVELS[i]} ${ph}">`; };
+    el.innerHTML = `<div class="ph"><div><h2>Approval workflows</h2><p class="hint">For each thing that needs sign-off, name the approver at each level: L1 checks first, L2 reviews, L3 gives final approval. Pick a designation or a name from the org chart and the rest fills in.</p></div>
+      <div class="pc"><button class="btn pri" id="wf-add">+ Workflow</button><button class="btn" id="wf-std" title="Adds any of the usual EPC workflows that are missing">Add standard workflows</button><button class="btn" id="wf-fill" ${named.length ? '' : 'disabled title="Add people to the Org chart first"'}>Fill names from org chart</button><button class="btn" id="wf-csv" ${W.length ? '' : 'disabled'}>Download CSV</button></div></div>
+      <div class="kpis"><div class="kpi"><span>Workflows</span><b>${W.length}</b></div><div class="kpi"><span>Complete</span><b>${ok}</b></div><div class="kpi"><span>Need details</span><b class="${W.length - ok ? 'bad' : ''}">${W.length - ok}</b></div><div class="kpi"><span>Approvers named</span><b>${people}</b></div></div>
+      <datalist id="nx-dl-role">${roles.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
+      <datalist id="nx-dl-person">${named.map(o => `<option value="${esc(o.name)}">${esc(o.role)}</option>`).join('')}</datalist>
+      ${W.length ? `<div class="wfs">${W.map((w, j) => { const s = st[j]; return `<article class="wf ${s.ok ? 'ok' : ''}">
+        <div class="wfh"><span class="wfid">${esc(w.id)}</span>
+          <input class="wfn${w.name ? '' : ' miss'}" data-wf="${w.id}" data-f="name" value="${esc(w.name)}" placeholder="Workflow name, e.g. Purchase order" aria-label="Workflow name">
+          <input class="wfsc" data-wf="${w.id}" data-f="scope" value="${esc(w.scope)}" placeholder="What it covers (optional)" aria-label="What it covers">
+          <span class="wfst ${s.ok ? 'ok' : ''}" title="${esc(s.issues.join('\n'))}">${s.ok ? '✓ Complete' : `${s.done} of 3 levels set`}</span>
+          <button class="btn sm danger" data-wfdel="${w.id}" title="Delete this workflow">Delete</button></div>
+        <div class="wfl">${w.levels.map((l, i) => `<div class="wfb${NX.wfLevelIssues(l).length ? '' : ' ok'}"><div class="wfk"><b>${NX.WF_LEVELS[i]}</b><span>${LV[i]}</span></div>
+          <label>Designation ${inp(w, i, 'desig', 'Designation', ' list="nx-dl-role"')}</label>
+          <label>Name ${inp(w, i, 'name', 'Name', ' list="nx-dl-person"')}</label>
+          <label>Email ID ${inp(w, i, 'email', 'name@company.com', ' type="email"')}</label></div>`).join('<span class="wfa" aria-hidden="true">→</span>')}</div>
+        ${s.ok ? '' : `<p class="wfi">${esc(s.issues.join(' · '))}</p>`}</article>`; }).join('')}</div>`
+      : `<div class="card oempty"><h3>No approval workflows yet</h3><p class="hint">Start with the usual EPC workflows (schedule baseline, progress update, document issue, purchase order, material issue, inspection release and change order) or add your own.</p><div class="pc" style="justify-content:center"><button class="btn pri" data-wfempty="std">Add standard workflows</button><button class="btn" data-wfempty="add">+ Workflow</button></div></div>`}`;
+    const std = () => { let n = 0; App.commit(pp => { n = NX.wfStarter(pp).length; if (!n) return false; }, 'settings'); App.toast(n ? `${n} workflow${n === 1 ? '' : 's'} added${named.length ? ', names filled from the org chart' : ''}` : 'All the standard workflows are already here'); };
+    const add = () => { let id; App.commit(pp => { id = NX.wfAdd(pp, {}).id; }, 'settings'); const x = el.querySelector(`[data-wf="${id}"][data-f=name]`); if (x) { x.focus(); x.scrollIntoView({ block: 'center' }); } };
+    on('#wf-add', 'click', add); on('#wf-std', 'click', std);
+    el.querySelectorAll('[data-wfempty]').forEach(b => b.addEventListener('click', () => b.dataset.wfempty === 'std' ? std() : add()));
+    on('#wf-fill', 'click', () => { let n = 0; App.commit(pp => { for (const w of NX.wf(pp)) n += NX.wfFill(pp, w); if (!n) return false; }, 'settings'); App.toast(n ? `${n} approver${n === 1 ? '' : 's'} filled from the org chart` : 'Nothing to fill: every level with a designation already has a name, or no one in the org chart has that designation'); });
+    on('#wf-csv', 'click', () => { const t = NX.toCSV(NX.wfRows(p)); saveFile(App.fname('csv').replace(/\.csv$/, '-approval-workflows.csv'), t, t); });
+    el.querySelectorAll('[data-wfdel]').forEach(b => b.addEventListener('click', () => {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again to delete'; return; }
+      App.commit(pp => { pp.wf = NX.wf(pp).filter(w => w.id !== b.dataset.wfdel); }, 'settings'); App.toast('Workflow deleted');
+    }));
+    if (!el.dataset.bound) el.dataset.bound = 1, el.addEventListener('change', e => {
+      const t = e.target.closest('input[data-wf]'); if (!t) return;
+      setTimeout(() => {
+        const a = document.activeElement, key = a && a.dataset && a.dataset.wf ? [a.dataset.wf, a.dataset.l, a.dataset.f] : null;
+        const { wf: id, l, f } = t.dataset, v = t.value.trim();
+        App.commit(pp => {
+          const w = NX.wf(pp).find(x => x.id === id); if (!w) return false;
+          if (l == null) { if (w[f] === v) return false; w[f] = v; return; }
+          const lv = w.levels[+l]; if (lv[f] === v) return false; lv[f] = v;
+          if (f === 'name' && v) { const o = (pp.org || []).find(x => x.name.toLowerCase() === v.toLowerCase()); if (o) { if (!lv.desig) lv.desig = o.role; if (!lv.email || (pp.org || []).some(x => x.email && x.email === lv.email)) lv.email = o.email || lv.email; } }
+          if (f === 'desig' && v && !lv.name) NX.wfFill(pp, w);
+        }, 'settings');
+        if (key) { const n = App.root.querySelector(`[data-pane=appr] [data-wf="${key[0]}"]${key[1] != null ? `[data-l="${key[1]}"]` : ':not([data-l])'}[data-f="${key[2]}"]`); if (n) n.focus(); }
+      }, 0);
+    });
+    function on(q, ev, fn) { const x = $(q, el); if (x) x.addEventListener(ev, fn); }
+  },
   orgUpload() {
     App.dialog('Upload the team list', `<p>CSV or Excel, one row per person. Columns are matched by their headings: Name, Role, Department, Reports to, Company, Email, Phone, Notes. <b>Reports to</b> can be the manager's name or role. Download the list template to start.</p>
       <p class="hint">A name already in the chart is updated. Department is one of: ${esc(NX.ORG_DEPTS.map(d => d[0]).join(', '))}.</p>
@@ -2544,22 +2617,24 @@ const App = window.NXApp = {
     const n = Store.index().length;
     el.innerHTML = `<div class="set"><div class="ph"><div><h2>Project setup</h2><p class="hint">Create a new project, or change the details of the one open now. Calendars are set on the Project calendar tab; importing and exporting schedules is on the Scheduler tab.</p></div></div>
       <div class="setg">
-      <form class="card setc" id="np-form" autocomplete="off"><h3>Create a new project</h3>
+      <form class="card setc" id="np-form" autocomplete="off" novalidate><h3>Create a new project</h3>
         <div class="sg">
-          <label class="w2">Project name <input id="np-name" required placeholder="e.g. Tank farm expansion, phase 2"></label>
-          <label>Project start <input type="date" id="np-start" value="${esc(NX.today())}" required></label>
+          <label class="w2">Project ID <input id="np-no" value="${esc(Store.fmtNo(Store.peekNo()))}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
+          <label class="w2"><span>Project name <b class="req" title="Required">*</b></span><input id="np-name" required placeholder="e.g. Tank farm expansion, phase 2"></label>
+          <label><span>Project start <b class="req" title="Required">*</b></span><input type="date" id="np-start" value="${esc(NX.today())}" required></label>
           <label>Deadline (optional) <input type="date" id="np-dl"></label>
-          <label>Critical when total float ≤ <input type="number" step="1" id="np-tf" value="0"></label>
-          <label>Project cost currency <select id="np-cur">${curOpt(p.currency || '')}</select></label>
+          <label><span>Critical when total float ≤ (days) <b class="req" title="Required">*</b></span><input type="number" step="1" id="np-tf" value="0" required></label>
+          <label><span>Project cost currency <b class="req" title="Required">*</b></span><select id="np-cur" required>${curOpt(p.currency || '')}</select></label>
         </div>
+        <p class="hint" style="margin:8px 0 0"><b class="req">*</b> Required</p>
         <div class="pc"><button class="btn pri" type="submit" id="np-create">Create project</button><span class="hint" style="margin:0">It opens with a start milestone; add calendars, the org chart, resources and activities next.</span></div>
       </form>
-      <section class="card setc"><h3>This project <small class="mute">${n} project${n === 1 ? '' : 's'} in this browser · switch with the picker above</small></h3>
+      <section class="card setc"><h3>This project <span class="pid" title="Project ID">ID ${esc(p.no || '')}</span> <small class="mute">${n} project${n === 1 ? '' : 's'} in this browser · switch with the picker above</small></h3>
         <div class="sg">
           <label class="w2">Project name <input data-s="name" value="${esc(p.name)}"></label>
           <label>Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
           <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
-          <label>Critical when total float ≤ <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
+          <label>Critical when total float ≤ (days) <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
           <label>Project cost currency <select data-s="currency">${curOpt(p.currency)}</select></label>
         </div>
         <div class="pc"><button class="btn pri" id="nx-sset">Save changes</button><button class="btn danger" id="nx-sdel">Delete this project</button></div>
@@ -2567,18 +2642,23 @@ const App = window.NXApp = {
     $('#np-form', el).addEventListener('submit', e => {
       e.preventDefault();
       const g = id => $(id, el).value.trim(), name = g('#np-name');
-      if (!name) return App.toast('Enter the project name');
-      if (!NX.dn(g('#np-start'))) return App.toast('Enter a valid start date');
+      const dup = App.nameTaken(name);
+      const need = [[!name, '#np-name', 'the project name'], [dup, '#np-name', 'a project name that is not already used'], [!NX.dn(g('#np-start')), '#np-start', 'a valid project start'], [g('#np-tf') === '' || isNaN(+g('#np-tf')), '#np-tf', 'the critical float'], [!g('#np-cur'), '#np-cur', 'the project cost currency']].filter(x => x[0]);
+      el.querySelectorAll('#np-form .bad').forEach(x => x.classList.remove('bad'));
+      if (need.length) { need.forEach(x => $(x[1], el).classList.add('bad')); $(need[0][1], el).focus(); return App.toast(dup && need.length === 1 ? `A project called ${name} already exists. Choose a different name.` : 'Enter ' + need.map(x => x[2]).join(', ')); }
       const q = NX.newProject(name);
       Object.assign(q, { start: g('#np-start'), status: g('#np-start'), deadline: g('#np-dl'), critTF: +g('#np-tf') || 0, currency: g('#np-cur') });
       q.tasks.push(NX.newTask({ name: 'Project start', type: 'milestone', dur: 0 }));
       NX.fixCodes(q); NX.cals(q); Store.put(q); App.open(q); App.tab = 'settings'; App.render();
-      App.toast(`Created ${name}. It is now the open project.`);
+      App.toast(`Created ${q.no} - ${name}. It is now the open project.`);
     });
     $('#nx-sset', el).addEventListener('click', () => {
       const v = k => el.querySelector(`[data-s=${k}]`).value;
       if (!NX.dn(v('start'))) return App.toast('Enter a valid start date');
-      App.commit(p => { p.name = v('name').trim() || p.name; p.start = v('start'); p.deadline = v('deadline'); p.critTF = +v('critTF') || 0; p.currency = v('currency'); NX.cals(p); }, 'settings');
+      const nm = v('name').trim().replace(/\s+/g, ' ');
+      if (!nm) return App.toast('Enter the project name');
+      if (App.nameTaken(nm, p.id)) { el.querySelector('[data-s=name]').classList.add('bad'); return App.toast(`Another project is already called ${nm}. Choose a different name.`); }
+      App.commit(p => { p.name = nm; p.start = v('start'); p.deadline = v('deadline'); p.critTF = +v('critTF') || 0; p.currency = v('currency'); NX.cals(p); }, 'settings');
       App.toast('Changes saved');
     });
     $('#nx-sdel', el).addEventListener('click', e => {

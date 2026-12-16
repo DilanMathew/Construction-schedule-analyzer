@@ -1360,7 +1360,7 @@ NX.toXLSX = (S, XLSX) => {
 NX.templateXLSX = (XLSX) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.templateRows()), 'Schedule'); return XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); };
 
 /* ---------- example project ---------- */
-NX.EXAMPLE_V = 5;
+NX.EXAMPLE_V = 6;
 NX.example = () => {
   const p = NX.newProject('Example: gas compression station expansion');
   const t0 = dn(today());
@@ -1562,6 +1562,7 @@ NX.example = () => {
      ['Sam Osei', 'HSE Officer', 'HSE', 'HSE Manager', C], ['Ivan Horvat', 'Welding Inspector', 'QA/QC', 'QA/QC Manager', C], ['Mei Tanaka', 'Commissioning Engineer', 'Commissioning', 'Commissioning Manager', C]]
       .forEach(([name, role, dept, up, company]) => { by[role] = NX.orgAdd(p, { name, role, dept, company, parent: up ? by[up].id : '', email: name.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com' }); });
   }
+  NX.wfStarter(p);
   p.exv = NX.EXAMPLE_V;
   p.deadline = ds(NX.schedule(p).finishDate);
   return p;
@@ -1571,6 +1572,53 @@ NX.example = () => {
 NX.ORG_DEPTS = [['Management', '#2563eb'], ['Engineering', '#4f46e5'], ['Procurement', '#0284c7'], ['Construction', '#d97706'], ['HSE', '#16a34a'], ['QA/QC', '#e11d48'], ['Project controls', '#7c3aed'], ['Commissioning', '#0891b2'], ['Client', '#475569'], ['Subcontractor', '#a16207'], ['Other', '#64748b']];
 NX.ORG_ROLES = ['Project Director', 'Project Manager', 'Deputy Project Manager', 'Engineering Manager', 'Procurement Manager', 'Construction Manager', 'Site Manager', 'HSE Manager', 'QA/QC Manager', 'Project Controls Manager', 'Commissioning Manager', 'Planning Engineer', 'Cost Engineer', 'Document Controller', 'Lead Process Engineer', 'Lead Mechanical Engineer', 'Lead Piping Engineer', 'Lead Civil / Structural Engineer', 'Lead Electrical Engineer', 'Lead Instrument Engineer', 'Buyer', 'Expediter', 'Logistics Coordinator', 'Materials Controller', 'Piping Supervisor', 'Mechanical Supervisor', 'E&I Supervisor', 'Civil Supervisor', 'Steel Erection Supervisor', 'HSE Officer', 'QC Inspector', 'Welding Inspector', 'Commissioning Engineer', 'Client Representative', 'Foreman', 'Storekeeper'];
 NX.orgDept = d => NX.ORG_DEPTS.find(x => x[0] === d) || NX.ORG_DEPTS[NX.ORG_DEPTS.length - 1];
+/* ---------- approval workflows: L1, L2, L3 ---------- */
+NX.WF_LEVELS = ['L1', 'L2', 'L3'];
+NX.WF_TYPES = [
+  ['Schedule baseline', 'Approve the schedule before it is baselined', ['Planning Engineer', 'Project Controls Manager', 'Project Manager']],
+  ['Progress update', 'Monthly progress, forecast and recovery plan', ['Planning Engineer', 'Project Controls Manager', 'Project Manager']],
+  ['Document issue (DCI)', 'Deliverables before they are issued to the client', ['Document Controller', 'Engineering Manager', 'Project Manager']],
+  ['Purchase order', 'Commitments to vendors', ['Buyer', 'Procurement Manager', 'Project Director']],
+  ['Material issue to site', 'Tagged material released from stores', ['Site Manager', 'Construction Manager', 'Project Manager']],
+  ['Inspection and test release', 'ITP hold points and test packs', ['QA/QC Manager', 'Construction Manager', 'Client Representative']],
+  ['Change order / variation', 'Scope, cost and time changes', ['Project Controls Manager', 'Project Manager', 'Project Director']]];
+NX.EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+NX.wf = p => { p.wf = p.wf || []; if (p.wfSeq == null) p.wfSeq = p.wf.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0); return p.wf; };
+NX.wfLevel = o => ({ desig: String((o && o.desig) || '').trim(), name: String((o && o.name) || '').trim(), email: String((o && o.email) || '').trim() });
+NX.wfAdd = (p, o = {}) => {
+  NX.wf(p); p.wfSeq++;
+  const w = { id: 'WF-' + String(p.wfSeq).padStart(2, '0'), name: String(o.name || '').trim(), scope: String(o.scope || '').trim(), levels: [0, 1, 2].map(i => NX.wfLevel((o.levels || [])[i])) };
+  p.wf.push(w); return w;
+};
+// fill an empty level's name and email from the org chart, by designation
+NX.wfFill = (p, w) => {
+  let n = 0;
+  for (const l of w.levels) {
+    if (!l.desig || l.name) continue;
+    const o = (p.org || []).find(x => x.name && x.role.toLowerCase() === l.desig.toLowerCase());
+    if (o) { l.name = o.name; if (!l.email) l.email = o.email || ''; n++; }
+  }
+  return n;
+};
+NX.wfStarter = p => {
+  const have = new Set(NX.wf(p).map(w => w.name.toLowerCase())), out = [];
+  for (const [name, scope, roles] of NX.WF_TYPES) if (!have.has(name.toLowerCase())) { const w = NX.wfAdd(p, { name, scope, levels: roles.map(desig => ({ desig })) }); NX.wfFill(p, w); out.push(w); }
+  return out;
+};
+// what is missing on one level, and on the workflow
+NX.wfLevelIssues = l => {
+  const m = [];
+  if (!l.desig) m.push('designation'); if (!l.name) m.push('name');
+  if (!l.email) m.push('email ID'); else if (!NX.EMAIL_RE.test(l.email)) m.push('a valid email ID');
+  return m;
+};
+NX.wfStatus = w => {
+  const bad = w.levels.map((l, i) => [NX.WF_LEVELS[i], NX.wfLevelIssues(l)]).filter(x => x[1].length);
+  return { ok: !bad.length && !!w.name, done: 3 - bad.length, issues: [...(w.name ? [] : ['Workflow name']), ...bad.map(([k, m]) => k + ': needs ' + m.join(', '))] };
+};
+NX.wfRows = p => [['ID', 'Workflow', 'Applies to', ...NX.WF_LEVELS.flatMap(k => [k + ' designation', k + ' name', k + ' email ID']), 'Status'],
+  ...NX.wf(p).map(w => { const s = NX.wfStatus(w); return [w.id, w.name, w.scope, ...w.levels.flatMap(l => [l.desig, l.name, l.email]), s.ok ? 'Complete' : s.issues.join('; ')]; })];
+
 NX.org = p => { p.org = p.org || []; if (p.orgSeq == null) p.orgSeq = p.org.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, '')) || 0), 0); return p.org; };
 NX.orgAdd = (p, o) => {
   NX.org(p); p.orgSeq++;
@@ -1643,6 +1691,7 @@ NX.topUpExample = p => {
   }
   if (empty(p.norms)) { p.norms = E.norms; done.push('custom norms'); }
   if (empty(p.org)) { p.org = E.org; p.orgSeq = E.orgSeq; done.push('org chart'); }
+  if (empty(p.wf)) { p.wf = E.wf; p.wfSeq = E.wfSeq; done.push('approval workflows'); }
   for (const c of E.cals) { const o = (p.cals || []).find(x => x.id === c.id); if (o && empty(o.holidays) && !empty(c.holidays)) { o.holidays = c.holidays; done.push('holidays on ' + o.name); } }
   if (empty(p.people) && !empty(E.people)) { p.people = E.people; p.mpSeq = E.mpSeq; done.push('people'); }
   if (empty(p.equip) && !empty(E.equip)) { p.equip = E.equip; p.eqSeq = E.eqSeq; done.push('equipment'); }
