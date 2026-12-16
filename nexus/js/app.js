@@ -2619,25 +2619,25 @@ const App = window.NXApp = {
     el.innerHTML = `<div class="set"><div class="ph"><div><h2>Project setup</h2></div></div>
       <div class="setg">
       <form class="card setc" id="np-form" autocomplete="off" novalidate><h3>Create new project</h3>
-        <div class="sg">
-          <label class="w2">Project ID <input id="np-no" value="${esc(Store.fmtNo(Store.peekNo()))}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
-          <label class="w2"><span>Project name <b class="req" title="Required">*</b></span><input id="np-name" required placeholder="e.g. Tank farm expansion, phase 2"></label>
+        <div class="sg sg4">
+          <label>Project ID <input id="np-no" value="${esc(Store.fmtNo(Store.peekNo()))}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
+          <label class="s2"><span>Project name <b class="req" title="Required">*</b></span><input id="np-name" required placeholder="e.g. Tank farm expansion, phase 2"></label>
           <label><span>Project start <b class="req" title="Required">*</b></span><input type="date" id="np-start" value="${esc(NX.today())}" required></label>
-          <label>Deadline (optional) <input type="date" id="np-dl"></label>
-          <label><span>Critical when total float ≤ (days) <b class="req" title="Required">*</b></span><input type="number" step="1" id="np-tf" value="0" required></label>
+          <label class="r2">Deadline (optional) <input type="date" id="np-dl"></label>
+          <label><span><span title="Activities with total float at or below this are critical">Critical float ≤ (days)</span> <b class="req" title="Required">*</b></span><input type="number" step="1" id="np-tf" value="0" required></label>
           <label><span>Project cost currency <b class="req" title="Required">*</b></span><select id="np-cur" required>${curOpt(p.currency || '')}</select></label>
         </div>
         <p class="hint" style="margin:8px 0 0"><b class="req">*</b> Required</p>
         <div class="pc"><button class="btn pri" type="submit" id="np-create">Create project</button><span class="hint" style="margin:0">It opens with a start milestone; add calendars, the org chart, resources and activities next.</span></div>
       </form>
       <section class="card setc"><h3>Modify project setup</h3>
-        <div class="sg">
-          <label class="w2"><span class="lrow">Project name <button type="button" class="btn sm" id="mp-ren" title="Rename this project">Rename</button></span><select id="mp-sel" aria-label="Project name: choose the project to modify">${(Store.index().some(x => x.id === p.id) ? Store.index() : [{ id: p.id, no: p.no, name: p.name }, ...Store.index()]).map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('')}</select></label>
-          <label class="w2" id="mp-renl" hidden>New name for this project <input data-s="name" value="${esc(p.name)}"></label>
-          <label>Project ID <input value="${esc(p.no || '')}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label><span></span>
-          <label>Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
+        <div class="sg sg4">
+          <label class="s2"><span class="lrow">Project name <button type="button" class="btn sm" id="mp-ren" title="Rename this project">Rename</button></span><select id="mp-sel" aria-label="Project name: choose the project to modify">${(Store.index().some(x => x.id === p.id) ? Store.index() : [{ id: p.id, no: p.no, name: p.name }, ...Store.index()]).map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('')}</select></label>
+          <label id="mp-renl" hidden>New name for this project <input data-s="name" value="${esc(p.name)}"></label>
+          <label>Project ID <input value="${esc(p.no || '')}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
+          <label class="r2">Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
           <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
-          <label>Critical when total float ≤ (days) <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
+          <label><span title="Activities with total float at or below this are critical">Critical float ≤ (days)</span> <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
           <label>Project cost currency <select data-s="currency">${curOpt(p.currency)}</select></label>
         </div>
         <div class="pc"><button class="btn pri" id="nx-sset">Save changes</button><button class="btn danger" id="nx-sdel">Delete this project</button></div>
