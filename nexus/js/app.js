@@ -208,6 +208,24 @@ const App = window.NXApp = {
     clearTimeout(App._gc); App._gc = setTimeout(() => Files.gc(), 3000);
   },
   recalc() { App.S = NX.schedule(App.p); },
+  // dd/mm/yy date box with a calendar button (the native date input follows the computer's locale)
+  isoToDmy(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : ''; },
+  dmyToIso(t) {
+    t = String(t || '').trim(); if (!t) return '';
+    const m = /^(\d{1,2})[\/.\-\s](\d{1,2})[\/.\-\s](\d{2}|\d{4})$/.exec(t); if (!m) return null;
+    const d = +m[1], mo = +m[2], y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+    const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  },
+  dmyHTML(attrs, iso) { return `<span class="dmy"><input type="text" class="dmy-t" inputmode="numeric" placeholder="dd/mm/yy" maxlength="10" autocomplete="off" value="${App.isoToDmy(iso)}" ${attrs}><button type="button" class="dmy-cal" tabindex="-1" title="Pick from a calendar" aria-label="Pick from a calendar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></button><input type="date" class="dmy-n" tabindex="-1" aria-hidden="true" value="${iso || ''}"></span>`; },
+  dmyBind(el) {
+    if (el.dataset.dmy) return; el.dataset.dmy = 1;
+    el.addEventListener('click', e => { const b = e.target.closest('.dmy-cal'); if (!b) return; e.preventDefault(); const w = b.closest('.dmy'), n = w.querySelector('.dmy-n'); n.value = App.dmyToIso(w.querySelector('.dmy-t').value) || ''; try { n.showPicker(); } catch (er) { n.focus(); n.click(); } });
+    el.addEventListener('change', e => {
+      if (e.target.matches('.dmy-n')) { const t = e.target.closest('.dmy').querySelector('.dmy-t'); t.value = App.isoToDmy(e.target.value); t.classList.remove('bad'); return; }
+      if (e.target.matches('.dmy-t')) { const v = App.dmyToIso(e.target.value); e.target.classList.toggle('bad', v === null); if (v) e.target.value = App.isoToDmy(v); }
+    });
+  },
   // project names are unique in this browser (case and spaces ignored)
   nameTaken(name, except) { const k = String(name || '').trim().replace(/\s+/g, ' ').toLowerCase(); return !!k && Store.index().some(x => x.id !== except && String(x.name || '').trim().replace(/\s+/g, ' ').toLowerCase() === k); },
   uniqName(name, except) { let n = String(name || '').trim() || 'Project'; const b = n.replace(/ \(\d+\)$/, ''); for (let i = 2; App.nameTaken(n, except); i++) n = `${b} (${i})`; return n; },
@@ -2616,27 +2634,26 @@ const App = window.NXApp = {
     const el = $('[data-pane=settings]', App.root), { p } = App;
     const curOpt = v => `<option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === v ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}`;
     const n = Store.index().length;
-    el.innerHTML = `<div class="set"><div class="ph"><div><h2>Project setup</h2></div></div>
-      <div class="setg">
+    el.innerHTML = `<div class="set"><div class="setg">
       <form class="card setc" id="np-form" autocomplete="off" novalidate><h3>Create new project</h3>
         <div class="sg sg4">
           <label>Project ID <input id="np-no" value="${esc(Store.fmtNo(Store.peekNo()))}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
-          <label class="s2"><span>Project name <b class="req" title="Required">*</b></span><input id="np-name" required placeholder="e.g. Tank farm expansion, phase 2"></label>
-          <label><span>Project start <b class="req" title="Required">*</b></span><input type="date" id="np-start" value="${esc(NX.today())}" required></label>
-          <label class="r2">Deadline (optional) <input type="date" id="np-dl"></label>
+          <label class="s2"><span>Project name <b class="req" title="Required">*</b></span><input id="np-name" required></label>
+          <label><span>Project start <b class="req" title="Required">*</b></span>${App.dmyHTML('id="np-start" required', '')}</label>
+          <label class="r2">Deadline ${App.dmyHTML('id="np-dl"', '')}</label>
           <label><span><span title="Activities with total float at or below this are critical">Critical float ≤ (days)</span> <b class="req" title="Required">*</b></span><input type="number" step="1" id="np-tf" value="0" required></label>
           <label><span>Project cost currency <b class="req" title="Required">*</b></span><select id="np-cur" required>${curOpt(p.currency || '')}</select></label>
         </div>
         <p class="hint" style="margin:8px 0 0"><b class="req">*</b> Required</p>
-        <div class="pc"><button class="btn pri" type="submit" id="np-create">Create project</button><span class="hint" style="margin:0">It opens with a start milestone; add calendars, the org chart, resources and activities next.</span></div>
+        <div class="pc"><button class="btn pri" type="submit" id="np-create">Create project</button></div>
       </form>
       <section class="card setc"><h3>Modify project setup</h3>
         <div class="sg sg4">
           <label class="s2"><span class="lrow">Project name <button type="button" class="btn sm" id="mp-ren" title="Rename this project">Rename</button></span><select id="mp-sel" aria-label="Project name: choose the project to modify">${(Store.index().some(x => x.id === p.id) ? Store.index() : [{ id: p.id, no: p.no, name: p.name }, ...Store.index()]).map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('')}</select></label>
           <label id="mp-renl" hidden>New name for this project <input data-s="name" value="${esc(p.name)}"></label>
           <label>Project ID <input value="${esc(p.no || '')}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
-          <label class="r2">Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
-          <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
+          <label class="r2">Project start ${App.dmyHTML('data-s="start"', p.start)}</label>
+          <label>Deadline ${App.dmyHTML('data-s="deadline"', p.deadline || '')}</label>
           <label><span title="Activities with total float at or below this are critical">Critical float ≤ (days)</span> <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
           <label>Project cost currency <select data-s="currency">${curOpt(p.currency)}</select></label>
         </div>
@@ -2645,25 +2662,28 @@ const App = window.NXApp = {
     $('#np-form', el).addEventListener('submit', e => {
       e.preventDefault();
       const g = id => $(id, el).value.trim(), name = g('#np-name');
-      const dup = App.nameTaken(name);
-      const need = [[!name, '#np-name', 'the project name'], [dup, '#np-name', 'a project name that is not already used'], [!NX.dn(g('#np-start')), '#np-start', 'a valid project start'], [g('#np-tf') === '' || isNaN(+g('#np-tf')), '#np-tf', 'the critical float'], [!g('#np-cur'), '#np-cur', 'the project cost currency']].filter(x => x[0]);
+      const dup = App.nameTaken(name), st = App.dmyToIso(g('#np-start')), dl = App.dmyToIso(g('#np-dl'));
+      const need = [[!name, '#np-name', 'the project name'], [dup, '#np-name', 'a project name that is not already used'], [!st, '#np-start', 'the project start as dd/mm/yy'], [dl === null || (dl && dl < st), '#np-dl', 'a deadline after the start, as dd/mm/yy'], [g('#np-tf') === '' || isNaN(+g('#np-tf')), '#np-tf', 'the critical float'], [!g('#np-cur'), '#np-cur', 'the project cost currency']].filter(x => x[0]);
       el.querySelectorAll('#np-form .bad').forEach(x => x.classList.remove('bad'));
       if (need.length) { need.forEach(x => $(x[1], el).classList.add('bad')); $(need[0][1], el).focus(); return App.toast(dup && need.length === 1 ? `A project called ${name} already exists. Choose a different name.` : 'Enter ' + need.map(x => x[2]).join(', ')); }
       const q = NX.newProject(name);
-      Object.assign(q, { start: g('#np-start'), status: g('#np-start'), deadline: g('#np-dl'), critTF: +g('#np-tf') || 0, currency: g('#np-cur') });
+      Object.assign(q, { start: st, status: st > NX.today() ? st : NX.today(), deadline: dl || '', critTF: +g('#np-tf') || 0, currency: g('#np-cur') });
       q.tasks.push(NX.newTask({ name: 'Project start', type: 'milestone', dur: 0 }));
       NX.fixCodes(q); NX.cals(q); Store.put(q); App.open(q); App.tab = 'settings'; App.render();
       App.toast(`Created ${q.no} - ${name}. It is now the open project.`);
     });
+    App.dmyBind(el);
     $('#mp-ren', el).addEventListener('click', e => { e.preventDefault(); const l = $('#mp-renl', el); l.hidden = !l.hidden; if (!l.hidden) { const i = l.querySelector('input'); i.focus(); i.select(); } });
     $('#mp-sel', el).addEventListener('change', e => { const q = Store.load(e.target.value); if (q && q.id !== p.id) { App.open(q); App.tab = 'settings'; App.render(); App.toast('Opened ' + q.name); } });
     $('#nx-sset', el).addEventListener('click', () => {
       const v = k => el.querySelector(`[data-s=${k}]`).value;
-      if (!NX.dn(v('start'))) return App.toast('Enter a valid start date');
+      const st = App.dmyToIso(v('start')), dl = App.dmyToIso(v('deadline'));
+      if (!st) { el.querySelector('[data-s=start]').classList.add('bad'); return App.toast('Enter the project start as dd/mm/yy'); }
+      if (dl === null || (dl && dl < st)) { el.querySelector('[data-s=deadline]').classList.add('bad'); return App.toast('Enter a deadline after the start, as dd/mm/yy, or leave it empty'); }
       const nm = v('name').trim().replace(/\s+/g, ' ');
       if (!nm) return App.toast('Enter the project name');
       if (App.nameTaken(nm, p.id)) { el.querySelector('[data-s=name]').classList.add('bad'); return App.toast(`Another project is already called ${nm}. Choose a different name.`); }
-      App.commit(p => { p.name = nm; p.start = v('start'); p.deadline = v('deadline'); p.critTF = +v('critTF') || 0; p.currency = v('currency'); NX.cals(p); }, 'settings');
+      App.commit(p => { p.name = nm; p.start = st; p.deadline = dl || ''; p.critTF = +v('critTF') || 0; p.currency = v('currency'); NX.cals(p); }, 'settings');
       App.toast('Changes saved');
     });
     $('#nx-sdel', el).addEventListener('click', e => {
