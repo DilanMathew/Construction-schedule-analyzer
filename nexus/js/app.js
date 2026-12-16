@@ -2635,7 +2635,7 @@ const App = window.NXApp = {
     const curOpt = v => `<option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === v ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}`;
     const n = Store.index().length;
     el.innerHTML = `<div class="set"><div class="setg">
-      <form class="card setc" id="np-form" autocomplete="off" novalidate><h3>Create new project</h3>
+      <form class="card setc" id="np-form" autocomplete="off" novalidate><h3 class="seth">Create new project <span class="reqn"><b class="req">*</b> Required fields</span></h3>
         <div class="sg sg4">
           <label>Project ID <input id="np-no" value="${esc(Store.fmtNo(Store.peekNo()))}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
           <label class="s2"><span>Project name <b class="req" title="Required">*</b></span><input id="np-name" required></label>
@@ -2644,7 +2644,7 @@ const App = window.NXApp = {
           <label><span><span title="Activities with total float at or below this are critical">Critical float ≤ (days)</span> <b class="req" title="Required">*</b></span><input type="number" step="1" id="np-tf" value="0" required></label>
           <label><span>Project cost currency <b class="req" title="Required">*</b></span><select id="np-cur" required>${curOpt(p.currency || '')}</select></label>
         </div>
-        <p class="hint" style="margin:8px 0 0"><b class="req">*</b> Required</p>
+        
         <div class="pc"><button class="btn pri" type="submit" id="np-create">Create project</button></div>
       </form>
       <section class="card setc"><h3>Modify project setup</h3>
