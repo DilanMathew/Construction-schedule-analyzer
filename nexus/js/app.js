@@ -256,7 +256,7 @@ const App = window.NXApp = {
     <div class="grp seg">${['day', 'week', 'month'].map(z => `<button class="btn" data-zoom="${z}">${z[0].toUpperCase() + z.slice(1)}</button>`).join('')}</div>
     <div class="grp"><label class="chk"><input type="checkbox" id="nx-crit"> Critical only</label><label class="chk"><input type="checkbox" id="nx-est" checked> Estimate columns</label></div>
     <div class="grp"><input id="nx-q" type="search" placeholder="Find activity" aria-label="Find activity"></div>
-    <div class="grp"><button class="btn" data-act="insp" title="Show or hide the details panel">Details panel</button></div>
+    <div class="grp"><button class="btn" data-act="insp" title="Show or hide the details panel">Details panel</button><button class="btn" data-act="iox" title="Import a P6, MS Project, Excel or CSV schedule, or export this one">Import / export</button></div>
     <div class="grp"><label class="lag" title="The date progress is measured to">Data date <input id="nx-status" type="date"></label><button class="btn" data-act="baseline">Set baseline</button><button class="btn" data-act="lock" id="nx-lockb">Lock</button></div>
   </div>
   <div id="nx-lockmsg" class="lockmsg" hidden>The schedule is locked. Progress can still be recorded; unlock it to change activities, dates, links or man-hours. <button class="btn" data-act="lock">Unlock</button></div>
@@ -658,6 +658,20 @@ const App = window.NXApp = {
         break;
       case 'example':  App.open(App.makeExample()); App.tab = 'schedule'; App.render(); break;
       case 'blank': { App.newBlank(); break; }
+      case 'iox': {
+        const d = App.dialog('Import and export', `<p class="hint">Import opens a file as a new project: Primavera P6 .xer, MS Project XML, Excel (.xlsx), CSV or a Nexus .json backup. Exports are of the project open now: ${esc(App.p.name)}.</p>
+          <div class="pc" style="margin:6px 0 12px"><button class="btn pri" data-act="import">Import a file…</button></div>
+          <div class="xg">
+            <button class="xb" data-act="x-xlsx"><b>Excel report (.xlsx)</b><span>Dashboard, schedule, text Gantt, critical path, man-hours, S-curve, resources</span></button>
+            <button class="xb" data-act="x-csv"><b>Schedule as CSV</b><span>Opens in any spreadsheet app</span></button>
+            <button class="xb" data-act="x-xml"><b>MS Project XML</b><span>For MS Project, ProjectLibre or Primavera</span></button>
+            <button class="xb" data-act="x-json"><b>Project backup (.json)</b><span>Keep a copy or move it to another device</span></button>
+            <button class="xb" data-act="x-tpl"><b>Blank import template (.xlsx)</b><span>Fill in your WBS and import it back</span></button>
+            <button class="xb" data-act="x-tplc"><b>Blank import template (.csv)</b><span>Same headings as plain text</span></button>
+          </div>`, []);
+        d.querySelector('.dlg-b').addEventListener('click', e2 => { if (e2.target.closest('[data-act]')) setTimeout(() => d.open && d.close(), 0); });
+        break;
+      }
       case 'goto': { const id = el.dataset.id; App.tab = 'schedule'; App.critOnly = false; App.q = ''; App.render(); App.select(id); App.scrollTo(id); break; }
       case 'apply-norm': App.applyNorm(el.dataset.n); break;
     }
@@ -704,7 +718,7 @@ const App = window.NXApp = {
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
     { const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
       $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)} · ${x.n} row${x.n === 1 ? '' : 's'}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
-      $('#nx-pbt', R).textContent = { settings: 'Name, dates, deadline and currency; start a new project here', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing', org: 'Who is who on this project, from the top down' }[App.tab] || ''; }
+      $('#nx-pbt', R).textContent = { settings: 'Create a new project or change this one', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing', org: 'Who is who on this project, from the top down' }[App.tab] || ''; }
     const bn = $('#nx-banner', R);
     bn.hidden = !p.example || App.tab !== 'schedule';
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
@@ -2526,38 +2540,50 @@ const App = window.NXApp = {
   /* ---------- settings ---------- */
   renderSettings() {
     const el = $('[data-pane=settings]', App.root), { p } = App;
-    const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    el.innerHTML = `<div class="set"><div class="ph"><h2>Project setup</h2><div class="pc"><button class="btn pri" data-act="blank">+ New project</button></div></div>
-      <div class="sg">
-        <label>Project name <input data-s="name" value="${esc(p.name)}"></label>
-        <label>Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
-        <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
-        <label>Critical when total float ≤ <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
-        <label>Project cost currency <select data-s="currency"><option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === p.currency ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}</select></label>
-      </div>
-      <div class="pc"><button class="btn pri" id="nx-sset">Save settings</button><button class="btn danger" id="nx-sdel">Delete this project</button></div>
-      <section class="card iox"><h3>Import and export</h3>
-        <p class="hint">Import opens a file as a new project: Primavera P6 .xer, MS Project XML, Excel (.xlsx), CSV or a Nexus .json backup.</p>
-        <div class="pc"><button class="btn pri" data-act="import">Import a file…</button></div>
-        <div class="xg">
-          <button class="xb" data-act="x-xlsx"><b>Excel report (.xlsx)</b><span>Dashboard, schedule, text Gantt, critical path, man-hours, S-curve, resources</span></button>
-          <button class="xb" data-act="x-csv"><b>Schedule as CSV</b><span>Opens in any spreadsheet app</span></button>
-          <button class="xb" data-act="x-xml"><b>MS Project XML</b><span>For MS Project, ProjectLibre or Primavera</span></button>
-          <button class="xb" data-act="x-json"><b>Project backup (.json)</b><span>Keep a copy or move it to another device</span></button>
-          <button class="xb" data-act="x-tpl"><b>Blank import template (.xlsx)</b><span>Fill in your WBS and import it back</span></button>
-          <button class="xb" data-act="x-tplc"><b>Blank import template (.csv)</b><span>Same headings as plain text</span></button>
+    const curOpt = v => `<option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === v ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}`;
+    const n = Store.index().length;
+    el.innerHTML = `<div class="set"><div class="ph"><div><h2>Project setup</h2><p class="hint">Create a new project, or change the details of the one open now. Calendars are set on the Project calendar tab; importing and exporting schedules is on the Scheduler tab.</p></div></div>
+      <div class="setg">
+      <form class="card setc" id="np-form" autocomplete="off"><h3>Create a new project</h3>
+        <div class="sg">
+          <label class="w2">Project name <input id="np-name" required placeholder="e.g. Tank farm expansion, phase 2"></label>
+          <label>Project start <input type="date" id="np-start" value="${esc(NX.today())}" required></label>
+          <label>Deadline (optional) <input type="date" id="np-dl"></label>
+          <label>Critical when total float ≤ <input type="number" step="1" id="np-tf" value="0"></label>
+          <label>Project cost currency <select id="np-cur">${curOpt(p.currency || '')}</select></label>
         </div>
-      </section>
-</div>`;
+        <div class="pc"><button class="btn pri" type="submit" id="np-create">Create project</button><span class="hint" style="margin:0">It opens with a start milestone; add calendars, the org chart, resources and activities next.</span></div>
+      </form>
+      <section class="card setc"><h3>This project <small class="mute">${n} project${n === 1 ? '' : 's'} in this browser · switch with the picker above</small></h3>
+        <div class="sg">
+          <label class="w2">Project name <input data-s="name" value="${esc(p.name)}"></label>
+          <label>Project start <input type="date" data-s="start" value="${esc(p.start)}"></label>
+          <label>Deadline (optional) <input type="date" data-s="deadline" value="${esc(p.deadline || '')}"></label>
+          <label>Critical when total float ≤ <input type="number" step="1" data-s="critTF" value="${esc(p.critTF || 0)}"></label>
+          <label>Project cost currency <select data-s="currency">${curOpt(p.currency)}</select></label>
+        </div>
+        <div class="pc"><button class="btn pri" id="nx-sset">Save changes</button><button class="btn danger" id="nx-sdel">Delete this project</button></div>
+      </section></div></div>`;
+    $('#np-form', el).addEventListener('submit', e => {
+      e.preventDefault();
+      const g = id => $(id, el).value.trim(), name = g('#np-name');
+      if (!name) return App.toast('Enter the project name');
+      if (!NX.dn(g('#np-start'))) return App.toast('Enter a valid start date');
+      const q = NX.newProject(name);
+      Object.assign(q, { start: g('#np-start'), status: g('#np-start'), deadline: g('#np-dl'), critTF: +g('#np-tf') || 0, currency: g('#np-cur') });
+      q.tasks.push(NX.newTask({ name: 'Project start', type: 'milestone', dur: 0 }));
+      NX.fixCodes(q); NX.cals(q); Store.put(q); App.open(q); App.tab = 'settings'; App.render();
+      App.toast(`Created ${name}. It is now the open project.`);
+    });
     $('#nx-sset', el).addEventListener('click', () => {
       const v = k => el.querySelector(`[data-s=${k}]`).value;
       if (!NX.dn(v('start'))) return App.toast('Enter a valid start date');
       App.commit(p => { p.name = v('name').trim() || p.name; p.start = v('start'); p.deadline = v('deadline'); p.critTF = +v('critTF') || 0; p.currency = v('currency'); NX.cals(p); }, 'settings');
-      App.toast('Settings saved');
+      App.toast('Changes saved');
     });
     $('#nx-sdel', el).addEventListener('click', e => {
       const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again to delete for good'; return; }
-      Store.remove(p.id); const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); Files.gc(); App.tab = 'schedule'; App.render();
+      Store.remove(p.id); const nx = Store.index()[0]; App.open(nx ? Store.load(nx.id) : App.makeExample()); Files.gc(); App.tab = 'settings'; App.render();
     });
   }
 };
