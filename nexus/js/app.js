@@ -37,7 +37,7 @@ const Store = {
     p.updated = Date.now();
     if (!p.no) p.no = p.example ? Store.fmtNo(0) : Store.nextNo();
     const idx = Store.index().filter(x => x.id !== p.id);
-    idx.unshift({ id: p.id, no: p.no, name: p.name, updated: p.updated, n: p.tasks.length, example: !!p.example });
+    idx.unshift({ id: p.id, no: p.no, pmEmail: (p.pm && p.pm.email) || '', name: p.name, updated: p.updated, n: p.tasks.length, example: !!p.example });
     LS.set('nx.index', idx); LS.set('nx.p.' + p.id, p);
     if (!local) Store.push(p);
   },
@@ -184,13 +184,14 @@ const App = window.NXApp = {
     App.root = root;
     { const th = LS.get('nx.theme', ''); if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; }
     App.insp = LS.get('nx.insp', innerWidth > 900) !== false;
-    root.innerHTML = App.shell();
+    root.innerHTML = App.shell() + '<div id="nx-login" class="login" hidden></div>';
     setTimeout(() => App.paintTheme(), 0);
     App.bind();
     const last = LS.get('nx.last', null);
     const p = last && Store.load(last);
     if (p && !(p.example && p.exv !== NX.EXAMPLE_V)) App.open(p); else App.open(App.makeExample());
     Store.connect();
+    App.gate();
   },
   makeExample() {
     const old = Store.index().find(x => x.example);
@@ -198,6 +199,7 @@ const App = window.NXApp = {
     const p = NX.example(); p.example = true; Store.put(p, true); return p;
   },
   open(p) {
+    if (!App.locked() && !App.canSee(p)) { const v = App.vis()[0]; p = v ? Store.load(v.id) : App.makeExample(); }
     Store.numberAll(); if (!p.no) { const x = Store.index().find(i => i.id === p.id); if (x && x.no) p.no = x.no; }
     App.oz = null; App.ocenter = true; App.orgCol = new Set(); App.odept = ''; App.oq = '';
     const filled = NX.topUpExample(p);
@@ -230,12 +232,13 @@ const App = window.NXApp = {
   nameTaken(name, except) { const k = String(name || '').trim().replace(/\s+/g, ' ').toLowerCase(); return !!k && Store.index().some(x => x.id !== except && String(x.name || '').trim().replace(/\s+/g, ' ').toLowerCase() === k); },
   uniqName(name, except) { let n = String(name || '').trim() || 'Project'; const b = n.replace(/ \(\d+\)$/, ''); for (let i = 2; App.nameTaken(n, except); i++) n = `${b} (${i})`; return n; },
   commit(fn, label) {
+    if (!App.canEdit(App.p)) { App.toast('View only: this project is not assigned to you. Ask an admin for access.'); return false; }
     if (App.p.locked && label !== 'progress' && label !== 'settings') { App.toast('The schedule is locked. Unlock it in the toolbar to change tasks.'); return false; }
     const before = JSON.stringify(App.p);
     const r = fn(App.p);
     if (r === false) return false;
     App.undo.push(before); if (App.undo.length > 60) App.undo.shift(); App.redo = [];
-    if (App.p.example) { App.p.example = false; App.p.id = NX.uid(); App.p.no = ''; App.p.name = App.uniqName(App.p.name.replace(/^Example: (.)/, (m, c) => c.toUpperCase()) + ' (my copy)', App.p.id); LS.set('nx.last', App.p.id); App.toast('Saved as your own copy of the example'); }
+    if (App.p.example) { App.p.example = false; App.p.id = NX.uid(); App.p.no = ''; setTimeout(() => { const u = App.me(); if (u) App.grant(x => x.id === u.id, App.p.id); }, 0); App.p.name = App.uniqName(App.p.name.replace(/^Example: (.)/, (m, c) => c.toUpperCase()) + ' (my copy)', App.p.id); LS.set('nx.last', App.p.id); App.toast('Saved as your own copy of the example'); }
     Store.put(App.p); App.recalc(); App.render(); return true;
   },
   doUndo(redo) {
@@ -274,6 +277,7 @@ const App = window.NXApp = {
   <nav class="tabs" role="tablist">
   ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['org', 'Org chart'], ['appr', 'Approval workflows'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI'], ['po', 'PO'], ['mid', 'Material ID']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'appr' ? ' title="Who approves what: L1, L2 and L3 approvers"' : k === 'org' ? ' title="Project organogram: who reports to whom"' : k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : k === 'po' ? ' title="Purchase orders"' : k === 'mid' ? ' title="Material identification: tags, drawings and issues to site"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span${k === 'appr' ? ' class="tl" data-short="Approvals"' : ''}>${l}</span></button>`).join('')}
   </nav>
+  <div class="acct" id="nx-acct"></div>
   <button class="btn ic theme" data-act="theme" id="nx-theme" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button>
   <input type="file" id="nx-file" accept=".xer,.xml,.csv,.txt,.tsv,.xlsx,.xls,.json" hidden>
 </header>
@@ -744,9 +748,20 @@ const App = window.NXApp = {
         else p = NX.fromTable(NX.csvParse(text), name);
       }
       if (!p.tasks.length) throw new Error('No activities were found in that file.');
-      const nm = App.uniqName(p.name, p.id); if (nm !== p.name) { p.name = nm; setTimeout(() => App.toast(`A project with that name already exists, so this one is called ${nm}`), 2500); }
-      Store.put(p); App.open(p); App.tab = 'schedule'; App.render();
-      App.toast(`Imported ${p.tasks.length} rows and ${p.links.length} links from ${f.name}`);
+      const taken = n => App.nameTaken(n) || App.reqs().some(r => r.status === 'pending' && r.type === 'create' && r.name.toLowerCase() === n.toLowerCase());
+      let nm = String(p.name || 'Imported project').trim(); for (let i = 2; taken(nm); i++) nm = `${String(p.name || 'Imported project').trim().replace(/ \(\d+\)$/, '')} (${i})`;
+      const pm0 = App.pmOf(p);
+      App.dialog('Send the imported project for approval', `<p>Read ${p.tasks.length} activities and ${p.links.length} links from ${esc(f.name)}. New projects are created once the Project Manager approves.</p>
+        <div class="mpf uform"><label class="w2">Project name <input id="im-n" value="${esc(nm)}"></label><label>Project Manager (approver) <input id="im-pm" value="${esc(pm0.name)}"></label><label>Project Manager email <input id="im-pme" type="email" value="${esc(pm0.email)}"></label></div>`,
+      [['Send for approval', d => {
+        const v = id => d.querySelector(id).value.trim(), name = v('#im-n').replace(/\s+/g, ' ');
+        if (!name || taken(name)) { App.toast(name ? `A project called ${name} already exists or is waiting for approval` : 'Enter the project name'); return false; }
+        if (!v('#im-pm')) { App.toast('Enter the Project Manager'); return false; }
+        if (!NX.EMAIL_RE.test(v('#im-pme'))) { App.toast("Enter the Project Manager's email"); return false; }
+        p.no = ''; p.example = false;
+        const r = App.reqAdd({ type: 'create', no: '', name, pm: { name: v('#im-pm'), email: v('#im-pme') }, data: { project: p, file: f.name } });
+        setTimeout(() => { App.tab = 'settings'; App.render(); App.toast(`${r.id} sent to ${r.pm.name} for approval`); }, 0);
+      }]]);
     } catch (err) { App.dialog('Import failed', `<p>${esc(err.message || err)}</p><p>Nexus reads Primavera P6 .xer, MS Project XML, Excel (.xlsx), CSV and Nexus .json backups. Native .mpp files must first be saved as XML from MS Project or ProjectLibre.</p>`); }
   },
 
@@ -756,7 +771,7 @@ const App = window.NXApp = {
     $$('[data-tab]', R).forEach(b => b.setAttribute('aria-selected', b.dataset.tab === App.tab));
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
     $('.projbar', R).hidden = App.tab === 'settings';
-    { const idx = Store.index(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
+    { const idx = App.vis(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
       $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
       $('#nx-pbt', R).textContent = { settings: 'Create a new project or change this one', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing', org: 'Who is who on this project, from the top down', appr: 'Who approves what on this project, level by level' }[App.tab] || ''; }
     const bn = $('#nx-banner', R);
@@ -2630,6 +2645,137 @@ const App = window.NXApp = {
   },
 
   /* ---------- settings ---------- */
+  /* ---------- users and access ----------
+     Accounts live in this browser. Until the first account is made, the app is open to anyone (and the
+     Sign in button sets up the admin). After that, a sign-in is needed and access follows the role. */
+  ROLES: { admin: ['Admin', 'All projects, all approvals and managing users'], portfolio: ['Portfolio', 'Sees every project and dashboard; edits only the projects assigned to them'], user: ['Normal user', 'Sees and works only on the projects assigned to them'] },
+  users() { return LS.get('nx.users', []); },
+  usersSave(a) { LS.set('nx.users', a); },
+  openMode() { return !App.users().length; },
+  me() { const id = LS.get('nx.session', null); return id ? App.users().find(u => u.id === id) || null : null; },
+  locked() { return !App.openMode() && !App.me(); },
+  isAdmin() { const u = App.me(); return App.openMode() || !!(u && u.role === 'admin'); },
+  // the Project Manager named on a project (matched by email) always has it
+  isPM(x, u) { const e = x.pmEmail != null ? x.pmEmail : ((x.pm && x.pm.email) || ((Store.load(x.id) || {}).pm || {}).email || ''); return !!e && e.toLowerCase() === String(u.email).toLowerCase(); },
+  canSee(x) { if (!x) return false; if (App.openMode()) return true; const u = App.me(); if (!u) return false; return u.role !== 'user' || !!x.example || (u.projects || []).includes(x.id) || App.isPM(x, u); },
+  canEdit(p) { if (App.openMode() || App._sys) return true; const u = App.me(); if (!u || !p) return false; return u.role === 'admin' || !!p.example || (u.projects || []).includes(p.id) || App.isPM(p, u); },
+  canApprove(r) { if (App.openMode()) return true; const u = App.me(); if (!u) return false; return u.role === 'admin' || !!(r.pm && r.pm.email && r.pm.email.toLowerCase() === String(u.email).toLowerCase()); },
+  vis() { return Store.index().filter(x => App.canSee(x)); },
+  grant(match, pid) { if (!pid) return; const a = App.users(); let ch = false; for (const u of a) if (match(u) && !(u.projects || []).includes(pid)) { u.projects = [...(u.projects || []), pid]; ch = true; } if (ch) App.usersSave(a); },
+  async hashPw(pw, salt) {
+    const d = new TextEncoder().encode(salt + '|' + pw);
+    if (window.crypto && crypto.subtle) { const h = await crypto.subtle.digest('SHA-256', d); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+    let h = 5381; for (const c of d) h = ((h << 5) + h + c) >>> 0; return 'x' + h.toString(16);
+  },
+  async userMake(o) { const salt = NX.uid() + NX.uid(); return { id: 'u-' + NX.uid(), name: o.name.trim(), email: o.email.trim().toLowerCase(), role: o.role, projects: o.projects || [], salt, hash: await App.hashPw(o.password, salt), created: new Date().toISOString() }; },
+  initials(n) { return String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?'; },
+  // after sign-in or sign-out: show the sign-in screen or the app, and keep the open project one this person may see
+  gate() {
+    const L = $('#nx-login', App.root), shell = $('.nx', App.root), lock = App.locked();
+    L.hidden = !lock; shell.hidden = lock;
+    if (lock) {
+      L.innerHTML = `<form class="login-c" id="lg-form" autocomplete="on" novalidate><div class="login-b">${window.NX_LOGO || ''}<span>Nexus</span></div>
+        <h2>Sign in</h2><p class="mute">Use the email and password your admin gave you.</p>
+        <label>Email <input id="lg-email" type="email" autocomplete="username" required></label>
+        <label>Password <input id="lg-pw" type="password" autocomplete="current-password" required></label>
+        <p class="login-e" id="lg-err" hidden></p>
+        <button class="btn pri" type="submit">Sign in</button>
+        <p class="mute login-f">Forgot your password? Ask your admin to reset it.</p></form>`;
+      $('#lg-form', L).addEventListener('submit', async e => {
+        e.preventDefault();
+        const em = $('#lg-email', L).value.trim().toLowerCase(), pw = $('#lg-pw', L).value, u = App.users().find(x => x.email === em), err = $('#lg-err', L);
+        if (!u || await App.hashPw(pw, u.salt) !== u.hash) { err.textContent = 'That email and password do not match an account.'; err.hidden = false; $('#lg-pw', L).select(); return; }
+        LS.set('nx.session', u.id); App.signedIn();
+      });
+      setTimeout(() => { const i = $('#lg-email', L); if (i) i.focus(); }, 50);
+      return;
+    }
+    App.paintAcct();
+  },
+  signedIn() {
+    if (!App.canSee(App.p)) { const v = App.vis()[0]; App.open(v ? Store.load(v.id) : App.makeExample()); }
+    App.gate(); App.render(); const u = App.me(); if (u) App.toast(`Signed in as ${u.name} · ${App.ROLES[u.role][0]}`);
+  },
+  signOut() { LS.del('nx.session'); App.gate(); },
+  paintAcct() {
+    const A = $('#nx-acct', App.root); if (!A) return; const u = App.me();
+    A.innerHTML = u ? `<button class="btn acct-b" id="acct-b" aria-haspopup="true" title="${esc(u.name)} · ${esc(App.ROLES[u.role][0])}"><span class="av">${esc(App.initials(u.name))}</span><span class="acct-n">${esc(u.name)}</span><span class="acct-r r-${u.role}">${esc(App.ROLES[u.role][0])}</span></button>
+      <div class="acct-m" id="acct-m" hidden><div class="acct-h"><b>${esc(u.name)}</b><small>${esc(u.email)}</small><span class="acct-r r-${u.role}">${esc(App.ROLES[u.role][0])}</span><small class="mute">${esc(App.ROLES[u.role][1])}</small></div>
+        ${u.role === 'admin' ? '<button data-am="users">Manage users</button>' : ''}<button data-am="pw">Change password</button><button data-am="out">Sign out</button></div>`
+      : `<button class="btn acct-b" id="acct-b" title="Set up the admin account"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span class="acct-n">Sign in</span></button>`;
+    const b = $('#acct-b', A), m = $('#acct-m', A);
+    b.addEventListener('click', e => { e.stopPropagation(); if (!u) return App.adminSetup(); m.hidden = !m.hidden; });
+    if (m) m.addEventListener('click', e => { const x = e.target.closest('[data-am]'); if (!x) return; m.hidden = true; ({ users: App.usersDlg, pw: App.pwDlg, out: App.signOut })[x.dataset.am](); });
+    if (!App._acctDoc) { App._acctDoc = 1; document.addEventListener('click', e => { const mm = $('#acct-m', App.root); if (mm && !mm.hidden && !e.target.closest('#nx-acct')) mm.hidden = true; }); }
+  },
+  adminSetup() {
+    App.dialog('Set up the admin account', `<p>Nexus has no accounts yet. The account you make now is the <b>admin</b>: it sees every project, approves every request and adds other people as Portfolio or Normal users. Once it exists, everyone signs in.</p>
+      <div class="mpf uform"><label class="w2">Your name <input id="as-n" autocomplete="name"></label><label class="w2">Email <input id="as-e" type="email" autocomplete="username"></label>
+      <label>Password <input id="as-p" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Repeat password <input id="as-p2" type="password" autocomplete="new-password"></label></div>`,
+    [['Create admin account', async d => {
+      const v = id => d.querySelector(id).value, bad = (id, m) => { d.querySelector(id).classList.add('bad'); App.toast(m); return false; };
+      d.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
+      if (!v('#as-n').trim()) return bad('#as-n', 'Enter your name');
+      if (!NX.EMAIL_RE.test(v('#as-e').trim())) return bad('#as-e', 'Enter a valid email');
+      if (v('#as-p').length < 8) return bad('#as-p', 'Use at least 8 characters for the password');
+      if (v('#as-p') !== v('#as-p2')) return bad('#as-p2', 'The passwords do not match');
+      const u = await App.userMake({ name: v('#as-n'), email: v('#as-e'), role: 'admin', password: v('#as-p') });
+      App.usersSave([u]); LS.set('nx.session', u.id); setTimeout(() => { App.signedIn(); App.toast(`Admin account ready. Add people from your name at the top right → Manage users.`); }, 0);
+    }]]);
+  },
+  pwDlg() {
+    const u = App.me(); if (!u) return;
+    App.dialog('Change password', `<div class="mpf uform"><label class="w2">Current password <input id="pw-o" type="password" autocomplete="current-password"></label><label>New password <input id="pw-n" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Repeat new password <input id="pw-n2" type="password" autocomplete="new-password"></label></div>`,
+    [['Change password', async d => {
+      const v = id => d.querySelector(id).value;
+      if (await App.hashPw(v('#pw-o'), u.salt) !== u.hash) { App.toast('The current password is not right'); return false; }
+      if (v('#pw-n').length < 8) { App.toast('Use at least 8 characters'); return false; }
+      if (v('#pw-n') !== v('#pw-n2')) { App.toast('The new passwords do not match'); return false; }
+      const a = App.users(), x = a.find(y => y.id === u.id); x.salt = NX.uid() + NX.uid(); x.hash = await App.hashPw(v('#pw-n'), x.salt); App.usersSave(a); App.toast('Password changed');
+    }]]);
+  },
+  usersDlg() {
+    if (!App.isAdmin()) return;
+    const me = App.me(), U = App.users(), P = Store.index().filter(x => !x.example), admins = U.filter(u => u.role === 'admin').length;
+    const roleSel = u => `<select data-u-role="${u.id}" ${u.id === me.id ? 'disabled title="You cannot change your own access"' : ''}>${Object.entries(App.ROLES).map(([k, [l]]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    const projCell = u => u.role === 'admin' ? '<span class="mute">All projects</span>' : `<button class="btn sm" data-u-proj="${u.id}">${(u.projects || []).filter(id => P.some(x => x.id === id)).length} of ${P.length} assigned</button>${u.role === 'portfolio' ? '<small class="mute">Sees all; edits assigned</small>' : ''}`;
+    const d = App.dialog('Manage users', `<div class="umg"><p class="mute" style="margin-top:0">${Object.values(App.ROLES).map(([l, t]) => `<b>${l}</b>: ${t}.`).join(' ')}</p>
+      <div class="scroll"><table class="tbl utbl"><thead><tr><th>Name</th><th>Email</th><th>Access</th><th>Projects</th><th></th></tr></thead><tbody>
+      ${U.map(u => `<tr><td><span class="av sm">${esc(App.initials(u.name))}</span> ${esc(u.name)}${u.id === me.id ? ' <small class="mute">(you)</small>' : ''}</td><td>${esc(u.email)}</td><td>${roleSel(u)}</td><td>${projCell(u)}</td>
+        <td class="nowrap"><button class="btn sm" data-u-pw="${u.id}">Reset password</button>${u.id !== me.id ? `<button class="btn sm danger" data-u-del="${u.id}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+      <h4>Add a person</h4>
+      <div class="mpf uform ua"><label>Name <input id="ua-n"></label><label>Email <input id="ua-e" type="email"></label><label>Access <select id="ua-r">${Object.entries(App.ROLES).map(([k, [l]]) => `<option value="${k}" ${k === 'user' ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Temporary password <input id="ua-p" type="text" placeholder="At least 8 characters"></label><button class="btn pri" id="ua-add">Add</button></div>
+      <p class="hint">Give them their email and temporary password; they can change it from their name at the top right.</p></div>`, []);
+    const save = a => { App.usersSave(a); setTimeout(() => { const dd = $('#nx-dlg', App.root); if (dd.open) dd.close(); App.usersDlg(); }, 0); };
+    d.querySelector('.umg').addEventListener('change', e => {
+      const s = e.target.closest('[data-u-role]'); if (!s) return; const a = App.users(), u = a.find(x => x.id === s.dataset.uRole);
+      if (u.role === 'admin' && s.value !== 'admin' && admins < 2) { App.toast('Keep at least one admin'); s.value = 'admin'; return; }
+      u.role = s.value; save(a); App.toast(`${u.name} now has ${App.ROLES[u.role][0]} access`);
+    });
+    d.querySelector('.umg').addEventListener('click', async e => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.id === 'ua-add') {
+        const v = id => d.querySelector(id).value.trim(), a = App.users();
+        if (!v('#ua-n')) return App.toast('Enter the name');
+        if (!NX.EMAIL_RE.test(v('#ua-e'))) return App.toast('Enter a valid email');
+        if (a.some(x => x.email === v('#ua-e').toLowerCase())) return App.toast('Someone already has that email');
+        if (v('#ua-p').length < 8) return App.toast('Use a temporary password of at least 8 characters');
+        a.push(await App.userMake({ name: v('#ua-n'), email: v('#ua-e'), role: v('#ua-r'), password: v('#ua-p') })); save(a); App.toast(`${v('#ua-n')} added`); return;
+      }
+      if (t.dataset.uDel) { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Click again'; return; } const a = App.users().filter(x => x.id !== t.dataset.uDel); save(a); App.toast('Removed'); return; }
+      if (t.dataset.uPw) {
+        const id = t.dataset.uPw; App.dialog('Reset password', `<div class="mpf uform"><label class="w2">New temporary password <input id="rp-p" type="text" placeholder="At least 8 characters"></label></div>`,
+          [['Reset', async dd => { const pw = dd.querySelector('#rp-p').value; if (pw.length < 8) { App.toast('Use at least 8 characters'); return false; } const a = App.users(), u = a.find(x => x.id === id); u.salt = NX.uid() + NX.uid(); u.hash = await App.hashPw(pw, u.salt); save(a); App.toast(`Password reset for ${u.name}`); }]]);
+        return;
+      }
+      if (t.dataset.uProj) {
+        const id = t.dataset.uProj, u = App.users().find(x => x.id === id);
+        App.dialog(`Projects for ${u.name}`, `<p class="mute" style="margin-top:0">${u.role === 'portfolio' ? 'Portfolio users see every project; tick the ones they may also change.' : 'Tick the projects this person may open and work on.'}</p>
+          <div class="uproj">${P.length ? P.map(x => `<label><input type="checkbox" value="${esc(x.id)}" ${(u.projects || []).includes(x.id) ? 'checked' : ''}> ${esc(x.no || '')} - ${esc(x.name)}</label>`).join('') : '<p class="mute">No projects yet.</p>'}</div>`,
+          [['Save', dd => { const a = App.users(), x = a.find(y => y.id === id); x.projects = [...dd.querySelectorAll('.uproj input:checked')].map(i => i.value); save(a); App.toast('Projects updated'); }]]);
+      }
+    });
+  },
   /* ---------- project change requests: create, modify and delete need the Project Manager's approval ---------- */
   reqs() { return LS.get('nx.reqs', []); },
   reqSave(a) { LS.set('nx.reqs', a); },
@@ -2647,11 +2793,12 @@ const App = window.NXApp = {
     return v === '' || v == null ? '—' : String(v);
   },
   reqLines(r) {
+    if (r.type === 'create' && r.data.project) { const q = r.data.project; return [`Imported from ${r.data.file || 'a file'}: ${q.tasks.length} activities, ${(q.links || []).length} links`, `Project start: ${App.reqVal('start', q.start)}`, `Project Manager: ${App.reqVal('pm', r.pm)}`]; }
     if (r.type === 'create') return Object.keys(App.REQ_F).map(k => `${App.REQ_F[k]}: ${App.reqVal(k, r.data[k])}`);
     if (r.type === 'modify') return Object.keys(r.data.after).map(k => `${App.REQ_F[k]}: ${App.reqVal(k, r.data.before[k])} → ${App.reqVal(k, r.data.after[k])}`);
     return ['Delete the project and everything in it'];
   },
-  reqAdd(r) { const a = App.reqs(); Object.assign(r, { id: App.reqNo(), status: 'pending', at: new Date().toISOString() }); a.unshift(r); App.reqSave(a); return r; },
+  reqAdd(r) { const a = App.reqs(), u = App.me(); Object.assign(r, { id: App.reqNo(), status: 'pending', at: new Date().toISOString(), reqBy: u ? { id: u.id, name: u.name, email: u.email } : null }); a.unshift(r); App.reqSave(a); return r; },
   reqMail(r) {
     if (!r.pm || !r.pm.email) return '';
     const what = { create: 'Create project', modify: 'Modify project', delete: 'Delete project' }[r.type];
@@ -2666,15 +2813,17 @@ const App = window.NXApp = {
     return '';
   },
   reqApply(r) {
+    const who = u => (r.reqBy && u.id === r.reqBy.id) || !!(r.pm && r.pm.email && u.email === r.pm.email.toLowerCase());
+    if (r.type === 'create' && r.data.project) { const q = JSON.parse(JSON.stringify(r.data.project)); q.no = r.no = Store.nextNo(); q.name = r.name; q.pm = r.pm; Store.put(q); App.grant(who, q.id); return q; }
     if (r.type === 'create') {
       const d = r.data, q = NX.newProject(d.name);
       r.no = Store.nextNo(); Object.assign(q, { no: r.no, start: d.start, status: d.start > NX.today() ? d.start : NX.today(), deadline: d.deadline || '', critTF: +d.critTF || 0, currency: d.currency, pm: d.pm });
       q.tasks.push(NX.newTask({ name: 'Project start', type: 'milestone', dur: 0 }));
-      NX.fixCodes(q); NX.cals(q); Store.put(q); return q;
+      NX.fixCodes(q); NX.cals(q); Store.put(q); App.grant(who, q.id); return q;
     }
     if (r.type === 'modify') {
       const set = x => { Object.assign(x, JSON.parse(JSON.stringify(r.data.after))); NX.cals(x); };
-      if (App.p.id === r.pid) App.commit(set, 'settings'); else { const q = Store.load(r.pid); set(q); Store.put(q); }
+      if (App.p.id === r.pid) { App._sys = true; try { App.commit(set, 'settings'); } finally { App._sys = false; } } else { const q = Store.load(r.pid); set(q); Store.put(q); }
       return;
     }
     Store.remove(r.pid); Files.gc();
@@ -2682,8 +2831,9 @@ const App = window.NXApp = {
   },
   reqDecide(id, ok, note) {
     const a = App.reqs(), r = a.find(x => x.id === id); if (!r || r.status !== 'pending') return false;
+    if (!App.canApprove(r)) { App.toast(`Only ${r.pm && r.pm.name ? r.pm.name : 'the Project Manager'} or an admin can decide this request`); return false; }
     if (ok) { const err = App.reqCheck(r); if (err) { App.toast(err + '. The request cannot be approved; reject it instead.'); return false; } }
-    Object.assign(r, { status: ok ? 'approved' : 'rejected', decided: new Date().toISOString(), by: r.pm && r.pm.name ? r.pm.name : 'Project Manager', note: String(note || '').trim() });
+    Object.assign(r, { status: ok ? 'approved' : 'rejected', decided: new Date().toISOString(), by: App.me() ? App.me().name : (r.pm && r.pm.name ? r.pm.name : 'Project Manager'), note: String(note || '').trim() });
     App.reqSave(a);
     if (ok) { const q = App.reqApply(r); App.reqSave(a); if (q) App.open(q); }
     App.tab = 'settings'; App.render();
@@ -2693,13 +2843,14 @@ const App = window.NXApp = {
   reqWithdraw(id) { const a = App.reqs(), r = a.find(x => x.id === id); if (!r || r.status !== 'pending') return; Object.assign(r, { status: 'withdrawn', decided: new Date().toISOString() }); App.reqSave(a); App.render(); App.toast(r.id + ' withdrawn'); },
   reqWhen(iso) { const d = new Date(iso); return isNaN(d) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; },
   reqsHTML() {
-    const all = App.reqs(); if (!all.length) return '';
+    const me = App.me(), all = App.reqs().filter(r => !me || me.role !== 'user' || (r.reqBy && r.reqBy.id === me.id) || App.canApprove(r)); if (!all.length) return '';
+    const mayWd = r => !me || me.role === 'admin' || (r.reqBy && r.reqBy.id === me.id);
     const pend = all.filter(r => r.status === 'pending'), done = all.filter(r => r.status !== 'pending');
     const TY = { create: ['Create', 'c'], modify: ['Modify', 'm'], delete: ['Delete', 'd'] }, ST = { approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn', pending: 'Waiting for approval' };
     const row = r => `<tr class="rq-${r.status}"><td class="rq-id">${esc(r.id)}</td><td><span class="rqt rqt-${TY[r.type][1]}">${TY[r.type][0]}</span></td><td><b>${esc(r.no || 'New')}</b> - ${esc(r.name)}</td>
-      <td class="rq-d">${App.reqLines(r).map(l => `<div>${esc(l)}</div>`).join('')}</td><td class="nowrap">${App.reqWhen(r.at)}</td>
+      <td class="rq-d">${App.reqLines(r).map(l => `<div>${esc(l)}</div>`).join('')}</td><td class="nowrap">${App.reqWhen(r.at)}${r.reqBy ? `<small class="mute">by ${esc(r.reqBy.name)}</small>` : ''}</td>
       <td>${r.pm && r.pm.name ? `${esc(r.pm.name)}<small class="mute">Project Manager</small>` : '<span class="mute">Project Manager not named</span>'}</td>
-      <td>${r.status === 'pending' ? `<div class="rq-a"><button class="btn sm pri" data-rq-ok="${r.id}">Approve</button><button class="btn sm danger" data-rq-no="${r.id}">Reject</button>${App.reqMail(r) ? `<a class="btn sm" href="${esc(App.reqMail(r))}" title="Open an email to ${esc(r.pm.email)}">Email</a>` : ''}<button class="btn sm ghost" data-rq-wd="${r.id}" title="Cancel this request">Withdraw</button></div>`
+      <td>${r.status === 'pending' ? `<div class="rq-a">${App.canApprove(r) ? `<button class="btn sm pri" data-rq-ok="${r.id}">Approve</button><button class="btn sm danger" data-rq-no="${r.id}">Reject</button>` : `<span class="rqs rqs-wait">Waiting for ${esc(r.pm && r.pm.name ? r.pm.name : 'the Project Manager')}</span>`}${App.reqMail(r) ? `<a class="btn sm" href="${esc(App.reqMail(r))}" title="Open an email to ${esc(r.pm.email)}">Email</a>` : ''}${mayWd(r) ? `<button class="btn sm ghost" data-rq-wd="${r.id}" title="Cancel this request">Withdraw</button>` : ''}</div>`
         : `<span class="rqs rqs-${r.status}">${ST[r.status]}</span><small class="mute">${App.reqWhen(r.decided)}${r.status !== 'withdrawn' ? ' · ' + esc(r.by) : ''}</small>${r.note ? `<small class="rq-n">“${esc(r.note)}”</small>` : ''}`}</td></tr>`;
     return `<section class="card setc rqc" id="rq-card"><h3 class="seth">Approval requests <span class="reqn ${pend.length ? 'on' : ''}">${pend.length} waiting for the Project Manager</span></h3>
       ${pend.length ? `<div class="scroll"><table class="tbl rqt-tbl"><thead><tr><th>Request</th><th>Type</th><th>Project</th><th>Details</th><th>Requested</th><th>Approver</th><th>Decision</th></tr></thead><tbody>${pend.map(row).join('')}</tbody></table></div>` : '<p class="hint" style="margin:0">Nothing is waiting for approval.</p>'}
@@ -2731,7 +2882,7 @@ const App = window.NXApp = {
       <section class="card setc"><h3>Modify project setup</h3>
         ${pend ? `<div class="rqb"><b>${esc(pend.id)}</b> (${pend.type === 'delete' ? 'delete' : 'modify'}) is waiting for ${esc(pend.pm.name || 'the Project Manager')}'s approval. New requests for this project can be sent once it is decided.</div>` : ''}
         <div class="sg sg4">
-          <label class="s2"><span class="lrow">Project name <button type="button" class="btn sm" id="mp-ren" title="Rename this project">Rename</button></span><select id="mp-sel" aria-label="Project name: choose the project to modify">${(Store.index().some(x => x.id === p.id) ? Store.index() : [{ id: p.id, no: p.no, name: p.name }, ...Store.index()]).map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('')}</select></label>
+          <label class="s2"><span class="lrow">Project name <button type="button" class="btn sm" id="mp-ren" title="Rename this project">Rename</button></span><select id="mp-sel" aria-label="Project name: choose the project to modify">${(App.vis().some(x => x.id === p.id) ? App.vis() : [{ id: p.id, no: p.no, name: p.name }, ...App.vis()]).map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('')}</select></label>
           <label id="mp-renl" hidden>New name for this project <input data-s="name" value="${esc(p.name)}"></label>
           <label>Project ID <input value="${esc(p.no || '')}" readonly tabindex="-1" class="ro" title="Numbered automatically"></label>
           <label class="r2">Project start ${App.dmyHTML('data-s="start"', p.start)}</label>
@@ -2741,7 +2892,7 @@ const App = window.NXApp = {
           <label class="r2 s2">Project Manager (approver) <input data-s="pm" list="nx-dl-pm" value="${esc(pm.name)}"></label>
           <label class="s2">Project Manager email <input data-s="pme" type="email" value="${esc(pm.email)}"></label>
         </div>
-        <div class="pc"><button class="btn pri" id="nx-sset" ${pend ? 'disabled' : ''}>Request changes</button><button class="btn danger" id="nx-sdel" ${pend ? 'disabled' : ''}>Request deletion</button></div>
+        <div class="pc"><button class="btn pri" id="nx-sset" ${pend || !App.canEdit(p) ? 'disabled' : ''}>Request changes</button><button class="btn danger" id="nx-sdel" ${pend || !App.canEdit(p) ? 'disabled' : ''}>Request deletion</button>${App.canEdit(p) ? '' : '<span class="mute">View only: this project is not assigned to you</span>'}</div>
       </section></div></div>`;
     const pmFill = (nameSel, mailSel) => { const n = $(nameSel, el), m = $(mailSel, el); n.addEventListener('change', () => { const e = pms.get(n.value.trim()); if (e && !m.value.trim()) m.value = e; }); };
     pmFill('#np-pm', '#np-pme'); pmFill('[data-s=pm]', '[data-s=pme]');
