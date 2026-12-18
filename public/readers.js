@@ -109,7 +109,7 @@ export async function readXlsx(buf) {
 export function parseCsv(text) {
   text = text.replace(/^\uFEFF/, '');
   const first = text.slice(0, 5000).split(/\r?\n/).slice(0, 5).join('\n');
-  const delims = [',', ';', '\t', '|'];
+  const delims = [',', ';', '\t', '|', '^']; // '^': the TRACES Form 26AS text file
   const delim = delims.map((d) => [d, first.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++) {
@@ -165,6 +165,6 @@ export async function readAny(name, buf) {
     if (/<ENVELOPE[\s>]/i.test(t.slice(0, 4000))) return [{ file: name, kind: 'tallyxml', text: t }];
     throw new Error(`${name}: this XML file is not a Tally export. In Tally, export the Day Book or register as XML (Data Interchange), or use Excel.`);
   }
-  if (/\.(csv|txt|tsv)$/i.test(lower) || /[,;\t]/.test(t.slice(0, 2000))) return [{ file: name, kind: 'table', sheets: [{ name: name.replace(/\.[^.]+$/, ''), rows: parseCsv(text) }] }];
+  if (/\.(csv|txt|tsv)$/i.test(lower) || /[,;\t^]/.test(t.slice(0, 2000))) return [{ file: name, kind: 'table', sheets: [{ name: name.replace(/\.[^.]+$/, ''), rows: parseCsv(text) }] }];
   throw new Error(`${name}: unsupported file. Use the GST portal JSON or Excel (.xlsx), and an .xlsx, .csv or Tally XML register.`);
 }

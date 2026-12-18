@@ -190,3 +190,26 @@ New apps and their bases:
 **Limits.** The Tally XML, e-invoice JSON and ECR layouts follow published formats but were not tested in Tally, on the IRP or on the EPFO portal. Payroll rates are the long-standing ones, and the pages say to check current notifications. Due dates are the standard ones and can be extended by notification. All samples are invented.
 
 **Effect on targets.** No change to the kill criteria in D-004. Revenue is still ₹0, and checkout needs the owner's payment account.
+
+## D-009 (2026-12-18) Eleven more apps: thirty-four, covering year end, tax, payroll and finance
+
+**Decision.** The owner asked again for more modules. I added eleven apps that reuse the same file readers and column detection, so each one reads the exports people already have.
+
+New apps and their bases:
+1. **GSTR-9 worksheet.** Tables 4 to 9 built from twelve months of GSTR-1, GSTR-3B and GSTR-2B JSON (a ZIP works). Checks: GSTR-1 output tax vs GSTR-3B, turnover, 8D (2B vs ITC claimed), 6J. Any figure can be typed over. Pro: Excel.
+2. **TDS vs 26AS.** Reads the TRACES text export (caret-separated) by its parts; matches books to deductors by TAN, or by name where the books have no TAN; flags credit at risk, extra TDS and entries not yet final.
+3. **Fixed asset register.** Schedule II useful lives with SLM or WDV and a residual value; income-tax blocks with the half rate for assets used under 180 days, and gains or losses when a block ends or goes negative.
+4. **Financial statements.** Schedule III (Division I) balance sheet and profit and loss from a trial balance; ledgers placed by group then name, and any ledger can be moved; ratios. A draft: notes and disclosures are the user's.
+5. **Cash-flow forecast.** 13 weeks from receivables and payables (due dates or credit days, with a share of overdue amounts collected late) plus recurring outgoings such as salaries, GST, TDS and EMIs.
+6. **Cash book audit checks.** Cash payments over ₹10,000 a person a day (s.40A(3)), receipts of ₹2 lakh or more (s.269ST), cash loans of ₹20,000 or more (s.269SS/T), negative cash, duplicates, round sums, Sundays, missing narration and voucher gaps.
+7. **Payslips.** From the payroll sheet, with PF, ESI, PT, TDS, amount in words and a masked bank account; print to PDF. Free: 5 payslips.
+8. **Gratuity and bonus.** Gratuity at 15/26 of the last wage per completed year (over six months rounds up), the ₹20 lakh ceiling and the tax-free part; bonus at 8.33% to 20% on the ₹7,000 or minimum-wage ceiling for staff up to ₹21,000.
+9. **ABC analysis.** Value used by FIFO from stock movements; A/B/C cut-offs, daily use, reorder level, EOQ and cover.
+10. **Loan EMI.** Reducing-balance schedule with prepayments (cut the tenure or the EMI), the split by financial year, and a flat-rate to effective-rate converter.
+11. **MSME interest.** Section 15 and 16 of the MSMED Act: pay within the agreed days, at most 45; interest at three times the RBI bank rate, compounded monthly; not deductible under section 23. The user types the bank rate.
+
+**Why.** These are the year-end and monthly jobs that fill a CA practice's or an accountant's calendar from December to March (GSTR-9 is due 31 December). They widen what Pro and Practice cover and add eleven search entry points. Everything still runs in the browser: no new infrastructure or cost.
+
+**Limits.** None of the parsers has been tried on a real portal, TRACES or Tally export yet: the sample files follow the published layouts. Rates and limits are the long-standing ones and the pages say to check current law. Statements, depreciation and GSTR-9 figures are drafts for a professional to review. All samples are invented.
+
+**Effect on targets.** No change to the kill criteria in D-004. Revenue is still ₹0, and checkout needs the owner's payment account.

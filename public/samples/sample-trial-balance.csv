@@ -1,0 +1,64 @@
+Demo Engineering Pvt Ltd
+Trial Balance as at 31-03-2026
+
+Particulars,Group,Debit,Credit
+Share Capital,Capital Account,,1000000
+General Reserve,Reserves & Surplus,,600000
+Profit & Loss A/c,Reserves & Surplus,,6135000
+Demo Bank Term Loan,Secured Loans,,1800000
+Demo Bank Cash Credit,Bank OCC A/c,,900000
+Demo Steel Traders,Sundry Creditors,,420000
+Demo Chemicals Ltd,Sundry Creditors,,260000
+Demo Packaging Co,Sundry Creditors,,95000
+Output CGST,Duties & Taxes,,42000
+Output SGST,Duties & Taxes,,42000
+Output IGST,Duties & Taxes,,61000
+TDS Payable,Duties & Taxes,,18500
+Audit Fees Payable,Provisions,,60000
+Provision for Income Tax,Provisions,,310000
+Salary Payable,Current Liabilities,,285000
+Sales - Domestic,Sales Accounts,,18400000
+Export Sales,Sales Accounts,,2100000
+Scrap Sales,Direct Incomes,,85000
+Interest on FD,Indirect Incomes,,48000
+Accumulated Depreciation,Fixed Assets,,3150000
+Land,Fixed Assets,3000000,
+Factory Building,Fixed Assets,2500000,
+Plant & Machinery,Fixed Assets,4200000,
+Furniture & Fittings,Fixed Assets,320000,
+Computers,Fixed Assets,785000,
+Motor Cars,Fixed Assets,1650000,
+Fixed Deposit - Demo Bank,Investments,600000,
+Demo Retail Pvt Ltd,Sundry Debtors,1240000,
+Demo Builders LLP,Sundry Debtors,980000,
+Demo Hotels & Resorts,Sundry Debtors,177000,
+Cash,Cash-in-Hand,48000,
+Demo Bank Current A/c,Bank Accounts,412000,
+Electricity Deposit,Deposits (Asset),85000,
+Staff Advance,Loans & Advances (Asset),40000,
+Advance Tax,Loans & Advances (Asset),250000,
+TDS Receivable,Current Assets,120000,
+Input IGST,Duties & Taxes,35000,
+Opening Stock,Stock-in-Hand,1350000,
+Purchases - Raw Material,Purchase Accounts,9800000,
+Wages,Direct Expenses,1650000,
+Power and Fuel,Direct Expenses,720000,
+Freight Inward,Direct Expenses,210000,
+Salaries,Indirect Expenses,1850000,
+Directors' Remuneration,Indirect Expenses,1200000,
+Staff Welfare,Indirect Expenses,95000,
+Rent,Indirect Expenses,360000,
+Interest on Term Loan,Indirect Expenses,198000,
+Interest on Cash Credit,Indirect Expenses,92000,
+Bank Charges,Indirect Expenses,14500,
+Depreciation,Indirect Expenses,820000,
+Audit Fees,Indirect Expenses,60000,
+Professional Fees,Indirect Expenses,145000,
+Repairs and Maintenance,Indirect Expenses,132000,
+Insurance,Indirect Expenses,88000,
+Travelling,Indirect Expenses,176000,
+Printing and Stationery,Indirect Expenses,41000,
+Telephone and Internet,Indirect Expenses,36000,
+Income Tax,Indirect Expenses,310000,
+Miscellaneous Expenses,Indirect Expenses,22000,
+Grand Total,,35811500,35811500

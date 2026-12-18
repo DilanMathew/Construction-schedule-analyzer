@@ -9,6 +9,7 @@ import { home, appPage, salesPage, pricing, pillar, guidesIndex, guidePage, gsti
 import { toolsHub, hsnTool, feeTool, integrationsPage } from './src/suite-pages.mjs';
 import { payablesTool, returnsTool, seriesTool, scorecardTool, ewbTool } from './src/modules-pages.mjs';
 import { invoiceTool, gstCalcTool, bankRecTool, ledgerRecTool, receivablesTool, tallyTool, setoffTool, rule42Tool, payrollTool, stockTool, dpTool, practiceTool } from './src/apps-pages.mjs';
+import { gstr9Tool, tdsTool, faTool, finstatTool, cashflowTool, emiTool, auditTool, payslipTool, gratuityTool, abcTool, msmeIntTool } from './src/wave4-pages.mjs';
 import { GUIDES } from './src/content.mjs';
 import { SITE } from './src/layout.mjs';
 import { adminPage, metrics, opsSummary } from './src/admin.mjs';
@@ -94,6 +95,9 @@ const PAGES = new Map([
   ['/tools/gst-invoice-generator', invoiceTool], ['/tools/gst-calculator', gstCalcTool], ['/tools/bank-reconciliation', bankRecTool], ['/tools/ledger-reconciliation', ledgerRecTool],
   ['/tools/receivables-ageing', receivablesTool], ['/tools/excel-to-tally', tallyTool], ['/tools/gst-set-off-calculator', setoffTool], ['/tools/rule-42-itc-reversal', rule42Tool],
   ['/tools/payroll-pf-esi-calculator', payrollTool], ['/tools/stock-valuation', stockTool], ['/tools/drawing-power-calculator', dpTool], ['/tools/compliance-tracker', practiceTool],
+  ['/tools/gstr-9-annual-return-worksheet', gstr9Tool], ['/tools/tds-26as-reconciliation', tdsTool], ['/tools/fixed-asset-register-depreciation', faTool], ['/tools/financial-statements-from-trial-balance', finstatTool],
+  ['/tools/cash-flow-forecast', cashflowTool], ['/tools/loan-emi-calculator', emiTool], ['/tools/cash-book-audit-checks', auditTool], ['/tools/payslip-generator', payslipTool],
+  ['/tools/gratuity-bonus-calculator', gratuityTool], ['/tools/abc-analysis-reorder-level', abcTool], ['/tools/msme-interest-calculator', msmeIntTool],
 ]);
 for (const g of GUIDES) PAGES.set(`/guides/${g.slug}`, () => guidePage(g));
 for (const s of ['security', 'privacy', 'terms', 'contact']) PAGES.set(`/${s}`, () => simplePage(s));

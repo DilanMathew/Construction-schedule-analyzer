@@ -64,6 +64,17 @@ New indexable pages, each a separate search intent:
 | /tools/drawing-power-calculator (D-008) | drawing power calculation, cc limit drawing power, stock statement for bank |
 | /tools/compliance-tracker (D-008) | gst due date tracker for ca, gst compliance calendar clients |
 | /tools/gst-calculator (D-008) | gst calculator, gst inclusive calculator, reverse gst calculator |
+| /tools/gstr-9-annual-return-worksheet (D-009) | gstr 9 table 4 to 9, gstr 9 excel utility, gstr 9 reconciliation with gstr 1 and 3b |
+| /tools/tds-26as-reconciliation (D-009) | 26as reconciliation excel, tds mismatch 26as, form 26as vs books |
+| /tools/fixed-asset-register-depreciation (D-009) | depreciation as per companies act excel, fixed asset register format, it depreciation block calculator |
+| /tools/financial-statements-from-trial-balance (D-009) | schedule 3 balance sheet format excel, trial balance to balance sheet, profit and loss from tally trial balance |
+| /tools/cash-flow-forecast (D-009) | 13 week cash flow forecast template, cash flow projection for small business |
+| /tools/cash-book-audit-checks (D-009) | 40a(3) cash payment check, 269st cash receipt, tax audit cash book checks |
+| /tools/payslip-generator (D-009) | payslip generator india, salary slip format excel, bulk payslip pdf |
+| /tools/gratuity-bonus-calculator (D-009) | gratuity calculator, bonus calculation as per bonus act, gratuity tax exemption |
+| /tools/abc-analysis-reorder-level (D-009) | abc analysis inventory excel, reorder level calculation, eoq calculator |
+| /tools/loan-emi-calculator (D-009) | emi calculator with prepayment, home loan prepayment calculator, flat rate to reducing rate |
+| /tools/msme-interest-calculator (D-009) | msme interest calculator section 16, 43b(h) interest, msme delayed payment interest |
 
 Content backlog additions (one per Monday, after the existing list):
 - [ ] GSTR-1 vs books: why customers lose ITC and how to find the gap
@@ -72,3 +83,5 @@ Content backlog additions (one per Monday, after the existing list):
 - [ ] GST late fee and interest: worked examples for GSTR-3B and GSTR-1
 - [ ] Rule 37 and section 43B(h) at year end: which unpaid bills cost ITC and which cost a deduction
 - [ ] DRC-01B and DRC-01C: reading the gap between GSTR-1, GSTR-3B and GSTR-2B
+- [ ] GSTR-9 for 2025-26 before 31 December: Tables 4 to 9 from your own returns
+- [ ] Form 26AS vs books: the five reasons TDS credit goes missing

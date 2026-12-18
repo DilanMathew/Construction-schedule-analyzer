@@ -1,0 +1,29 @@
+Demo Engineering Pvt Ltd
+Cash Book: 1-Apr-2026 to 30-Jun-2026
+
+Date,Voucher Type,Voucher No,Particulars,Narration,Receipt,Payment
+01-04-2026,,,Opening Balance,,35000,
+02-04-2026,Payment,CP/001,Demo Transport Co,Freight on GRN 4410,,7500
+02-04-2026,Payment,CP/002,Demo Transport Co,Freight on GRN 4412,,6000
+04-04-2026,Receipt,CR/001,Demo Interiors,Against bill MH/0712,64900,
+05-04-2026,Payment,CP/003,Petty expenses,Tea and refreshments,,1850
+08-04-2026,Payment,CP/004,Demo Office Supplies,Stationery,,4200
+08-04-2026,Payment,CP/005,Demo Office Supplies,Stationery,,4200
+10-04-2026,Payment,CP/006,Demo Hardware Mart,Tools,,9800
+15-04-2026,Receipt,CR/002,Demo Director (loan),Loan from director,50000,
+20-04-2026,Payment,CP/007,Rent - Godown,,,100000
+22-04-2026,Payment,CP/009,Demo Electricals Pvt Ltd,Repairs to panel,,12500
+28-04-2026,Contra,CT/001,Demo Bank Current A/c,Cash deposited,,20000
+02-05-2026,Receipt,CR/003,Demo Mart,Scrap sale,250000,
+04-05-2026,Payment,CP/010,Salary advance - Demo Employee C,Advance against salary,,15000
+11-05-2026,Payment,CP/011,Demo Transport Co,Freight on GRN 4520,,9000
+16-05-2026,Payment,CP/012,Petty expenses,Courier,,640
+25-05-2026,Payment,CP/013,Demo Packaging Co,Cartons,,18000
+30-05-2026,Contra,CT/002,Demo Bank Current A/c,Cash deposited,,150000
+02-06-2026,Payment,CP/014,Demo Hardware Mart,Fasteners,,7600
+06-06-2026,Payment,CP/015,Demo Furniture House,Chairs for office,,42000
+06-06-2026,Receipt,CR/004,Demo Bank Current A/c,Cash withdrawn,25000,
+15-06-2026,Payment,CP/016,Petty expenses,,,1200
+22-06-2026,Receipt,CR/005,Demo Retail Pvt Ltd,Against bill MH/0788,20000,
+27-06-2026,Payment,CP/017,Demo Transport Co,Freight on GRN 4601,,4500
+30-06-2026,Payment,CP/018,Demo Director (loan),Loan repaid,,25000

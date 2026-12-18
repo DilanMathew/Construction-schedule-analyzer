@@ -1,0 +1,42 @@
+Sample Form 26AS text file for 2Bmatch - FICTITIOUS: every name and PAN and TAN is invented
+File Creation Date^Permanent Account Number (PAN)^Current Status of PAN^Financial Year^Assessment Year^Name of Assessee
+18-12-2026^ZZZCD0001Z^Active^2025-2026^2026-2027^DEMO ENGINEERING PRIVATE LIMITED
+
+PART-I - Details of Tax Deducted at Source
+Sr. No.^Name of Deductor^TAN of Deductor^^^^^Total Amount Paid / Credited(Rs.)^Total Tax Deducted(Rs.)^Total TDS Deposited(Rs.)
+1^DEMO RETAIL PRIVATE LIMITED^ZZZR99001A^^^^^5600000.00^5600.00^5600.00
+^Sr. No.^Section^Transaction Date^Status of Booking^Date of Booking^Remarks^Amount Paid / Credited(Rs.)^Tax Deducted(Rs.)^TDS Deposited(Rs.)
+^1^194Q^30-Jun-2025^F^31-Jul-2025^-^1400000.00^1400.00^1400.00
+^2^194Q^30-Sep-2025^F^31-Oct-2025^-^1400000.00^1400.00^1400.00
+^3^194Q^31-Dec-2025^F^31-Jan-2026^-^1400000.00^1400.00^1400.00
+^4^194Q^31-Mar-2026^F^31-May-2026^-^1400000.00^1400.00^1400.00
+2^DEMO BUILDERS LLP^ZZZB99002B^^^^^2250000.00^45000.00^45000.00
+^Sr. No.^Section^Transaction Date^Status of Booking^Date of Booking^Remarks^Amount Paid / Credited(Rs.)^Tax Deducted(Rs.)^TDS Deposited(Rs.)
+^1^194C^30-Jun-2025^F^31-Jul-2025^-^750000.00^15000.00^15000.00
+^2^194C^30-Sep-2025^F^31-Oct-2025^-^750000.00^15000.00^15000.00
+^3^194C^31-Dec-2025^F^31-Jan-2026^-^750000.00^15000.00^15000.00
+3^DEMO HOTELS AND RESORTS^ZZZH99003C^^^^^300000.00^30000.00^30000.00
+^Sr. No.^Section^Transaction Date^Status of Booking^Date of Booking^Remarks^Amount Paid / Credited(Rs.)^Tax Deducted(Rs.)^TDS Deposited(Rs.)
+^1^194J^30-Jun-2025^F^31-Jul-2025^-^75000.00^7500.00^7500.00
+^2^194J^30-Sep-2025^U^31-Oct-2025^-^75000.00^7500.00^7500.00
+^3^194J^31-Dec-2025^F^31-Jan-2026^-^75000.00^7500.00^7500.00
+^4^194J^31-Mar-2026^F^31-May-2026^-^75000.00^7500.00^7500.00
+4^DEMO HOSPITAL TRUST^ZZZT99004D^^^^^500000.00^10000.00^10000.00
+^Sr. No.^Section^Transaction Date^Status of Booking^Date of Booking^Remarks^Amount Paid / Credited(Rs.)^Tax Deducted(Rs.)^TDS Deposited(Rs.)
+^1^194C^30-Jun-2025^F^31-Jul-2025^-^125000.00^2500.00^2500.00
+^2^194C^30-Sep-2025^F^31-Oct-2025^-^125000.00^2500.00^2500.00
+^3^194C^31-Dec-2025^F^31-Jan-2026^-^125000.00^2500.00^2500.00
+^4^194C^31-Mar-2026^F^31-May-2026^-^125000.00^2500.00^2500.00
+5^DEMO BANK LIMITED^ZZZB99005E^^^^^120000.00^12000.00^12000.00
+^Sr. No.^Section^Transaction Date^Status of Booking^Date of Booking^Remarks^Amount Paid / Credited(Rs.)^Tax Deducted(Rs.)^TDS Deposited(Rs.)
+^1^194A^30-Jun-2025^F^31-Jul-2025^-^30000.00^3000.00^3000.00
+^2^194A^30-Sep-2025^F^31-Oct-2025^-^30000.00^3000.00^3000.00
+^3^194A^31-Dec-2025^F^31-Jan-2026^-^30000.00^3000.00^3000.00
+^4^194A^31-Mar-2026^F^31-May-2026^-^30000.00^3000.00^3000.00
+
+PART-II - Details of Tax Deducted at Source for 15G / 15H
+No Transactions Present
+
+PART-VI - Details of Tax Collected at Source
+No Transactions Present
+

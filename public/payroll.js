@@ -7,7 +7,7 @@ import { detectBy } from './cols.js';
 
 export const PAY_EMP_FIELDS = [['name', 'Employee name', true], ['code', 'Employee code'], ['uan', 'UAN'], ['ip', 'ESI IP number'], ['gross', 'Gross earned', true],
   ['basic', 'Basic'], ['da', 'DA'], ['pfwages', 'PF wages'], ['ncp', 'LOP / NCP days'], ['pt', 'Professional tax'], ['tds', 'TDS'], ['other', 'Other deductions'], ['eps', 'EPS member (Y/N)']];
-const PATTERNS = {
+export const PAYROLL_PATTERNS = {
   name: [[/^(employee|emp|staff|member)? ?name$/, 10], [/name/, 6]], code: [[/^(employee|emp|staff)\.? ?(code|id|no|number)$/, 10]],
   uan: [[/\buan\b/, 10]], ip: [[/\bip ?(no|number)\b|\besic? ?(no|number|ip)\b|insurance no/, 10]],
   gross: [[/^(gross|gross salary|gross wages|gross earned|gross pay|total earnings|earned gross)$/, 10], [/gross/, 8]],
@@ -16,7 +16,7 @@ const PATTERNS = {
   pt: [[/^(pt|p\.t\.|professional tax|prof tax)$/, 10], [/professional ?tax/, 9]], tds: [[/^(tds|income tax|it)$/, 10], [/\btds\b/, 9]],
   other: [[/other ded|advance|loan|recovery/, 8]], eps: [[/\beps\b|pension (member|scheme)/, 9]],
 };
-export const detectEmployees = (rows) => detectBy(rows, PAY_EMP_FIELDS, PATTERNS, { name: /code|id|no\b/, gross: /net/, pfwages: /net/ });
+export const detectEmployees = (rows) => detectBy(rows, PAY_EMP_FIELDS, PAYROLL_PATTERNS, { name: /code|id|no\b/, gross: /net/, pfwages: /net/ });
 
 export const DEFAULTS = { pfRate: 12, epsRate: 8.33, edliRate: 0.5, adminRate: 0.5, adminMin: 500, ceiling: 15000, capEE: true, esiLimit: 21000, esiEE: 0.75, esiER: 3.25, pt: 0 };
 

@@ -1,0 +1,12 @@
+Asset Code,Asset,Category,Date Put to Use,Cost,Location,Sale Date,Sale Value
+FA001,"Factory shed, Plot 12",Factory building,01-04-2018,2500000,Plant,,
+FA002,CNC lathe,Plant and machinery,15-07-2021,1850000,Plant,,
+FA003,Air compressor,Plant and machinery,10-10-2026,240000,Plant,,
+FA004,Office furniture,Furniture and fittings,01-06-2022,320000,Office,,
+FA005,Laptops (5 nos),Computers,05-05-2025,375000,Office,,
+FA006,File server and network,Servers and networks,20-12-2023,410000,Office,,
+FA007,MUV car (old),Motor car,12-08-2020,1650000,Office,30-09-2026,700000
+FA008,SUV car,Motor car,01-10-2026,1450000,Office,,
+FA009,Air conditioners (6 nos),Office equipment,01-04-2024,180000,Office,,
+FA010,Accounting software licence,Computer software,01-04-2025,54000,Office,,
+FA011,"Land, Plot 12",Land,01-04-2018,3000000,Plant,,
