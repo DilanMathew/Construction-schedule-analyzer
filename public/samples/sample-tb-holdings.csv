@@ -1,0 +1,27 @@
+Particulars,Group,Debit,Credit
+Share Capital,Capital Account,,50000000
+General Reserve,Reserves & Surplus,,30000000
+Term Loan - Demo Bank,Secured Loans,,20000000
+Investment in Demo Steel Pvt Ltd,Investments,32000000,
+Investment in Demo Logistics Pvt Ltd,Investments,6000000,
+Loan to Demo Steel Pvt Ltd,Loans & Advances (Asset),2500000,
+Demo Steel Pvt Ltd,Sundry Debtors,2950000,
+Plant & Machinery,Fixed Assets,60000000,
+Accumulated Depreciation,Fixed Assets,,14000000
+Other Debtors,Sundry Debtors,18500000,
+Other Creditors,Sundry Creditors,,12000000
+GST Payable,Duties & Taxes,,1450000
+Opening Stock,Stock-in-Hand,9000000,
+Closing Stock,Stock-in-Hand,11000000,
+Sales,Sales Accounts,,120000000
+Sales to Demo Steel Pvt Ltd,Sales Accounts,,23000000
+Interest from Demo Steel Pvt Ltd,Indirect Incomes,,250000
+Purchases,Purchase Accounts,98000000,
+Freight - Demo Logistics Pvt Ltd,Direct Expenses,3420000,
+Salaries and Wages,Indirect Expenses,12000000,
+Interest on Term Loan,Indirect Expenses,1900000,
+Depreciation,Indirect Expenses,4800000,
+Other Expenses,Indirect Expenses,5400000,
+Current Tax,Indirect Expenses,2500000,
+Provision for Tax,Provisions,,2500000
+Demo Bank Current Account,Bank Accounts,14230000,

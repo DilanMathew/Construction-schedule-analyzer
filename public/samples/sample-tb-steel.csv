@@ -1,0 +1,23 @@
+Particulars,Group,Debit,Credit
+Share Capital,Capital Account,,25000000
+Reserves & Surplus,Reserves & Surplus,,14000000
+Loan from Demo Holdings Ltd,Unsecured Loans,,2500000
+Demo Holdings Ltd,Sundry Creditors,,2360000
+Demo Logistics Pvt Ltd,Sundry Creditors,,94400
+Plant & Machinery,Fixed Assets,30000000,
+Accumulated Depreciation,Fixed Assets,,6000000
+Other Debtors,Sundry Debtors,15600000,
+Other Creditors,Sundry Creditors,,5200000
+Opening Stock,Stock-in-Hand,4200000,
+Closing Stock,Stock-in-Hand,5000000,
+Sales,Sales Accounts,,72000000
+Purchases,Purchase Accounts,30000000,
+Purchases from Demo Holdings Ltd,Purchase Accounts,22500000,
+Freight - Demo Logistics Pvt Ltd,Direct Expenses,1800000,
+Wages,Direct Expenses,6200000,
+Interest on loan - Demo Holdings Ltd,Indirect Expenses,250000,
+Depreciation,Indirect Expenses,2400000,
+Other Expenses,Indirect Expenses,3800000,
+Current Tax,Indirect Expenses,1100000,
+Provision for Tax,Provisions,,1100000
+Demo Bank Current Account,Bank Accounts,10404400,

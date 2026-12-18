@@ -1,0 +1,11 @@
+Supplier,Supplier GSTIN,Invoice No,Invoice Date,Service,Taxable Value,IGST,CGST,SGST,For,Type,Ineligible
+Demo Audit & Co LLP,27ZZZDA1001A1Z0,DA/26/014,03-04-2026,Statutory audit fees,1200000,,108000,108000,All,Invoice,
+Demo ERP Solutions Pvt Ltd,29ZZZDE1002B1ZP,DE/2026/0412,05-04-2026,ERP licence and support (annual),2500000,450000,,,All,Invoice,
+Demo Media House Ltd,27ZZZDM1003C1ZI,MH-118,08-04-2026,Brand advertising campaign,800000,,72000,72000,All,Invoice,
+Demo Legal Advisors LLP,33ZZZDL1004D1ZN,DLA/45,10-04-2026,Legal opinion on Chennai land lease,150000,27000,,,33ZZZDG1234Q1ZT,Invoice,
+Demo Management Consultants,27ZZZDC1005E1ZM,MC/2026/07,12-04-2026,Plant efficiency study (Pune and Bengaluru),600000,,54000,54000,27ZZZDG1234Q1ZM; 29ZZZDG1234Q1ZI,Invoice,
+Demo Recruiters Pvt Ltd,07ZZZDR1006F1Z6,DR/0091,14-04-2026,Hiring for the Sanand unit,300000,54000,,,Gujarat,Invoice,
+Demo Country Club,27ZZZDK1007G1Z8,CC/556,15-04-2026,Corporate club membership,200000,,18000,18000,All,Invoice,Yes
+Demo ERP Solutions Pvt Ltd,29ZZZDE1002B1ZP,DE/CN/0031,20-04-2026,Credit for service downtime,100000,18000,,,All,Credit note,
+Demo Telecom Ltd,27ZZZDT1008H1ZW,TEL/APR/2201,25-04-2026,Leased line and MPLS network,400000,,36000,36000,All,Invoice,
+Demo Training Institute,29ZZZDI1009J1ZX,TI/88,28-04-2026,Sales training for the Delhi team,120000,21600,,,Delhi,Invoice,

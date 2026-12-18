@@ -24,6 +24,7 @@ const NAV = [
   ['/sales', 'Sales'],
   ['/tools', 'Apps'],
   ['/integrations', 'Integrations'],
+  ['/enterprise', 'Enterprise'],
   ['/guides', 'Guides'],
   ['/pricing', 'Pricing'],
 ];
@@ -65,8 +66,8 @@ ${body}
 </main>
 <footer class="site-footer">
   <div class="wrap footer-grid">
-    <div><div class="brand-footer">2Bmatch</div><p class="muted">GST and accounting apps for Indian businesses and CA practices: GSTR-2B and GSTR-1 reconciliation, GST invoices, bank reconciliation, Excel to Tally, GSTR-9, TDS vs 26AS, depreciation, financial statements, payroll, stock and more. Your data is processed in your browser and is never uploaded.</p></div>
-    <div><h4>Suite</h4><a href="/app">Purchases vs GSTR-2B</a><a href="/sales">Sales vs GSTR-1</a><a href="/tools/hsn-summary">HSN summary</a><a href="/tools/gst-invoice-generator">GST invoice maker</a><a href="/tools/bank-reconciliation">Bank reconciliation</a><a href="/tools/excel-to-tally">Excel to Tally</a><a href="/tools/payroll-pf-esi-calculator">Payroll</a><a href="/tools/gstr-9-annual-return-worksheet">GSTR-9 worksheet</a><a href="/tools/tds-26as-reconciliation">TDS vs 26AS</a><a href="/tools">All apps</a><a href="/integrations">Integrations</a><a href="/pricing">Pricing</a><a href="/security">Security &amp; privacy</a></div>
+    <div><div class="brand-footer">2Bmatch</div><p class="muted">GST, accounting and group reporting apps for Indian businesses and CA practices: GSTR-2B and GSTR-1 reconciliation, GST invoices, bank reconciliation, Excel to Tally, GSTR-9 and 9C, ISD, TDS vs 26AS, financial statements, consolidation, Ind AS, payroll and more. Your data is processed in your browser and is never uploaded.</p></div>
+    <div><h4>Suite</h4><a href="/app">Purchases vs GSTR-2B</a><a href="/sales">Sales vs GSTR-1</a><a href="/tools/hsn-summary">HSN summary</a><a href="/tools/gst-invoice-generator">GST invoice maker</a><a href="/tools/bank-reconciliation">Bank reconciliation</a><a href="/tools/excel-to-tally">Excel to Tally</a><a href="/tools/payroll-pf-esi-calculator">Payroll</a><a href="/tools/gstr-9-annual-return-worksheet">GSTR-9 worksheet</a><a href="/tools/tds-26as-reconciliation">TDS vs 26AS</a><a href="/tools/isd-credit-distribution">ISD distribution</a><a href="/tools/consolidated-financial-statements">Consolidation</a><a href="/tools">All apps</a><a href="/enterprise">Enterprise</a><a href="/integrations">Integrations</a><a href="/pricing">Pricing</a><a href="/security">Security &amp; privacy</a></div>
     <div><h4>Learn</h4><a href="/gstr-2b-reconciliation">GSTR-2B reconciliation guide</a><a href="/guides">All guides</a><a href="/guides/gstr-2a-vs-gstr-2b">GSTR-2A vs 2B</a><a href="/guides/ims-invoice-management-system">IMS explained</a></div>
     <div><h4>Company</h4><a href="/contact">Contact</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></div>
   </div>

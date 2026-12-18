@@ -1,0 +1,26 @@
+Entity,Counterparty,Date,Reference,Narration,Debit,Credit
+Demo Holdings Ltd,Demo Steel Pvt Ltd,10-01-2026,HO/INV/501,Sale of sheets,1180000,
+Demo Steel Pvt Ltd,Demo Holdings Limited,11-01-2026,HO/INV/501,Purchase of sheets,,1180000
+Demo Holdings Ltd,Demo Steel Pvt Ltd,12-02-2026,HO/INV/522,Sale of sheets,944000,
+Demo Steel Pvt Ltd,Demo Holdings Limited,14-02-2026,HO/INV/522,Purchase of sheets,,944000
+Demo Holdings Ltd,Demo Steel Pvt Ltd,28-03-2026,HO/INV/547,Sale of coils,590000,
+Demo Holdings Ltd,Demo Steel Pvt Ltd,20-02-2026,UTR 7788123401,Receipt from Steel,,1180000
+Demo Steel Pvt Ltd,Demo Holdings Limited,19-02-2026,UTR 7788123401,Payment to Holdings,1180000,
+Demo Holdings Ltd,Demo Steel Pvt Ltd,15-03-2026,LOAN-01,Loan given,2500000,
+Demo Steel Pvt Ltd,Demo Holdings Limited,15-03-2026,LOAN-01,Loan received,,2500000
+Demo Holdings Ltd,Demo Steel Pvt Ltd,31-03-2026,INT-Q4,Interest on loan,25000,
+Demo Steel Pvt Ltd,Demo Holdings Limited,31-03-2026,INT-Q4,Interest on loan,,22500
+Demo Logistics Pvt Ltd,Demo Holdings Ltd,31-01-2026,LG/FRT/104,Freight for January,236000,
+Demo Holdings Ltd,Demo Logistics Pvt Ltd,02-02-2026,LG/FRT/104,Freight for January,,236000
+Demo Logistics Pvt Ltd,Demo Holdings Ltd,28-02-2026,LG/FRT/131,Freight for February,177000,
+Demo Holdings Ltd,Demo Logistics Pvt Ltd,03-03-2026,LG/FRT/131,Freight for February,,177000
+Demo Logistics Pvt Ltd,Demo Holdings Ltd,31-03-2026,LG/FRT/158,Freight for March,212400,
+Demo Holdings Ltd,Demo Logistics Pvt Ltd,10-03-2026,UTR 7788129912,Payment to Logistics,413000,
+Demo Logistics Pvt Ltd,Demo Holdings Ltd,11-03-2026,UTR 7788129912,Receipt from Holdings,,413000
+Demo Logistics Pvt Ltd,Demo Steel Private Limited,15-02-2026,LG/FRT/140,Freight for coils,118000,
+Demo Steel Pvt Ltd,Demo Logistics Pvt Ltd,16-02-2026,LG/FRT/140,Freight for coils,,118000
+Demo Logistics Pvt Ltd,Demo Steel Private Limited,20-03-2026,LG/FRT/151,Freight for coils,94400,
+Demo Steel Pvt Ltd,Demo Logistics Pvt Ltd,21-03-2026,LG/FRT/151,Freight for coils,,94400
+Demo Steel Pvt Ltd,Demo Logistics Pvt Ltd,25-03-2026,UTR 7788130077,Payment to Logistics,118000,
+Demo Logistics Pvt Ltd,Demo Steel Private Limited,26-03-2026,UTR 7788130077,Receipt from Steel,,118000
+Demo Holdings Ltd,Demo Bank Charges,31-03-2026,,Bank charges,1500,

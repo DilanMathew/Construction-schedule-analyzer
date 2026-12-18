@@ -7,7 +7,7 @@ const crumb = (label) => `<div class="breadcrumb"><a href="/">Home</a> › <a hr
 // The modules of the suite, grouped into apps. [href, name, what, when, plan, app, new]
 export const APPS = [
   ['gst', 'GST returns', '#4338ca'], ['invoicing', 'Invoicing', '#0e7490'], ['accounting', 'Accounting', '#15803d'], ['integrations', 'Tally and integrations', '#b45309'],
-  ['payroll', 'Payroll', '#be185d'], ['inventory', 'Inventory and finance', '#7c3aed'], ['practice', 'Practice', '#334155'], ['calculators', 'Calculators', '#64748b'],
+  ['payroll', 'Payroll', '#be185d'], ['inventory', 'Inventory and finance', '#7c3aed'], ['corporate', 'Group reporting and controls', '#0f766e'], ['practice', 'Practice', '#334155'], ['calculators', 'Calculators', '#64748b'],
 ];
 export const MODULES = [
   ['/app', 'Purchases vs GSTR-2B', 'Match the purchase register with GSTR-2B: missing, mismatched and duplicate invoices, ITC at risk and supplier follow-ups.', 'Monthly, before GSTR-3B', 'Free · full lists and Excel in Pro', 'gst'],
@@ -15,36 +15,47 @@ export const MODULES = [
   ['/tools/hsn-summary', 'HSN summary builder', 'Build the GSTR-1 HSN table (B2B and B2C) from an item-wise sales register, with HSN digit, UQC and rate checks.', 'Monthly, for GSTR-1', 'Free (10 rows a table) · full table and Excel in Pro', 'gst'],
   ['/tools/invoice-series-check', 'Invoice series and Table 13', 'Check invoice numbers against rule 46, find gaps and numbers out of date order, and build GSTR-1 Table 13 (documents issued).', 'Monthly, for GSTR-1', 'Free (10 checks) · all checks and Excel in Pro', 'gst'],
   ['/tools/gstr-1-3b-2b-comparison', 'GSTR-1 vs 3B vs 2B', 'Month-by-month gaps between GSTR-1 and GSTR-3B tax, and GSTR-2B and GSTR-3B ITC: the gaps behind DRC-01B and DRC-01C.', 'Monthly, and for the annual return', 'Free · Excel in Pro', 'gst'],
-  ['/tools/gstr-9-annual-return-worksheet', 'GSTR-9 annual return', 'Tables 4 to 9 of GSTR-9 from a year of GSTR-1, 3B and 2B JSON, with the output tax, turnover and 8D ITC checks.', 'Once a year, by 31 December', 'Free · Excel in Pro', 'gst', true],
+  ['/tools/gstr-9-annual-return-worksheet', 'GSTR-9 annual return', 'Tables 4 to 9 of GSTR-9 from a year of GSTR-1, 3B and 2B JSON, with the output tax, turnover and 8D ITC checks.', 'Once a year, by 31 December', 'Free · Excel in Pro', 'gst'],
   ['/tools/gst-set-off-calculator', 'GSTR-3B set-off', 'How IGST, CGST and SGST credit pay the month\'s tax under rule 88A, the cash to deposit and the credit carried forward.', 'Monthly, before GSTR-3B', 'Free · Excel in Pro', 'gst'],
   ['/tools/rule-42-itc-reversal', 'Rule 42 ITC reversal', 'Split common credit between taxable and exempt supplies: C1, C2, D1, D2 and C3 by tax head, monthly and the annual true-up.', 'Monthly, and after the year', 'Free · Excel in Pro', 'gst'],
   ['/tools/payables-ageing', 'Payables ageing (rule 37, MSME)', 'Bills unpaid after 180 days with the ITC to reverse and the GSTR-3B month, and MSME bills past the 45-day limit.', 'Monthly, and at year end', 'Free (10 rows a list) · full lists and Excel in Pro', 'gst'],
   ['/tools/supplier-scorecard', 'Supplier filing scorecard', 'Grade suppliers by how much of their ITC reached your GSTR-2B on time, from several months of GSTR-2B.', 'Quarterly', 'Free (10 suppliers) · all and Excel in Pro', 'gst'],
+  ['/tools/isd-credit-distribution', 'ISD credit distribution', 'Distribute an Input Service Distributor\'s credit to each GSTIN by turnover under rule 39, with the cross-utilisation of IGST, CGST and SGST and the GSTR-6 tables.', 'Monthly, for GSTR-6', 'Free (10 invoices) · all and Excel in Pro', 'gst', true],
+  ['/tools/blocked-itc-reverse-charge-check', 'Blocked ITC and reverse charge', 'Scan the purchase register for section 17(5) blocked credits (cars, food, gifts, works contracts) and reverse charge services (GTA, legal, rent, directors) not yet paid.', 'Monthly, before GSTR-3B', 'Free (10 lines a list) · all and Excel in Pro', 'gst', true],
+  ['/tools/gstr-9c-reconciliation', 'GSTR-9C reconciliation', 'Tables 5, 7, 9 and 12 of GSTR-9C: turnover, taxable value, tax paid and ITC in the audited accounts against GSTR-9, with the reasons for each gap.', 'Once a year, by 31 December', 'Free · Excel in Pro', 'gst', true],
+  ['/tools/e-invoice-reconciliation', 'E-invoice and e-way bill check', 'Sales register vs the IRP e-invoice list and the e-way bill list: invoices without an IRN, cancelled IRNs, value and GSTIN gaps, late reporting and missing EWBs.', 'Monthly, before GSTR-1', 'Free (10 findings) · all and Excel in Pro', 'gst', true],
   ['/tools/gst-invoice-generator', 'GST invoice maker', 'Tax invoices, credit notes, quotations and delivery challans with CGST/SGST or IGST, HSN, amount in words and UPI. Print or PDF.', 'Every sale', 'Free · e-invoice JSON and sales register in Pro', 'invoicing'],
   ['/tools/e-way-bill-validity-calculator', 'E-way bill validity', 'How long an e-way bill is valid for the distance, with over dimensional cargo and the extension window.', 'For every dispatch', 'Free', 'invoicing'],
   ['/tools/bank-reconciliation', 'Bank reconciliation', 'Bank book vs bank statement: cheques not presented, deposits not credited, charges and credits not in books, and the BRS.', 'Monthly', 'Free (10 rows a list) · Excel BRS in Pro', 'accounting'],
   ['/tools/ledger-reconciliation', 'Party ledger reconciliation', 'Your ledger of a supplier or customer vs their statement: entries only on one side, amount differences and a confirmation letter.', 'Quarterly, and at year end', 'Free (10 rows a list) · Excel in Pro', 'accounting'],
   ['/tools/receivables-ageing', 'Receivables and reminders', 'Debtors aged 0–30 to 180+ days by customer, with payment reminders by WhatsApp or email.', 'Weekly', 'Free (10 customers) · all and Excel in Pro', 'accounting'],
-  ['/tools/tds-26as-reconciliation', 'TDS vs Form 26AS', 'TDS and TCS in your books against Form 26AS or AIS, deductor by deductor: credit missing, short or not booked.', 'Quarterly, and before the tax return', 'Free (10 deductors) · all and Excel in Pro', 'accounting', true],
-  ['/tools/fixed-asset-register-depreciation', 'Fixed assets and depreciation', 'Schedule II depreciation (SLM or WDV, pro rata), the PPE schedule, and income-tax blocks with the 180-day rule.', 'At year end', 'Free (10 assets) · all and Excel in Pro', 'accounting', true],
-  ['/tools/financial-statements-from-trial-balance', 'Financial statements', 'A Schedule III balance sheet and profit and loss from a trial balance, with ratios and a ledger mapping you can change.', 'Quarterly, and at year end', 'Free · Excel in Pro', 'accounting', true],
+  ['/tools/tds-26as-reconciliation', 'TDS vs Form 26AS', 'TDS and TCS in your books against Form 26AS or AIS, deductor by deductor: credit missing, short or not booked.', 'Quarterly, and before the tax return', 'Free (10 deductors) · all and Excel in Pro', 'accounting'],
+  ['/tools/fixed-asset-register-depreciation', 'Fixed assets and depreciation', 'Schedule II depreciation (SLM or WDV, pro rata), the PPE schedule, and income-tax blocks with the 180-day rule.', 'At year end', 'Free (10 assets) · all and Excel in Pro', 'accounting'],
+  ['/tools/financial-statements-from-trial-balance', 'Financial statements', 'A Schedule III balance sheet and profit and loss from a trial balance, with ratios and a ledger mapping you can change.', 'Quarterly, and at year end', 'Free · Excel in Pro', 'accounting'],
   ['/tools/excel-to-tally', 'Excel to Tally', 'Bank statements, voucher sheets and sales or purchase registers to Tally import XML, with ledger rules and ledger masters.', 'Whenever you post entries', 'Free (25 vouchers a file) · unlimited in Pro', 'integrations'],
   ['/integrations', 'Software integrations', 'Read exports from Tally, Busy, Zoho Books, Odoo, ERPNext, SAP Business One, Marg and Vyapar in every tool.', 'Setup', 'Free', 'integrations'],
   ['/tools/gstin-validator', 'Bulk GSTIN checker', 'Check a whole vendor or customer master: check digit, state, PAN, holder type, repeats and several GSTINs under one PAN.', 'When onboarding vendors', 'Free up to 100 · Excel in Pro', 'integrations'],
   ['/tools/payroll-pf-esi-calculator', 'Payroll: PF, ESI, net pay', 'PF, EPS, EDLI, ESI, professional tax and net pay from a salary sheet, the challan totals and the EPFO ECR file.', 'Monthly', 'Free (10 employees) · all, Excel and ECR in Pro', 'payroll'],
-  ['/tools/payslip-generator', 'Payslips', 'Printable payslips for every employee from the salary sheet: earnings, PF, ESI, PT, TDS and net pay in words.', 'Monthly', 'Free (5 employees) · all and Excel in Pro', 'payroll', true],
-  ['/tools/gratuity-bonus-calculator', 'Gratuity and bonus', 'Gratuity with eligibility, the 15/26 rule and the tax-free part; statutory bonus for every employee.', 'On exit, and yearly', 'Free · Excel in Pro', 'payroll', true],
+  ['/tools/payslip-generator', 'Payslips', 'Printable payslips for every employee from the salary sheet: earnings, PF, ESI, PT, TDS and net pay in words.', 'Monthly', 'Free (5 employees) · all and Excel in Pro', 'payroll'],
+  ['/tools/gratuity-bonus-calculator', 'Gratuity and bonus', 'Gratuity with eligibility, the 15/26 rule and the tax-free part; statutory bonus for every employee.', 'On exit, and yearly', 'Free · Excel in Pro', 'payroll'],
   ['/tools/stock-valuation', 'Stock valuation and ageing', 'Closing stock by FIFO and weighted average from a movement register, with ageing and slow-moving items.', 'Monthly, and at year end', 'Free (10 items) · all and Excel in Pro', 'inventory'],
   ['/tools/drawing-power-calculator', 'Drawing power', 'Drawing power for a cash credit limit from stock, creditors and book debts, with your bank\'s margins.', 'Monthly stock statement', 'Free · Excel in Pro', 'inventory'],
-  ['/tools/cash-flow-forecast', 'Cash flow forecast', 'Thirteen weeks of cash from your receivables, payables and regular payments: see the lowest week before it comes.', 'Weekly', 'Free · Excel in Pro', 'inventory', true],
-  ['/tools/abc-analysis-reorder-level', 'ABC analysis and reorder levels', 'Rank items A, B and C by value used, with reorder levels, safety stock, EOQ and what to order now.', 'Monthly', 'Free (10 items) · all and Excel in Pro', 'inventory', true],
+  ['/tools/cash-flow-forecast', 'Cash flow forecast', 'Thirteen weeks of cash from your receivables, payables and regular payments: see the lowest week before it comes.', 'Weekly', 'Free · Excel in Pro', 'inventory'],
+  ['/tools/abc-analysis-reorder-level', 'ABC analysis and reorder levels', 'Rank items A, B and C by value used, with reorder levels, safety stock, EOQ and what to order now.', 'Monthly', 'Free (10 items) · all and Excel in Pro', 'inventory'],
+  ['/tools/intercompany-reconciliation', 'Intercompany reconciliation', 'Each group company\'s ledger of the others, pair by pair: balances that do not agree, entries on one side only, and goods or cash in transit.', 'Monthly, and before consolidation', 'Free (10 items) · all and Excel in Pro', 'corporate', true],
+  ['/tools/consolidated-financial-statements', 'Consolidation', 'A consolidated balance sheet and profit and loss from each company\'s trial balance: intercompany eliminations, unrealised profit, goodwill and minority interest.', 'Quarterly, and at year end', 'Free · Excel in Pro', 'corporate', true],
+  ['/tools/ind-as-116-lease-calculator', 'Ind AS 116 leases', 'Lease liability and right-of-use asset for each lease, with interest, depreciation, the year\'s journal entries and the maturity table for the notes.', 'At inception, and at year end', 'Free (12 months shown) · all and Excel in Pro', 'corporate', true],
+  ['/tools/expected-credit-loss-provision-matrix', 'Expected credit loss', 'An Ind AS 109 provision matrix for trade receivables: loss rates by ageing bucket, forward-looking uplift, credit-impaired debtors and the year\'s movement.', 'Quarterly, and at year end', 'Free (10 customers) · all and Excel in Pro', 'corporate', true],
+  ['/tools/forex-revaluation', 'Forex revaluation', 'Restate foreign-currency debtors, creditors, loans and bank balances at the closing rate: the gain or loss for each item and the journal entry.', 'Monthly, and at year end', 'Free (10 items) · all and Excel in Pro', 'corporate', true],
+  ['/tools/budget-vs-actual', 'Budget vs actual', 'Year-to-date variances by account and department, favourable or adverse, the lines over your threshold and a full-year outlook.', 'Monthly', 'Free (12 lines) · all and Excel in Pro', 'corporate', true],
+  ['/tools/expense-claim-audit', 'Expense claim audit', 'Check employee claims against daily limits by grade: duplicates, self-approval, missing bills, late claims and GST credit lost to bills without your GSTIN.', 'Monthly', 'Free (10 findings) · all and Excel in Pro', 'corporate', true],
   ['/tools/compliance-tracker', 'Compliance tracker', 'Every client\'s GST returns due this month, with what is filed and what is overdue, for CA and tax practices.', 'Daily', 'Free (5 clients) · all and Excel in Pro', 'practice'],
-  ['/tools/cash-book-audit-checks', 'Cash book audit checks', 'Cash payments over ₹10,000, receipts of ₹2 lakh, cash loans, duplicates, round sums, voucher gaps and negative cash.', 'Before the audit', 'Free (10 findings) · all and Excel in Pro', 'practice', true],
+  ['/tools/cash-book-audit-checks', 'Cash book audit checks', 'Cash payments over ₹10,000, receipts of ₹2 lakh, cash loans, duplicates, round sums, voucher gaps and negative cash.', 'Before the audit', 'Free (10 findings) · all and Excel in Pro', 'practice'],
   ['/tools/gst-calculator', 'GST calculator', 'Add GST to a value or take it out of an inclusive price, with the CGST, SGST or IGST split and the amount in words.', 'Any time', 'Free', 'calculators'],
   ['/tools/gst-late-fee-interest-calculator', 'Late fee and interest calculator', 'Late fee for GSTR-3B and GSTR-1 with the turnover caps, and 18% interest on tax paid late or ITC reversed.', 'Whenever a return is late', 'Free', 'calculators'],
   ['/tools/itc-time-limit-calculator', 'ITC time limit calculator', 'The last date to claim ITC on an invoice under section 16(4).', 'Before 30 November', 'Free', 'calculators'],
-  ['/tools/loan-emi-calculator', 'Loan EMI calculator', 'EMI, amortisation schedule, interest by financial year, prepayment savings and the true rate of a flat-rate loan.', 'Any time', 'Free · Excel in Pro', 'calculators', true],
-  ['/tools/msme-interest-calculator', 'MSME interest calculator', 'Compound interest at three times the bank rate on late payments to micro and small suppliers (MSMED Act s.16).', 'Monthly, and at year end', 'Free (10 bills) · all and Excel in Pro', 'calculators', true],
+  ['/tools/loan-emi-calculator', 'Loan EMI calculator', 'EMI, amortisation schedule, interest by financial year, prepayment savings and the true rate of a flat-rate loan.', 'Any time', 'Free · Excel in Pro', 'calculators'],
+  ['/tools/msme-interest-calculator', 'MSME interest calculator', 'Compound interest at three times the bank rate on late payments to micro and small suppliers (MSMED Act s.16).', 'Monthly, and at year end', 'Free (10 bills) · all and Excel in Pro', 'calculators'],
 ];
 // Count tools, not the integrations page.
 const TOOLS = MODULES.filter(([href]) => href !== '/integrations');
@@ -66,20 +77,23 @@ export function appGrid({ compact = false } = {}) {
 
 export function toolsHub() {
   return layout({
-    title: 'GST and Accounting Apps: Reconciliation, Invoicing, Tally, Payroll, Practice', path: '/tools',
-    description: `${MODULE_COUNT} apps for Indian businesses and CA practices: GSTR-2B and GSTR-1 reconciliation, GST invoices, bank and ledger reconciliation, Excel to Tally, GSTR-9, TDS vs 26AS, depreciation, financial statements, payroll with PF and ESI, stock valuation, cash-flow forecast, compliance tracker and GST calculators. Runs in your browser.`,
+    title: 'GST, Accounting and Group Reporting Apps: Reconciliation, Tally, Payroll, Ind AS', path: '/tools',
+    description: `${MODULE_COUNT} apps for Indian businesses and CA practices: GSTR-2B and GSTR-1 reconciliation, GST invoices, bank and ledger reconciliation, Excel to Tally, GSTR-9, TDS vs 26AS, depreciation, financial statements, payroll with PF and ESI, stock valuation, cash-flow forecast, ISD, GSTR-9C, e-invoice checks, intercompany and consolidation, Ind AS 116 leases, expected credit loss, forex revaluation, budgets and expense audits. Runs in your browser.`,
     body: `<article class="prose" style="max-width:1100px"><div class="breadcrumb"><a href="/">Home</a> › Tools</div>
 <h1>The 2Bmatch apps</h1>
-<p class="lead">${MODULE_COUNT} apps for GST, accounting, payroll and practice work, under one plan. Each reads the same exports from Tally, Busy, Zoho, Odoo, ERPNext or Excel, and each runs in your browser: no files are uploaded.</p>
+<p class="lead">${MODULE_COUNT} apps for GST, accounting, payroll, group reporting and practice work, under one plan. Each reads the same exports from Tally, Busy, Zoho, Odoo, ERPNext or Excel, and each runs in your browser: no files are uploaded.</p>
 ${appGrid()}
 <h2>How the apps fit the month</h2>
 <ol><li><strong>Every day:</strong> raise invoices, check e-way bill validity, post bank and journal entries to Tally, and follow up customers who owe you.</li>
-<li><strong>Before GSTR-1 (11th):</strong> reconcile sales with GSTR-1, build the HSN summary and Table 13 from the invoice series check.</li>
+<li><strong>Before GSTR-1 (11th):</strong> reconcile sales with GSTR-1 and with the e-invoice and e-way bill lists, build the HSN summary and Table 13 from the invoice series check.</li>
 <li><strong>When GSTR-2B arrives (14th):</strong> reconcile purchases, decide IMS actions and send supplier follow-ups.</li>
-<li><strong>Before GSTR-3B (20th):</strong> reverse ITC on bills unpaid after 180 days and on common credit (rule 42), work out the set-off, and compare GSTR-3B with GSTR-1 and GSTR-2B.</li>
-<li><strong>Month end:</strong> reconcile the bank, run payroll with PF and ESI, value stock and send the bank its drawing power statement.</li>
+<li><strong>Before GSTR-3B (20th):</strong> check for blocked credits and reverse charge, distribute ISD credit, reverse ITC on bills unpaid after 180 days and on common credit (rule 42), work out the set-off, and compare GSTR-3B with GSTR-1 and GSTR-2B.</li>
+<li><strong>Month end:</strong> reconcile the bank, run payroll with PF and ESI, audit expense claims, compare the budget, value stock and send the bank its drawing power statement.</li>
 <li><strong>Quarter and year end:</strong> reconcile party ledgers, grade suppliers, clear MSME bills before the 45-day limit and true up rule 42.</li>
+<li><strong>Quarter and year end for groups:</strong> reconcile intercompany balances, consolidate the trial balances, and work out leases, expected credit loss and forex revaluation for Ind AS.</li>
+<li><strong>Once a year:</strong> GSTR-9 and the GSTR-9C reconciliation with the audited accounts.</li>
 <li><strong>For practices:</strong> the compliance tracker shows every client's returns due this month.</li></ol>
+<p>For larger companies with several GSTINs or group companies, see <a href="/enterprise">2Bmatch for enterprises</a>.</p>
 <p>Files from your accounting software work in every app. <a href="/integrations">See supported software and how to export</a>.</p></article>`,
   });
 }

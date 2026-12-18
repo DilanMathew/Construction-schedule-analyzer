@@ -1,0 +1,10 @@
+Party,Type,Currency,Amount in FC,Booked Rate,INR Amount,Date,Reference
+Demo Machinery GmbH,Payable,EUR,120000,92.4,,14-02-2026,IMP/EU/221
+Demo Components Inc,Payable,USD,85000,86.1,,02-03-2026,IMP/US/078
+Demo Retail LLC,Receivable,USD,140000,85.6,,25-01-2026,EXP/US/310
+Demo Trading FZE,Receivable,AED,220000,23.4,,10-03-2026,EXP/AE/044
+Demo Retail UK Ltd,Receivable,GBP,30000,109.2,,28-02-2026,EXP/UK/019
+Demo Bank - ECB,ECB loan,USD,1000000,83.2,,01-07-2024,ECB-2024-01
+EEFC account,Bank,USD,45000,,3850000,31-03-2026,EEFC
+Demo Tools Japan KK,Advance paid to supplier,JPY,4000000,0.57,,18-03-2026,ADV/JP/03
+Demo Retail LLC,Advance received from customer,USD,20000,86.4,,25-03-2026,ADV/US/11

@@ -75,6 +75,18 @@ New indexable pages, each a separate search intent:
 | /tools/abc-analysis-reorder-level (D-009) | abc analysis inventory excel, reorder level calculation, eoq calculator |
 | /tools/loan-emi-calculator (D-009) | emi calculator with prepayment, home loan prepayment calculator, flat rate to reducing rate |
 | /tools/msme-interest-calculator (D-009) | msme interest calculator section 16, 43b(h) interest, msme delayed payment interest |
+| /tools/isd-credit-distribution (D-010) | isd distribution rule 39, gstr 6 distribution excel, input service distributor calculation |
+| /tools/blocked-itc-reverse-charge-check (D-010) | blocked credit 17(5) list, rcm on gta legal rent, reverse charge checklist gstr 3b |
+| /tools/gstr-9c-reconciliation (D-010) | gstr 9c table 5 7 9 12, gstr 9c reconciliation excel, books vs gstr 9 turnover |
+| /tools/e-invoice-reconciliation (D-010) | e invoice reconciliation with books, irn missing report, e way bill vs invoice reconciliation |
+| /tools/intercompany-reconciliation (D-010) | intercompany reconciliation excel, inter company balance mismatch, group company ledger reconciliation |
+| /tools/consolidated-financial-statements (D-010) | consolidation excel template, consolidated balance sheet format india, minority interest goodwill calculation |
+| /tools/ind-as-116-lease-calculator (D-010) | ind as 116 calculator excel, lease liability calculation, right of use asset depreciation |
+| /tools/expected-credit-loss-provision-matrix (D-010) | ecl provision matrix excel, ind as 109 trade receivables, expected credit loss calculation |
+| /tools/forex-revaluation (D-010) | forex revaluation entry, foreign currency debtors restatement, as 11 exchange difference |
+| /tools/budget-vs-actual (D-010) | budget vs actual excel template, variance analysis by department, mis budget report |
+| /tools/expense-claim-audit (D-010) | expense claim audit checklist, employee reimbursement policy check, duplicate expense claims |
+| /enterprise (D-010) | gst software for large companies, multi gstin reconciliation, offline gst reconciliation for enterprises |
 
 Content backlog additions (one per Monday, after the existing list):
 - [ ] GSTR-1 vs books: why customers lose ITC and how to find the gap
@@ -85,3 +97,6 @@ Content backlog additions (one per Monday, after the existing list):
 - [ ] DRC-01B and DRC-01C: reading the gap between GSTR-1, GSTR-3B and GSTR-2B
 - [ ] GSTR-9 for 2025-26 before 31 December: Tables 4 to 9 from your own returns
 - [ ] Form 26AS vs books: the five reasons TDS credit goes missing
+- [ ] ISD from 1 April 2025: distributing common credit by turnover under rule 39
+- [ ] Section 17(5) and reverse charge: a monthly check before GSTR-3B
+- [ ] GSTR-9C without a CA certificate: Tables 5, 7, 9 and 12 in practice

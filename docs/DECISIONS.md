@@ -213,3 +213,28 @@ New apps and their bases:
 **Limits.** None of the parsers has been tried on a real portal, TRACES or Tally export yet: the sample files follow the published layouts. Rates and limits are the long-standing ones and the pages say to check current law. Statements, depreciation and GSTR-9 figures are drafts for a professional to review. All samples are invented.
 
 **Effect on targets.** No change to the kill criteria in D-004. Revenue is still ₹0, and checkout needs the owner's payment account.
+
+## D-010 (2026-12-18) Eleven enterprise apps: forty-five, and an /enterprise page
+
+**Decision.** The owner asked for more modules "so that I can sell it to bigger companies like Google". I added eleven apps for the work of companies with several GSTINs or group companies, and a page that says plainly what 2Bmatch offers such companies and what it does not have yet.
+
+New apps and their bases:
+1. **ISD distribution.** Rule 39: credit by turnover of the recipients in the period, invoices meant for one unit go to it alone, ineligible credit distributed separately, CGST and SGST credit to another State goes out as IGST. ISD registration is compulsory from 1 April 2025.
+2. **Blocked ITC and reverse charge.** Section 17(5) categories by description and HSN/SAC, sure or "check the facts"; reverse charge services (GTA, legal, security, director, sponsorship, rent, metal scrap, import of services) with the GSTR-3B 3.1(d) and 4A(3) figures and self-invoices due.
+3. **GSTR-9C.** Tables 5, 7, 9 and 12 from the GSTR-9 bundle and figures from the audited accounts, with the reasons typed in. Self-certified since August 2021.
+4. **E-invoice and e-way bill check.** Books vs the IRP list vs the EWB list: no IRN, cancelled IRN still in books, IRN not booked, GSTIN and value gaps, reported after 30 days (AATO of ₹10 crore or more), invoices above ₹50,000 without an EWB.
+5. **Intercompany reconciliation.** Each company's ledgers of the others, matched by reference, amount and date window, with aliases for ledger names.
+6. **Consolidation.** AS 21 / Ind AS 110 style: line-by-line addition, intercompany eliminations, unrealised profit in stock, goodwill or capital reserve at acquisition, NCI. Warns when intercompany balances do not cancel.
+7. **Ind AS 116 leases.** Present value at the incremental borrowing rate, escalations, initial direct costs, short-term exemption; the year's interest, depreciation, entries and maturity table.
+8. **Expected credit loss.** Simplified approach of Ind AS 109: loss rates by days past due, a forward-looking uplift, credit-impaired debtors one by one, the year's charge.
+9. **Forex revaluation.** Monetary items restated at the closing rate (AS 11 / Ind AS 21); advances left alone.
+10. **Budget vs actual.** Budget and actuals in months-across or long layouts; variances by department and account, flags by % and amount, a full-year outlook.
+11. **Expense claim audit.** Daily limits by category and grade, duplicates, self-approval, no bill, late, Sunday, round sums, and GST lost to bills without the company's GSTIN.
+
+Plus **/enterprise**: the apps, where data goes (nowhere: the browser), volumes measured locally (100,000 × 95,000 invoices reconciled in under half a second), and a list of what we do not have: no SOC 2 or ISO 27001 report, no SSO, no API, no packaged on-premise build. Enquiries go to the contact form with the topic prefilled. No enterprise price is published.
+
+**Why.** Mid-size and large Indian companies (several States, Ind AS, group audits) and the CA firms that serve them have these jobs every month or quarter, and they pay more per seat than small businesses. The tools reuse the same readers, so the cost is code only.
+
+**Limits.** Selling to a company of Google's size needs things code cannot supply: a legal entity, a signed MSA and DPA, security certifications, vendor onboarding and a payment account. Those are the owner's decisions. None of the eleven apps has been tried on a real company's files. Ind AS figures are working drafts for an accountant to review. Sample data is invented.
+
+**Effect on targets.** No change to the kill criteria in D-004. Revenue is still ₹0, and checkout needs the owner's payment account.

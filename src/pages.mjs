@@ -40,7 +40,7 @@ export function home() {
     <h1>Reconcile GSTR-2B in 30 seconds, not 3 hours.</h1>
     <p class="lead">Drop your <strong>GSTR-2B</strong> (JSON or Excel) and your <strong>purchase register</strong> from Tally (Excel or XML), Busy, Zoho Books, Odoo, ERPNext or Excel. 2Bmatch finds every invoice that is <strong>missing, different or duplicated</strong>, shows the <strong>ITC at risk</strong>, and drafts the follow-up to each supplier.</p>
     <div class="cta-row"><a class="btn" href="/app" data-ev="cta_home_app">Reconcile now, free</a><a class="btn btn-ghost" href="/app?sample=1" data-ev="cta_home_sample">See a sample reconciliation</a></div>
-    <p class="small">Also in the suite: <a href="/tools/gst-invoice-generator">GST invoices</a>, <a href="/tools/bank-reconciliation">bank reconciliation</a>, <a href="/tools/excel-to-tally">Excel to Tally</a>, <a href="/sales">sales vs GSTR-1</a>, <a href="/tools/payroll-pf-esi-calculator">payroll</a>, <a href="/tools/gstr-9-annual-return-worksheet">GSTR-9</a>, <a href="/tools/tds-26as-reconciliation">TDS vs 26AS</a>, <a href="/tools/financial-statements-from-trial-balance">financial statements</a>, <a href="/tools/compliance-tracker">practice tracker</a> and <a href="/tools">${MODULE_COUNT.toLowerCase()} apps in all</a>.</p>
+    <p class="small">Also in the suite: <a href="/tools/gst-invoice-generator">GST invoices</a>, <a href="/tools/bank-reconciliation">bank reconciliation</a>, <a href="/tools/excel-to-tally">Excel to Tally</a>, <a href="/sales">sales vs GSTR-1</a>, <a href="/tools/payroll-pf-esi-calculator">payroll</a>, <a href="/tools/gstr-9-annual-return-worksheet">GSTR-9</a>, <a href="/tools/tds-26as-reconciliation">TDS vs 26AS</a>, <a href="/tools/financial-statements-from-trial-balance">financial statements</a>, <a href="/tools/consolidated-financial-statements">consolidation</a>, <a href="/tools/compliance-tracker">practice tracker</a> and <a href="/tools">${MODULE_COUNT.toLowerCase()} apps in all</a>.</p>
     <ul class="ticks"><li><b>Private by design.</b> Your GST data is matched in your browser and never uploaded.</li><li>No signup, no install, no GSP login or OTP</li><li>Handles invoice number formats, same-PAN GSTINs, IGST vs CGST+SGST swaps, credit notes and duplicates</li></ul>
   </div>
   ${sampleShot}
@@ -123,6 +123,7 @@ export function pricing() {
     ['Is my GST data uploaded?', 'No. GSTR-2B and purchase register files are read and matched by JavaScript in your browser. Only anonymous usage counts are sent to our server.'],
     ['Who handles billing?', 'Payments, invoices and taxes are handled by our payment provider (merchant of record). You receive a licence key and can cancel at any time.'],
     ['We are a CA firm with many clients. Which plan?', 'Practice: Pro for up to 5 users with no limit on clients or GSTINs. For larger teams, contact us for a quote.'],
+    ['We are a larger company with several GSTINs or group companies.', 'See <a href="/enterprise">2Bmatch for enterprises</a> for what the apps cover at that size, what we do not have yet, and how to <a href="/contact?topic=enterprise">ask for a quote</a>.'],
     ['Can we pay by bank transfer or get a GST invoice?', 'Yes for Practice and annual plans. Use the contact form and we will send a quotation.'],
     ['Do you offer refunds?', 'If Pro does not work for you, contact us within 14 days of your first payment for a full refund.'],
   ];
@@ -293,7 +294,7 @@ export function simplePage(slug) {
   };
   const p = pages[slug];
   if (!p) return null;
-  return layout({ title: p[0], description: p[1], path: `/${slug}`, body: `<article class="prose">${p[2]}</article>`, scripts: slug === 'contact' ? ['/contact.js?v=1'] : [] });
+  return layout({ title: p[0], description: p[1], path: `/${slug}`, body: `<article class="prose">${p[2]}</article>`, scripts: slug === 'contact' ? ['/contact.js?v=2'] : [] });
 }
 
 export function notFound() {
@@ -306,7 +307,10 @@ export const STATIC_PATHS = ['/', '/app', '/sales', '/tools', '/integrations', '
   '/tools/ledger-reconciliation', '/tools/receivables-ageing', '/tools/excel-to-tally', '/tools/gst-set-off-calculator', '/tools/rule-42-itc-reversal',
   '/tools/payroll-pf-esi-calculator', '/tools/stock-valuation', '/tools/drawing-power-calculator', '/tools/compliance-tracker', '/tools/gstr-9-annual-return-worksheet',
   '/tools/tds-26as-reconciliation', '/tools/fixed-asset-register-depreciation', '/tools/financial-statements-from-trial-balance', '/tools/cash-flow-forecast', '/tools/loan-emi-calculator',
-  '/tools/cash-book-audit-checks', '/tools/payslip-generator', '/tools/gratuity-bonus-calculator', '/tools/abc-analysis-reorder-level', '/tools/msme-interest-calculator', '/security', '/privacy', '/terms', '/contact'];
+  '/tools/cash-book-audit-checks', '/tools/payslip-generator', '/tools/gratuity-bonus-calculator', '/tools/abc-analysis-reorder-level', '/tools/msme-interest-calculator',
+  '/tools/isd-credit-distribution', '/tools/blocked-itc-reverse-charge-check', '/tools/gstr-9c-reconciliation', '/tools/e-invoice-reconciliation', '/tools/intercompany-reconciliation',
+  '/tools/consolidated-financial-statements', '/tools/ind-as-116-lease-calculator', '/tools/expected-credit-loss-provision-matrix', '/tools/forex-revaluation', '/tools/budget-vs-actual',
+  '/tools/expense-claim-audit', '/enterprise', '/security', '/privacy', '/terms', '/contact'];
 export function sitemap() {
   const urls = [...STATIC_PATHS, ...GUIDES.map((g) => `/guides/${g.slug}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE.url}${u}</loc></url>`).join('\n')}\n</urlset>\n`;

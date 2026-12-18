@@ -1,0 +1,25 @@
+Supplier,GSTIN,Invoice No,Invoice Date,Description,HSN/SAC,Taxable Value,IGST,CGST,SGST,GST Rate,Reverse Charge
+Demo Steel Traders,27ZZZFS1001Z1ZZ,ST/1021,02-04-2026,HR coils,7208,1850000,,166500,166500,18,N
+Demo Packaging Co,29ZZZCP1002Z1Z3,PK/553,03-04-2026,Corrugated boxes,4819,240000,12000,,,5,N
+Demo Caterers,27ZZZDC2001K1ZB,CAT/77,04-04-2026,Canteen catering for staff,996334,180000,,4500,4500,5,N
+Demo Insurance Co Ltd,27ZZZDI2002L1Z2,GMC/2026,05-04-2026,Group mediclaim policy,997133,450000,,40500,40500,18,N
+Demo Motors Pvt Ltd,27ZZZDM2003M1ZV,DM/INV/310,06-04-2026,Purchase of motor car for director,8703,1600000,,144000,144000,18,N
+Demo Motors Pvt Ltd,27ZZZDM2003M1ZV,DM/SV/88,18-04-2026,Car servicing,998714,18000,,1620,1620,18,N
+Demo Country Club,27ZZZDK1007G1Z8,CC/601,07-04-2026,Club membership fees,999652,90000,,8100,8100,18,N
+Demo Gift Gallery,27ZZZDG2004N1ZY,GG/45,08-04-2026,Diwali gift hampers for dealers,9505,150000,,13500,13500,18,N
+Demo Builders,27ZZZDB2005P1ZY,DB/12,09-04-2026,Construction of new office floor,995411,2200000,,198000,198000,18,N
+Demo Cabs,27ZZZDC2006Q1ZU,CB/391,10-04-2026,Cab hire for visitors,996601,35000,,875,875,5,N
+Demo Roadways,,DR/551,11-04-2026,Freight inward - coils from Raigad,996511,85000,,,,,N
+Demo Logistics Pvt Ltd,27ZZZDL2007R1ZI,DLP/220,12-04-2026,Freight outward,996511,60000,,5400,5400,18,N
+Adv. Demo Sharma,,AS/26/4,13-04-2026,Legal fees for recovery suit,998212,75000,,,,,N
+Demo Security Services Pvt Ltd,27ZZZDS2008S1Z8,SS/APR,14-04-2026,Security services April,998525,120000,,10800,10800,18,N
+Demo Guards (proprietor),27ZZZDG2009T1ZH,G/104,14-04-2026,Security guards for warehouse,998525,48000,,,,,N
+Mr Demo Director,,SF/1,15-04-2026,Sitting fees for board meeting,998399,40000,,,,,N
+Demo Cloud Inc (USA),,INV-88812,16-04-2026,Import of services - cloud hosting,998315,520000,,,,,N
+Mrs Demo Landlord,,RENT/APR,01-04-2026,Office rent April - Andheri,997212,300000,,,,,N
+Demo Scrap Dealer,,SC/12,17-04-2026,Purchase of metal scrap,7204,95000,,,,,N
+Adv. Demo Mehta,,AM/31,19-04-2026,Legal fees - contract review,998212,50000,,,,18,Y
+Demo Event Managers,27ZZZDE2010U1ZO,EV/9,20-04-2026,Sponsorship of trade fair stall,998397,200000,,,,,N
+Demo Office Supplies,27ZZZDO2011V1ZB,OS/301,21-04-2026,Stationery and toner,4820,22000,,1980,1980,18,N
+Demo Electricals,27ZZZDE2012W1ZI,DE/88,22-04-2026,Repairs to factory wiring,995461,65000,,5850,5850,18,N
+Demo Hotels Ltd,07ZZZDH2013X1ZE,DH/7781,23-04-2026,Hotel stay for Delhi dealer meet,996311,140000,25200,,,18,N

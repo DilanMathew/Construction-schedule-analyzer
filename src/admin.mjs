@@ -57,7 +57,9 @@ export function opsSummary() {
       invoices_saved: c('invoice_saved'), bankrec_runs: c('bankrec_run'), ledgerrec_runs: c('ledgerrec_run'), receivables_runs: c('receivables_run'), tally_runs: c('tally_run'),
       payroll_runs: c('payroll_run'), stock_runs: c('stock_run'), practice_runs: c('practice_run'),
       gstr9_runs: c('gstr9_run'), tds_runs: c('tds_run'), fa_runs: c('fa_run'), finstat_runs: c('finstat_run'), cashflow_runs: c('cashflow_run'), emi_runs: c('emi_run'),
-      audit_runs: c('audit_run'), payslip_runs: c('payslip_run'), gratuity_runs: c('gratuity_run'), bonus_runs: c('bonus_run'), abc_runs: c('abc_run'), msmeint_runs: c('msmeint_run') };
+      audit_runs: c('audit_run'), payslip_runs: c('payslip_run'), gratuity_runs: c('gratuity_run'), bonus_runs: c('bonus_run'), abc_runs: c('abc_run'), msmeint_runs: c('msmeint_run'),
+      isd_runs: c('isd_run'), itc_runs: c('itc_run'), gstr9c_runs: c('gstr9c_run'), einv_runs: c('einv_run'), ic_runs: c('ic_run'), consol_runs: c('consol_run'),
+      lease_runs: c('lease_run'), ecl_runs: c('ecl_run'), fx_runs: c('fx_run'), budget_runs: c('budget_run'), expense_runs: c('expense_run') };
     return { visitors: m.traffic.visitors, pageviews: m.traffic.pageviews, recon_runs: m.product.recon_runs, sample_runs: m.product.sample_runs, reconcilers: m.product.analysers,
       file_errors: m.product.file_errors, exports: m.product.exports, followups: m.product.followup_copies, upgrade_views: m.funnel.upgrade_views, trials: m.funnel.trials,
       buy_intents: m.funnel.buy_intents, checkout_clicks: m.funnel.checkout_clicks, activations: m.funnel.activations, payment_events: m.revenue.payment_events,

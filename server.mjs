@@ -10,6 +10,7 @@ import { toolsHub, hsnTool, feeTool, integrationsPage } from './src/suite-pages.
 import { payablesTool, returnsTool, seriesTool, scorecardTool, ewbTool } from './src/modules-pages.mjs';
 import { invoiceTool, gstCalcTool, bankRecTool, ledgerRecTool, receivablesTool, tallyTool, setoffTool, rule42Tool, payrollTool, stockTool, dpTool, practiceTool } from './src/apps-pages.mjs';
 import { gstr9Tool, tdsTool, faTool, finstatTool, cashflowTool, emiTool, auditTool, payslipTool, gratuityTool, abcTool, msmeIntTool } from './src/wave4-pages.mjs';
+import { isdTool, itcCheckTool, gstr9cTool, einvTool, icTool, consolTool, leaseTool, eclTool, fxTool, budgetTool, expenseTool, enterprisePage } from './src/wave5-pages.mjs';
 import { GUIDES } from './src/content.mjs';
 import { SITE } from './src/layout.mjs';
 import { adminPage, metrics, opsSummary } from './src/admin.mjs';
@@ -98,6 +99,10 @@ const PAGES = new Map([
   ['/tools/gstr-9-annual-return-worksheet', gstr9Tool], ['/tools/tds-26as-reconciliation', tdsTool], ['/tools/fixed-asset-register-depreciation', faTool], ['/tools/financial-statements-from-trial-balance', finstatTool],
   ['/tools/cash-flow-forecast', cashflowTool], ['/tools/loan-emi-calculator', emiTool], ['/tools/cash-book-audit-checks', auditTool], ['/tools/payslip-generator', payslipTool],
   ['/tools/gratuity-bonus-calculator', gratuityTool], ['/tools/abc-analysis-reorder-level', abcTool], ['/tools/msme-interest-calculator', msmeIntTool],
+  ['/tools/isd-credit-distribution', isdTool], ['/tools/blocked-itc-reverse-charge-check', itcCheckTool], ['/tools/gstr-9c-reconciliation', gstr9cTool],
+  ['/tools/e-invoice-reconciliation', einvTool], ['/tools/intercompany-reconciliation', icTool], ['/tools/consolidated-financial-statements', consolTool],
+  ['/tools/ind-as-116-lease-calculator', leaseTool], ['/tools/expected-credit-loss-provision-matrix', eclTool], ['/tools/forex-revaluation', fxTool],
+  ['/tools/budget-vs-actual', budgetTool], ['/tools/expense-claim-audit', expenseTool], ['/enterprise', enterprisePage],
 ]);
 for (const g of GUIDES) PAGES.set(`/guides/${g.slug}`, () => guidePage(g));
 for (const s of ['security', 'privacy', 'terms', 'contact']) PAGES.set(`/${s}`, () => simplePage(s));

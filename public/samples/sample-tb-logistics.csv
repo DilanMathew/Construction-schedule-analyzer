@@ -1,0 +1,19 @@
+Particulars,Group,Debit,Credit
+Share Capital,Capital Account,,10000000
+Reserves & Surplus,Reserves & Surplus,,2600000
+Demo Holdings Ltd,Sundry Debtors,212400,
+Demo Steel Pvt Ltd,Sundry Debtors,94400,
+Vehicles,Fixed Assets,14000000,
+Accumulated Depreciation,Fixed Assets,,3500000
+Other Debtors,Sundry Debtors,2600000,
+Other Creditors,Sundry Creditors,,1800000
+Freight Income,Sales Accounts,,9000000
+Freight from Demo Holdings Ltd,Sales Accounts,,3600000
+Freight from Demo Steel Pvt Ltd,Sales Accounts,,1800000
+Fuel and Tolls,Direct Expenses,7200000,
+Driver Salaries,Direct Expenses,3100000,
+Depreciation,Indirect Expenses,1400000,
+Other Expenses,Indirect Expenses,1093200,
+Current Tax,Indirect Expenses,450000,
+Provision for Tax,Provisions,,450000
+Demo Bank Current Account,Bank Accounts,2600000,
