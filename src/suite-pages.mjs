@@ -1,0 +1,138 @@
+// Suite pages: the tools hub, HSN summary builder, late fee and interest calculator, and integrations.
+import { layout, esc } from './layout.mjs';
+
+const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+const crumb = (label) => `<div class="breadcrumb"><a href="/">Home</a> › <a href="/tools">Tools</a> › ${label}</div>`;
+
+// The modules of the suite, in the order of the monthly GST cycle.
+export const MODULES = [
+  ['/app', 'Purchases vs GSTR-2B', 'Match the purchase register with GSTR-2B: missing, mismatched and duplicate invoices, ITC at risk and supplier follow-ups.', 'Monthly, before GSTR-3B', 'Free · full lists and Excel in Pro'],
+  ['/sales', 'Sales vs GSTR-1', 'Check that every sale in your books is in GSTR-1 with the right GSTIN and values, so customers get their credit.', 'Before or after filing GSTR-1', 'Free · full lists and Excel in Pro'],
+  ['/tools/hsn-summary', 'HSN summary builder', 'Build the GSTR-1 HSN table (B2B and B2C) from an item-wise sales register, with HSN digit, UQC and rate checks.', 'Monthly, for GSTR-1', 'Free (10 rows a table) · full table and Excel in Pro'],
+  ['/tools/gstin-validator', 'Bulk GSTIN checker', 'Check a whole vendor or customer master: check digit, state, PAN, holder type, repeats and several GSTINs under one PAN.', 'When onboarding vendors', 'Free up to 100 · Excel in Pro'],
+  ['/tools/gst-late-fee-interest-calculator', 'Late fee and interest calculator', 'Late fee for GSTR-3B and GSTR-1 with the turnover caps, and 18% interest on tax paid late or ITC reversed.', 'Whenever a return is late', 'Free'],
+  ['/tools/itc-time-limit-calculator', 'ITC time limit calculator', 'The last date to claim ITC on an invoice under section 16(4).', 'Before 30 November', 'Free'],
+];
+
+export function toolsHub() {
+  return layout({
+    title: 'GST Tools Suite: Reconciliation, HSN Summary, GSTIN Check, Late Fee', path: '/tools',
+    description: 'One suite for monthly GST work: GSTR-2B and GSTR-1 reconciliation, HSN summary builder, bulk GSTIN checker, late fee and interest calculator. Runs in your browser.',
+    body: `<article class="prose" style="max-width:1000px"><div class="breadcrumb"><a href="/">Home</a> › Tools</div>
+<h1>The 2Bmatch GST suite</h1>
+<p class="lead">Six tools for the monthly GST cycle, under one plan. Each reads the same exports from Tally, Busy, Zoho, Odoo, ERPNext or Excel, and each runs in your browser: no files are uploaded.</p>
+<div class="grid2">${MODULES.map(([href, name, what, when, plan]) => `<a class="card tool-card" href="${href}"><h3 style="margin:0 0 6px">${name}</h3><p class="small" style="margin:0 0 8px">${what}</p><div class="small muted">${when} · ${plan}</div></a>`).join('')}</div>
+<h2>How the tools fit together</h2>
+<ol><li><strong>Before GSTR-1 (11th):</strong> reconcile sales with GSTR-1 and build the HSN summary.</li>
+<li><strong>When GSTR-2B arrives (14th):</strong> reconcile purchases, decide IMS actions and send supplier follow-ups.</li>
+<li><strong>Before GSTR-3B (20th):</strong> claim the matched ITC; work out late fee and interest if a return or payment is late.</li>
+<li><strong>Any time:</strong> check new vendors' GSTINs, and the ITC time limit on old invoices.</li></ol>
+<p>Files from your accounting software work in every tool. <a href="/integrations">See supported software and how to export</a>.</p></article>`,
+  });
+}
+
+export function hsnTool() {
+  const faq = [
+    ['How many HSN digits must I report?', 'Since 1 April 2021: businesses with aggregate turnover above ₹5 crore in the previous year report 6 digits on all supplies. Up to ₹5 crore, 4 digits are mandatory on B2B supplies and optional on B2C supplies. Check the current notification for your case.'],
+    ['Why are B2B and B2C separate?', 'GSTR-1 Table 12 now takes the HSN summary in two tabs, one for supplies to registered persons (B2B) and one for supplies to unregistered persons (B2C). This tool splits lines by whether the customer has a valid GSTIN.'],
+    ['What columns does my sales register need?', 'HSN or SAC on every line, taxable value, and either the tax columns (IGST, CGST, SGST, cess) or the GST rate. Quantity, unit and description are used when present. Item-wise exports from Tally, Zoho, Odoo or ERPNext work.'],
+    ['Is my sales data uploaded?', 'No. The file is read in your browser.'],
+  ];
+  return layout({
+    title: 'HSN Summary for GSTR-1: Build Table 12 from Your Sales Register', path: '/tools/hsn-summary', scripts: ['/hsn-app.js?v=1'], jsonld: faqLd(faq), wide: true,
+    description: 'Free HSN summary builder for GSTR-1 Table 12. Drop an item-wise sales register from Tally, Zoho, Odoo or Excel to get the B2B and B2C HSN tables with HSN digit, UQC and rate checks.',
+    body: `<div class="prose" style="max-width:1100px">${crumb('HSN summary')}
+<h1>HSN summary builder for GSTR-1</h1>
+<p class="lead">Drop an item-wise sales register to get the HSN summary for GSTR-1 Table 12, split into B2B and B2C, with checks on HSN digits, units and rates.</p></div>
+<div class="grid2 no-print" style="max-width:1100px">
+  <div><div class="drop" id="dropHsn" tabindex="0" role="button" aria-label="Choose sales register"><strong>Item-wise sales register</strong><br><span class="muted">Excel or CSV with HSN/SAC on each line · <a href="/integrations">how to export</a></span><input type="file" id="fileHsn" accept=".xlsx,.csv,.txt,.zip" hidden></div><div id="hsnFile" class="filelist"></div></div>
+  <div class="card"><div class="opts" style="margin:0">
+    <label>Turnover last year<select id="hsnAato"><option value="upto5">Up to ₹5 crore (4 digits for B2B)</option><option value="above5">Above ₹5 crore (6 digits)</option></select></label>
+    <label>Your GSTIN (optional, to split tax by state)<input type="text" id="hsnGstin" placeholder="27AAAAA0000A1Z5" spellcheck="false"></label></div>
+    <p class="small muted" style="margin:8px 0 0">No file? <a href="#" id="hsnSample">Try the sample</a>.</p></div>
+</div>
+<div id="hsnOut" style="max-width:1100px"></div>
+<article class="prose" style="max-width:1100px">
+<h2>What the summary contains</h2>
+<p>One row per HSN, rate and unit, with total quantity, taxable value, IGST, CGST, SGST and cess. Credit notes are subtracted. Services (SAC starting with 99) are reported with unit NA and quantity 0. The Excel download has the B2B and B2C tables and a sheet of checks. Check the column order against the current GSTR-1 offline tool template before you paste.</p>
+<section class="faq"><h2>FAQ</h2>${faq.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join('')}</section>
+<div class="callout"><strong>Filing GSTR-1?</strong> <a href="/sales">Reconcile sales with GSTR-1</a> to catch invoices that were left out or reported under the wrong GSTIN.</div></article>`,
+  });
+}
+
+export function feeTool() {
+  const faq = [
+    ['What is the late fee for GSTR-3B and GSTR-1?', '₹50 a day (₹25 CGST + ₹25 SGST), or ₹20 a day for a nil return, from the day after the due date. For tax periods from June 2021 the total is capped at ₹500 for nil returns, ₹2,000 for turnover up to ₹1.5 crore, ₹5,000 for ₹1.5 to 5 crore and ₹10,000 above ₹5 crore (Notifications 19/2021 and 20/2021 – Central Tax).'],
+    ['How is interest on late GST payment worked out?', '18% a year, for each day from the day after the due date until the day the tax is paid, on the part of the tax paid in cash (section 50(1)). The same 18% applies to ITC wrongly availed and utilised (section 50(3) read with rule 88B).'],
+    ['Does it work for quarterly (QRMP) returns?', 'Yes: the same daily fee and caps apply. Type the due date for your state category (the 22nd or 24th after the quarter for GSTR-3B), since it is not filled in automatically.'],
+  ];
+  return layout({
+    title: 'GST Late Fee and Interest Calculator (GSTR-3B, GSTR-1)', path: '/tools/gst-late-fee-interest-calculator', scripts: ['/calc-app.js?v=1'], jsonld: faqLd(faq),
+    description: 'Calculate the late fee for GSTR-3B and GSTR-1 with the turnover caps, and 18% interest on GST paid late or ITC reversed. Free, instant, in your browser.',
+    body: `<article class="prose">${crumb('Late fee and interest')}
+<h1>GST late fee and interest calculator</h1>
+<p class="lead">Work out the late fee for a late GSTR-3B or GSTR-1, and the interest on tax paid late. Dates are day-first (dd-mm-yyyy).</p>
+<div class="card" id="feeTool"><h2 style="margin-top:0">Late fee</h2>
+  <div class="opts" style="margin:0">
+    <label>Return<select id="feeRet"><option value="3b">GSTR-3B</option><option value="1">GSTR-1</option></select></label>
+    <label>Tax period<input type="month" id="feePeriod"></label>
+    <label>Turnover last year<select id="feeAato"><option value="upto1_5">Up to ₹1.5 crore</option><option value="1_5to5">₹1.5 crore to ₹5 crore</option><option value="above5">Above ₹5 crore</option></select></label>
+    <label class="chk"><input type="checkbox" id="feeNil"> Nil return</label>
+    <label>Due date<input type="text" id="feeDue" placeholder="dd-mm-yyyy"></label>
+    <label>Filed on (or will file on)<input type="text" id="feeFiled" placeholder="dd-mm-yyyy"></label>
+  </div><div id="feeOut" style="margin-top:12px;font-size:1.05rem"></div>
+  <p class="small muted">Monthly due dates are filled in: GSTR-3B on the 20th and GSTR-1 on the 11th of the next month. Quarterly (QRMP) filers and extended dates: type the due date that applies.</p></div>
+<div class="card" id="intTool" style="margin-top:16px"><h2 style="margin-top:0">Interest</h2>
+  <div class="opts" style="margin:0">
+    <label>Tax paid late in cash, or ITC to reverse (₹)<input type="number" id="intAmt" min="0" step="1" value="100000"></label>
+    <label>Due date<input type="text" id="intDue" placeholder="dd-mm-yyyy"></label>
+    <label>Paid on<input type="text" id="intPaid" placeholder="dd-mm-yyyy"></label>
+    <label>Rate (% a year)<input type="number" id="intRate" value="18" min="0" step="0.5"></label>
+  </div><div id="intOut" style="margin-top:12px;font-size:1.05rem"></div></div>
+<p class="small muted">This calculator is an aid. Late fee and interest rules change by notification and the GST portal's figures prevail. It is not tax advice.</p>
+<section class="faq"><h2>FAQ</h2>${faq.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join('')}</section>
+<div class="callout"><strong>Avoid reversals and interest:</strong> <a href="/app">reconcile purchases with GSTR-2B</a> before claiming ITC.</div></article>`,
+  });
+}
+
+// Accounting software and portal files the suite reads, with export steps.
+const SOFTWARE = [
+  ['tally', 'TallyPrime and Tally.ERP 9', 'Excel or Tally XML', [
+    '<strong>Excel:</strong> open Display More Reports › Account Books › Purchase Register (or Sales Register), pick the month, then Export (Alt+E) as Excel. Voucher-level registers with tax ledger columns work best.',
+    '<strong>XML:</strong> export the vouchers (Transactions, or the Day Book) for the period in <em>XML (Data Interchange)</em> format. 2Bmatch reads purchases, debit notes and GST journals (sales and credit notes on the sales side), with GSTIN, supplier invoice number and tax from the ledger entries. XML reading is new: tell us if your file does not read.']],
+  ['busy', 'Busy Accounting', 'Excel or CSV', ['Open the purchase or sales register report with GSTIN, bill number, bill date, taxable amount and tax columns, and export it to Excel.']],
+  ['zoho', 'Zoho Books', 'CSV or XLSX', ['Export bills (or invoices for sales) from the list view as CSV or XLSX. Item-level exports are fine: lines with the same bill number are added up, and HSN/SAC is used for the HSN summary.']],
+  ['odoo', 'Odoo', 'XLSX', ['In Accounting, open Vendors › Bills (or Customers › Invoices), select the records and use Export. Include Partner, Partner/Tax ID, Reference (the vendor\'s bill number), Invoice/Bill Date, Untaxed Amount, Tax and Total.']],
+  ['erpnext', 'ERPNext', 'Excel', ['Open the Purchase Register or Sales Register report and export it. The Tax Id, Bill No, Bill Date, Net Total, tax account columns and Grand Total are recognised.']],
+  ['sap', 'SAP Business One', 'Excel', ['Export the A/P invoice (or A/R invoice) list with BP name, GSTIN, Vendor Ref. No., document date, total before tax, tax and document total.']],
+  ['others', 'Marg, Vyapar, myBillBook and others', 'Excel or CSV', ['Any purchase or sales report with GSTIN, invoice number and tax (or taxable value and GST rate) works. If a column is not recognised, pick it by hand: the choice is shown before matching.']],
+  ['sheets', 'Excel and Google Sheets', 'XLSX or CSV', ['Any sheet with one row per invoice (or per item). In Google Sheets use File › Download › Microsoft Excel or CSV.']],
+];
+const PORTAL = [
+  ['GSTR-2B', 'JSON or Excel (one or more months, or the ZIP)', '/app'],
+  ['GSTR-2A', 'JSON', '/app'],
+  ['GSTR-1', 'JSON (portal or offline tool) or the GSTR-1 Excel template', '/sales'],
+];
+
+export function integrationsPage() {
+  return layout({
+    title: 'Integrations: Tally, Busy, Zoho Books, Odoo, ERPNext, SAP B1 and GST Portal Files', path: '/integrations',
+    description: '2Bmatch reads exports from TallyPrime (Excel and XML), Busy, Zoho Books, Odoo, ERPNext, SAP Business One, Marg, Vyapar and Excel, plus GSTR-2B, GSTR-2A and GSTR-1 files from the GST portal.',
+    body: `<article class="prose" style="max-width:960px"><div class="breadcrumb"><a href="/">Home</a> › Integrations</div>
+<h1>Works with the software you already use</h1>
+<p class="lead">Every 2Bmatch tool reads the exports your accounting software already makes, plus the files the GST portal gives you. Columns are detected by name, item-level exports are added up per invoice, and you can correct any column by hand.</p>
+<div class="tbl-wrap"><table><thead><tr><th>Software</th><th>File</th><th>Purchases</th><th>Sales</th><th>HSN summary</th></tr></thead><tbody>
+${SOFTWARE.map(([id, name, file]) => `<tr><td><a href="#${id}">${esc(name)}</a></td><td>${file}</td><td>Yes</td><td>Yes</td><td>${['tally', 'busy', 'sap'].includes(id) ? 'Item-wise Excel' : 'Yes'}</td></tr>`).join('')}
+</tbody></table></div>
+<h2>GST portal files</h2>
+<ul>${PORTAL.map(([r, f, href]) => `<li><strong>${r}:</strong> ${f}. <a href="${href}">Use it</a></li>`).join('')}</ul>
+${SOFTWARE.map(([id, name, , steps]) => `<h2 id="${id}">${esc(name)}</h2>${steps.map((st) => `<p>${st}</p>`).join('')}`).join('\n')}
+<h2>What you get out</h2>
+<ul><li><strong>Excel reports</strong> that open in Excel, Google Sheets and LibreOffice (Pro).</li>
+<li><strong>Supplier follow-ups</strong> opened in your email or WhatsApp with the message filled in; you choose the contact and press send.</li>
+<li><strong>Print or save as PDF</strong> from any results page.</li></ul>
+<h2>Why files, not a live connection</h2>
+<p>A live link to Tally, Zoho or Odoo would need your books to pass through our server. Reading an export keeps your data on your computer, and works with every version of every package. If your export does not read, <a href="/contact">send us the column names</a> (not the data) and we will add it.</p>
+</article>`,
+  });
+}

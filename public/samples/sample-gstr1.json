@@ -1,0 +1,273 @@
+{
+ "_note": "FICTITIOUS sample data for 2Bmatch. Not a real return.",
+ "gstin": "27ZZZCD0001Z1ZM",
+ "fp": "112026",
+ "b2b": [
+  {
+   "ctin": "27ZZZCA1001A1Z2",
+   "inv": [
+    {
+     "inum": "MH/1001",
+     "idt": "02-11-2026",
+     "val": 141600,
+     "pos": "27",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 18,
+        "txval": 120000,
+        "iamt": 0,
+        "camt": 10800,
+        "samt": 10800,
+        "csamt": 0
+       }
+      }
+     ]
+    },
+    {
+     "inum": "MH/1006",
+     "idt": "10-11-2026",
+     "val": 60180,
+     "pos": "27",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 18,
+        "txval": 51000,
+        "iamt": 0,
+        "camt": 4590,
+        "samt": 4590,
+        "csamt": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ctin": "29ZZZFB1002B1ZO",
+   "inv": [
+    {
+     "inum": "MH/1002",
+     "idt": "03-11-2026",
+     "val": 100300,
+     "pos": "29",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 18,
+        "txval": 85000,
+        "iamt": 15300,
+        "camt": 0,
+        "samt": 0,
+        "csamt": 0
+       }
+      }
+     ]
+    },
+    {
+     "inum": "MH/1007",
+     "idt": "12-11-2026",
+     "val": 116820,
+     "pos": "29",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 18,
+        "txval": 99000,
+        "iamt": 17820,
+        "camt": 0,
+        "samt": 0,
+        "csamt": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ctin": "27ZZZPC1003C1Z3",
+   "inv": [
+    {
+     "inum": "MH/1003",
+     "idt": "04-11-2026",
+     "val": 44100,
+     "pos": "27",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 5,
+        "txval": 42000,
+        "iamt": 0,
+        "camt": 1050,
+        "samt": 1050,
+        "csamt": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ctin": "24ZZZCD1004D1ZW",
+   "inv": [
+    {
+     "inum": "MH/1004",
+     "idt": "06-11-2026",
+     "val": 294400,
+     "pos": "24",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 28,
+        "txval": 230000,
+        "iamt": 64400,
+        "camt": 0,
+        "samt": 0,
+        "csamt": 0
+       }
+      }
+     ]
+    },
+    {
+     "inum": "MH/1010",
+     "idt": "18-11-2026",
+     "val": 15360,
+     "pos": "24",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 28,
+        "txval": 12000,
+        "iamt": 3360,
+        "camt": 0,
+        "samt": 0,
+        "csamt": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ctin": "27ZZZCE1005E1ZM",
+   "inv": [
+    {
+     "inum": "MH/1005",
+     "idt": "07-11-2026",
+     "val": 71680,
+     "pos": "27",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 12,
+        "txval": 64000,
+        "iamt": 0,
+        "camt": 3840,
+        "samt": 3840,
+        "csamt": 0
+       }
+      }
+     ]
+    },
+    {
+     "inum": "MH/1011",
+     "idt": "22-11-2026",
+     "val": 36960,
+     "pos": "27",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 12,
+        "txval": 33000,
+        "iamt": 0,
+        "camt": 1980,
+        "samt": 1980,
+        "csamt": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "ctin": "27ZZZPF1006F2ZQ",
+   "inv": [
+    {
+     "inum": "MH/1009",
+     "idt": "16-11-2026",
+     "val": 85120,
+     "pos": "27",
+     "rchrg": "N",
+     "inv_typ": "R",
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 12,
+        "txval": 76000,
+        "iamt": 9120,
+        "camt": 0,
+        "samt": 0,
+        "csamt": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "cdnr": [
+  {
+   "ctin": "27ZZZCA1001A1Z2",
+   "nt": [
+    {
+     "ntty": "C",
+     "nt_num": "CN/21",
+     "nt_dt": "20-11-2026",
+     "val": 11800,
+     "itms": [
+      {
+       "num": 1,
+       "itm_det": {
+        "rt": 18,
+        "txval": 10000,
+        "iamt": 0,
+        "camt": 900,
+        "samt": 900,
+        "csamt": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -35,3 +35,21 @@ Each guide must be accurate, state law only where well established (pointing to 
 | G3 | launch | 20 pages plus IndexNow produce first organic visits within 30 days | Visitors with search referrer | Running from deploy |
 | G4 | after payments | The 7-day trial converts ≥ 5% to paid | trial → payment webhook | Blocked: payments not set up |
 | G5 | launch | The free "ITC at risk" figure drives upgrades | upgrade_open after recon_run | Running |
+
+## Suite entry points (added 2026-12-18, D-006)
+
+New indexable pages, each a separate search intent:
+
+| Page | Target searches |
+|---|---|
+| /sales | gstr 1 reconciliation with books, gstr 1 vs sales register |
+| /tools/hsn-summary | hsn summary gstr 1, table 12 hsn, hsn wise summary excel |
+| /tools/gstin-validator | bulk gstin verification, gstin validation excel, vendor gstin check |
+| /tools/gst-late-fee-interest-calculator | gstr 3b late fee calculator, gst interest calculator |
+| /integrations | tally gstr 2b reconciliation, zoho books gstr 2b, odoo gst reconciliation |
+
+Content backlog additions (one per Monday, after the existing list):
+- [ ] GSTR-1 vs books: why customers lose ITC and how to find the gap
+- [ ] HSN in GSTR-1 Table 12: digits by turnover, B2B/B2C tabs, UQC for services
+- [ ] Tally purchase register to GSTR-2B: Excel vs XML export, step by step
+- [ ] GST late fee and interest: worked examples for GSTR-3B and GSTR-1

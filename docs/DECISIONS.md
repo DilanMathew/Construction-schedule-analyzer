@@ -118,3 +118,34 @@ Researched 24 opportunities. Scored 1–5 on ten criteria (5 is always better: e
   Duplicates in the books are flagged first. A buyer's "Debit Note" in the books is treated as a purchase return (the Tally convention). When matched, the 2B document type decides the sign.
 - **Pricing (INR):** Free (everything on screen, 10 rows per list); Pro ₹499/month or ₹3,999/year; Practice ₹1,499/month for 5 users. Set by env vars.
 
+
+## D-006 (2026-12-18) From one tool to a GST suite, with integrations by file
+
+**Trigger.** The owner asked for "more, like Odoo — a combination — and integrations of everything possible".
+
+**Decision.** 2Bmatch becomes a suite of six browser tools under the existing plans (no price change):
+1. Purchases vs GSTR-2B (existing).
+2. Sales vs GSTR-1 (new). It reuses the matching engine in a "sales" mode: the customer's GSTIN, the voucher number as the invoice number, a debit note raising tax, and GSTR-1 wording.
+3. HSN summary builder for GSTR-1 Table 12, with B2B and B2C tables and checks on HSN digits, UQC and rate.
+4. Bulk GSTIN checker. The validator now also takes files and reports holder type, repeats and several GSTINs on one PAN.
+5. Late fee and interest calculator.
+6. ITC time limit calculator (existing).
+
+**Integrations: file-based, for every package.**
+- **Tally XML.** Voucher export in Data Interchange format, UTF-16 or UTF-8. Taxable value is worked out from the balanced voucher: |party + tax + round-off|.
+- **Header recognition.** Odoo, ERPNext, SAP Business One, Busy, Zoho Books, Marg and Vyapar exports are recognised by their column names.
+- **Item-level exports.** Rows of the same document are summed into one document.
+- **GSTR-1.** The GSTR-1 JSON and the offline-tool Excel template are read; where a sheet has only a rate, tax is taxable value × rate.
+- **Outputs.** Excel reports, plus follow-ups opened in email or WhatsApp.
+
+**Why not live API connectors (Tally ODBC/HTTP, Zoho, Odoo, QuickBooks).**
+- They would route the books through our server, which breaks the core promise that nothing is uploaded.
+- They would need the owner to register developer apps (an account-ownership step).
+- They would add OAuth secrets to operate.
+- Files work with every version of every package today. Live connectors stay a possible Practice-plan add-on if customers ask for them.
+
+**Risks.**
+- Tally XML, Zoho, Odoo and ERPNext layouts were built from documented formats and typical column names, not from customer files. They are labelled as new on the integrations page; real files are the next validation step, as with GSTR-2B.
+- The late-fee caps follow Notifications 19/2021-CT and 20/2021-CT. The page says the portal's figure prevails.
+
+**Effect on targets.** No change to the kill criteria in D-004. Extra modules widen the reasons to pay for Practice, and they add SEO entry points (HSN summary, late fee calculator, GSTR-1 reconciliation, software-specific searches).

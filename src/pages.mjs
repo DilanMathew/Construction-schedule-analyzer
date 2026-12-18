@@ -1,5 +1,6 @@
 import { layout, esc, SITE, money } from './layout.mjs';
 import { GUIDES, PILLAR_FAQ } from './content.mjs';
+import { MODULES } from './suite-pages.mjs';
 
 const P = SITE.prices;
 const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
@@ -35,10 +36,11 @@ export function home() {
     body: `
 <section class="hero">
   <div>
-    <span class="eyebrow">For businesses, accountants and CA practices</span>
+    <span class="eyebrow">GST suite for businesses, accountants and CA practices</span>
     <h1>Reconcile GSTR-2B in 30 seconds, not 3 hours.</h1>
-    <p class="lead">Drop your <strong>GSTR-2B</strong> (JSON or Excel) and your <strong>purchase register</strong> from Tally, Busy, Zoho or Excel. 2Bmatch finds every invoice that is <strong>missing, different or duplicated</strong>, shows the <strong>ITC at risk</strong>, and drafts the follow-up to each supplier.</p>
+    <p class="lead">Drop your <strong>GSTR-2B</strong> (JSON or Excel) and your <strong>purchase register</strong> from Tally (Excel or XML), Busy, Zoho Books, Odoo, ERPNext or Excel. 2Bmatch finds every invoice that is <strong>missing, different or duplicated</strong>, shows the <strong>ITC at risk</strong>, and drafts the follow-up to each supplier.</p>
     <div class="cta-row"><a class="btn" href="/app" data-ev="cta_home_app">Reconcile now, free</a><a class="btn btn-ghost" href="/app?sample=1" data-ev="cta_home_sample">See a sample reconciliation</a></div>
+    <p class="small">Also in the suite: <a href="/sales">sales vs GSTR-1</a>, <a href="/tools/hsn-summary">HSN summary</a>, <a href="/tools/gstin-validator">bulk GSTIN check</a>, <a href="/tools/gst-late-fee-interest-calculator">late fee and interest</a>.</p>
     <ul class="ticks"><li><b>Private by design.</b> Your GST data is matched in your browser and never uploaded.</li><li>No signup, no install, no GSP login or OTP</li><li>Handles invoice number formats, same-PAN GSTINs, IGST vs CGST+SGST swaps, credit notes and duplicates</li></ul>
   </div>
   ${sampleShot}
@@ -49,6 +51,11 @@ export function home() {
     <div class="card"><h3>ITC at risk <span class="pill pass">Free</span></h3><p>ITC as per books against GSTR-2B, the claimable ITC (lower of the two), the ITC at risk and the credit sitting in 2B that you have not booked, by status and by supplier.</p></div>
     <div class="card"><h3>Follow-ups and Excel <span class="pill info">Pro</span></h3><p>A ready-to-send message for every supplier with missing or wrong invoices (email or WhatsApp), and a 7-sheet Excel report for your file, your client or your auditor.</p></div>
   </div>
+</section>
+<section class="section">
+  <h2>One suite for the monthly GST cycle</h2>
+  <p class="muted">Six tools under one plan, all reading the same exports from Tally, Busy, Zoho Books, Odoo, ERPNext, SAP Business One or Excel. <a href="/integrations">See integrations</a>.</p>
+  <div class="grid3">${MODULES.map(([href, name, what, , plan]) => `<a class="card tool-card" href="${href}"><h3 style="margin:0 0 6px">${name}</h3><p class="small" style="margin:0 0 8px">${what}</p><div class="small muted">${plan}</div></a>`).join('')}</div>
 </section>
 <section class="section">
   <h2>Why accountants use 2Bmatch</h2>
@@ -72,19 +79,25 @@ export function home() {
   });
 }
 
-export function appPage() {
+export function appPage(mode = 'purchase') {
+  const sales = mode === 'sales';
+  const portal = sales ? 'GSTR-1' : 'GSTR-2B';
   return layout({
-    title: 'GSTR-2B Reconciliation Tool (Free, In-Browser)', path: '/app', wide: true, scripts: ['/app.js?v=1'],
-    description: 'Free in-browser GSTR-2B vs purchase register reconciliation. Drop the GSTR-2B JSON or Excel and your Tally, Busy or Zoho export. Files never leave your computer.',
+    title: sales ? 'GSTR-1 vs Sales Register Reconciliation (Free, In-Browser)' : 'GSTR-2B Reconciliation Tool (Free, In-Browser)', path: sales ? '/sales' : '/app', wide: true, scripts: ['/app.js?v=2'],
+    description: sales
+      ? 'Free in-browser GSTR-1 vs sales register reconciliation. Find sales not reported in GSTR-1, value and GSTIN mismatches, and documents reported but not booked. Files never leave your computer.'
+      : 'Free in-browser GSTR-2B vs purchase register reconciliation. Drop the GSTR-2B JSON or Excel and your Tally, Busy, Zoho or Odoo export. Files never leave your computer.',
     body: `
-<div class="toolbar no-print" style="margin-top:18px"><h1 style="margin:0;font-size:1.6rem">GSTR-2B reconciliation</h1><span class="pill pass">Files stay in your browser</span><span id="planBadge" class="right"></span></div>
+<span data-mode="${sales ? 'sales' : 'purchase'}" hidden></span>
+<div class="toolbar no-print" style="margin-top:18px"><h1 style="margin:0;font-size:1.6rem">${sales ? 'Sales vs GSTR-1 reconciliation' : 'GSTR-2B reconciliation'}</h1><span class="pill pass">Files stay in your browser</span>
+  <span class="small">${sales ? '<a href="/app">Purchases vs GSTR-2B</a>' : '<a href="/sales">Sales vs GSTR-1</a>'} · <a href="/tools">All tools</a></span><span id="planBadge" class="right"></span></div>
 <div class="grid2 no-print">
   <div>
-    <div class="drop" id="drop2b" tabindex="0" role="button" aria-label="Choose GSTR-2B files"><strong>1. GSTR-2B</strong><br><span class="muted">JSON, Excel or ZIP from the GST portal · one or more months</span><input type="file" id="file2b" accept=".json,.xlsx,.zip,.csv" multiple hidden></div>
+    <div class="drop" id="drop2b" tabindex="0" role="button" aria-label="Choose ${portal} files"><strong>1. ${portal}</strong><br><span class="muted">${sales ? 'JSON from the GST portal or offline tool, or the GSTR-1 Excel template' : 'JSON, Excel or ZIP from the GST portal · one or more months'}</span><input type="file" id="file2b" accept=".json,.xlsx,.zip,.csv" multiple hidden></div>
     <div id="list2b" class="filelist"></div>
   </div>
   <div>
-    <div class="drop" id="dropBooks" tabindex="0" role="button" aria-label="Choose purchase register files"><strong>2. Purchase register</strong><br><span class="muted">Excel (.xlsx) or CSV from Tally, Busy, Zoho or any sheet</span><input type="file" id="fileBooks" accept=".xlsx,.csv,.txt,.zip" multiple hidden></div>
+    <div class="drop" id="dropBooks" tabindex="0" role="button" aria-label="Choose ${sales ? 'sales' : 'purchase'} register files"><strong>2. ${sales ? 'Sales' : 'Purchase'} register</strong><br><span class="muted">Excel, CSV or Tally XML from Tally, Busy, Zoho, Odoo, ERPNext or any sheet · <a href="/integrations">how to export</a></span><input type="file" id="fileBooks" accept=".xlsx,.csv,.txt,.xml,.zip" multiple hidden></div>
     <div id="listBooks" class="filelist"></div>
   </div>
 </div>
@@ -102,6 +115,7 @@ export function appPage() {
 `,
   });
 }
+export const salesPage = () => appPage('sales');
 
 export function pricing() {
   const faq = [
@@ -123,10 +137,10 @@ export function pricing() {
     description: `2Bmatch pricing: free GSTR-2B reconciliation forever. Pro ${money(P.proMonthly)}/month adds full lists, Excel reports and supplier follow-ups. Practice plan for CA firms.`,
     body: `
 <h1 class="center" style="margin-top:36px">Simple pricing</h1>
-<p class="center muted">Free reconciliation forever. Upgrade when you need the full lists, the Excel report and supplier follow-ups.</p>
+<p class="center muted">One plan covers the whole suite. Free reconciliation forever; upgrade when you need the full lists, Excel reports and supplier follow-ups.</p>
 <div class="grid3" style="margin-top:24px">
-${plan('free', 'Free', '₹0', '', ['Unlimited reconciliations', 'GSTR-2B JSON, Excel and ZIP; Tally, Busy, Zoho and CSV registers', 'ITC summary and ITC at risk', 'First 10 rows of every list', 'GSTIN validator'], false)}
-${plan('proMonthly', 'Pro', money(P.proMonthly), '/month', ['Everything in Free', '<b>Full lists</b> for every status', '<b>Excel report</b> (7 sheets)', '<b>Supplier follow-up messages</b>, email or WhatsApp', 'Supplier-wise ITC at risk', 'Any number of GSTINs and months'], true, `or ${money(P.proAnnual)}/year (save ${Math.round(100 - (100 * P.proAnnual) / (P.proMonthly * 12))}%) <button class="btn btn-sm btn-ghost" data-buy="proAnnual" style="margin-left:6px">Annual</button>`)}
+${plan('free', 'Free', '₹0', '', ['Unlimited purchase (GSTR-2B) and sales (GSTR-1) reconciliations', 'Tally Excel and XML, Busy, Zoho Books, Odoo, ERPNext, SAP B1 and CSV files', 'ITC summary and ITC at risk', 'HSN summary, GSTIN check (100 at a time), late fee and interest calculator', 'First 10 rows of every list'], false)}
+${plan('proMonthly', 'Pro', money(P.proMonthly), '/month', ['Everything in Free, across the whole suite', '<b>Full lists</b> for every status, purchases and sales', '<b>Excel reports</b>: reconciliation, HSN summary, GSTIN check', '<b>Supplier follow-up messages</b>, email or WhatsApp', 'Supplier- and customer-wise totals', 'Any number of GSTINs, months and rows'], true, `or ${money(P.proAnnual)}/year (save ${Math.round(100 - (100 * P.proAnnual) / (P.proMonthly * 12))}%) <button class="btn btn-sm btn-ghost" data-buy="proAnnual" style="margin-left:6px">Annual</button>`)}
 ${plan('teamMonthly', 'Practice', money(P.teamMonthly), '/month', ['Pro for up to 5 users', 'For CA firms and accounting teams', 'Unlimited clients and GSTINs', 'Priority support', 'Bank transfer and GST invoice available'], false)}
 </div>
 <p class="center small muted" style="margin-top:14px">Prices in ${SITE.currency === 'INR' ? 'Indian rupees' : 'US dollars'}. Taxes, if applicable, are shown at checkout. Not sure yet? <a href="/app?trial=1">Try Pro free for 7 days</a>, no card needed.</p>
@@ -209,14 +223,16 @@ export function gstinTool() {
     ['Is the GSTIN sent anywhere?', 'No. The check runs in your browser.'],
   ];
   return layout({
-    title: 'GSTIN Validator: Check GST Number Format and Check Digit', path: '/tools/gstin-validator', scripts: ['/tools.js?v=1'], jsonld: faqLd(faq),
-    description: 'Free GSTIN validator: check the structure, state code, PAN and check digit of one GST number or a whole list. Runs in your browser.',
-    body: `<article class="prose"><div class="breadcrumb"><a href="/">Home</a> › Tools</div>
-<h1>GSTIN validator</h1>
-<p class="lead">Paste one GSTIN, or a whole column of them, to check the format, state code and check digit. Typing mistakes in supplier GSTINs are a common reason why purchases do not match GSTR-2B.</p>
-<div class="card" id="gstinTool"><label for="gstins">GSTINs (one per line)</label><textarea id="gstins" spellcheck="false" placeholder="27AAAAA0000A1Z5"></textarea><button class="btn" id="checkGstin" style="margin-top:10px">Check</button><div id="gstinOut" style="margin-top:12px"></div></div>
+    title: 'Bulk GSTIN Validator: Check a Vendor Master for Invalid GST Numbers', path: '/tools/gstin-validator', scripts: ['/tools.js?v=2'], jsonld: faqLd(faq),
+    description: 'Free bulk GSTIN checker: paste GST numbers or upload your vendor or customer master (Excel or CSV) to check the check digit, state, PAN, holder type, repeats and several GSTINs under one PAN.',
+    body: `<article class="prose"><div class="breadcrumb"><a href="/">Home</a> › <a href="/tools">Tools</a> › GSTIN validator</div>
+<h1>Bulk GSTIN validator</h1>
+<p class="lead">Paste GSTINs, or upload your vendor or customer master, to check the format, state code and check digit, and to find repeats and PANs with several GSTINs. Typing mistakes in supplier GSTINs are a common reason why purchases do not match GSTR-2B.</p>
+<div class="card" id="gstinTool"><label for="gstins">GSTINs (one per line, or paste a column from Excel)</label><textarea id="gstins" spellcheck="false" placeholder="27AAAAA0000A1Z5"></textarea>
+<div class="toolbar"><button class="btn" id="checkGstin">Check</button><label class="btn btn-ghost" style="margin:0">Upload Excel or CSV<input type="file" id="gstinFile" accept=".xlsx,.csv,.txt,.zip" hidden></label><span class="small muted">Free up to 100 GSTINs at a time</span></div>
+<div id="gstinOut" style="margin-top:12px"></div></div>
 <h2>How a GSTIN is built</h2>
-<p>A GSTIN has 15 characters: the <strong>state code</strong> (2 digits), the <strong>PAN</strong> (10 characters), the <strong>entity number</strong> for that PAN in the state (1 character), <strong>Z</strong> by default, and a <strong>check character</strong> calculated from the first 14. A valid check character means the GSTIN is well formed. It does not show whether the registration is active.</p>
+<p>A GSTIN has 15 characters: the <strong>state code</strong> (2 digits), the <strong>PAN</strong> (10 characters, whose fourth letter shows the holder type: C company, F firm or LLP, P individual, H HUF, T trust and so on), the <strong>entity number</strong> for that PAN in the state (1 character), <strong>Z</strong> by default, and a <strong>check character</strong> calculated from the first 14. A valid check character means the GSTIN is well formed. It does not show whether the registration is active.</p>
 <section class="faq"><h2>FAQ</h2>${faq.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join('')}</section>
 <div class="callout"><strong>Reconciling purchases?</strong> <a href="/app">2Bmatch</a> flags invalid GSTINs in your purchase register and matches suppliers by PAN when the GSTIN differs.</div></article>`,
   });
@@ -224,7 +240,7 @@ export function gstinTool() {
 
 export function itcLimitTool() {
   return layout({
-    title: 'ITC Time Limit Calculator: Section 16(4) Last Date', path: '/tools/itc-time-limit-calculator', scripts: ['/tools.js?v=1'],
+    title: 'ITC Time Limit Calculator: Section 16(4) Last Date', path: '/tools/itc-time-limit-calculator', scripts: ['/tools.js?v=2'],
     description: 'Find the last date to claim input tax credit for an invoice under section 16(4) of the CGST Act: 30 November after the financial year, or the annual return date if earlier.',
     body: `<article class="prose"><div class="breadcrumb"><a href="/">Home</a> › Tools</div>
 <h1>ITC time limit calculator</h1>
@@ -284,7 +300,8 @@ export function notFound() {
   return layout({ title: 'Page not found', description: 'Page not found', path: '/404', noindex: true, body: '<article class="prose"><h1>Page not found</h1><p><a href="/">Go to the home page</a> or <a href="/app">reconcile GSTR-2B</a>.</p></article>' });
 }
 
-export const STATIC_PATHS = ['/', '/app', '/pricing', '/gstr-2b-reconciliation', '/guides', '/tools/gstin-validator', '/tools/itc-time-limit-calculator', '/security', '/privacy', '/terms', '/contact'];
+export const STATIC_PATHS = ['/', '/app', '/sales', '/tools', '/integrations', '/pricing', '/gstr-2b-reconciliation', '/guides', '/tools/gstin-validator', '/tools/itc-time-limit-calculator',
+  '/tools/hsn-summary', '/tools/gst-late-fee-interest-calculator', '/security', '/privacy', '/terms', '/contact'];
 export function sitemap() {
   const urls = [...STATIC_PATHS, ...GUIDES.map((g) => `/guides/${g.slug}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE.url}${u}</loc></url>`).join('\n')}\n</urlset>\n`;

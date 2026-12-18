@@ -50,10 +50,13 @@ export function metrics(days = 30) {
 export function opsSummary() {
   const win = (days) => {
     const m = metrics(days);
+    const since = Math.max(now() - days * DAY, Date.parse(process.env.METRICS_SINCE || '') || 0);
+    const c = (type, like = '%') => q('SELECT COUNT(*) n FROM events WHERE type = ? AND ts >= ? AND COALESCE(meta, \'\') LIKE ?').get(type, since, like).n;
+    const modules = { sales_runs: c('recon_run', '%"mode":"sales"%'), hsn_builds: c('hsn_build'), gstin_checks: c('gstin_check'), calc_uses: c('calc_use') };
     return { visitors: m.traffic.visitors, pageviews: m.traffic.pageviews, recon_runs: m.product.recon_runs, sample_runs: m.product.sample_runs, reconcilers: m.product.analysers,
       file_errors: m.product.file_errors, exports: m.product.exports, followups: m.product.followup_copies, upgrade_views: m.funnel.upgrade_views, trials: m.funnel.trials,
       buy_intents: m.funnel.buy_intents, checkout_clicks: m.funnel.checkout_clicks, activations: m.funnel.activations, payment_events: m.revenue.payment_events,
-      collected_inr: m.revenue.collected_inr_window, top_referrers: m.traffic.referrers.slice(0, 5).map((r) => `${r.src}:${r.u}`) };
+      collected_inr: m.revenue.collected_inr_window, top_referrers: m.traffic.referrers.slice(0, 5).map((r) => `${r.src}:${r.u}`), modules };
   };
   const m30 = metrics(30);
   return { at: new Date().toISOString(), d1: win(1), d7: win(7), d30: win(30), paid_licences_active: m30.revenue.paid_licences_active,

@@ -101,35 +101,53 @@ export const FIELDS = [
   ['type', 'Document type'], ['taxable', 'Taxable value'], ['igst', 'IGST'], ['cgst', 'CGST'], ['sgst', 'SGST / UTGST'], ['cess', 'Cess'],
   ['totaltax', 'Total tax (if not split)'], ['total', 'Invoice value'], ['pos', 'Place of supply'], ['rc', 'Reverse charge'],
   ['itcavl', 'ITC availability'], ['reason', 'Reason'], ['period', 'Filing period'],
+  // Line-item columns (Zoho, Odoo, ERPNext item exports, GSTR-1 templates): rows are summed per document.
+  ['rate', 'GST rate %'], ['hsn', 'HSN / SAC'], ['qty', 'Quantity'], ['uqc', 'Unit (UQC)'], ['desc', 'Item / description'],
 ];
+export const LINE_FIELDS = ['rate', 'hsn', 'qty', 'uqc', 'desc'];
 const AMOUNT_FIELDS = new Set(['taxable', 'igst', 'cgst', 'sgst', 'cess', 'totaltax', 'total']);
+export const GST_RATES = [0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 14, 18, 28, 40];
+// Header names used by Tally, Busy, Marg, Vyapar, Zoho Books, Odoo, ERPNext, SAP Business One and the GST portal.
 const PATTERNS = {
-  gstin: [[/\b(gstin|gstn|uin)\b|gst ?(no|num|number|regn?|registration|id)\b|gstin ?uin/, 10]],
-  inv: [[/supplier s? ?(invoice|inv|bill) ?(no|num|number)/, 12], [/\b(invoice|inv|bill|note|document|doc) ?(no|num|number)\b/, 10], [/^(invoice|bill|inv|document) ?#$/, 9], [/\b(ref|reference) ?(no|num|number)\b/, 6], [/^(invoice|bill|inv)$/, 5], [/\b(voucher|vch) ?(no|num|number)\b/, 3]],
-  date: [[/supplier s? ?(invoice|inv|bill) ?date/, 12], [/\b(invoice|inv|bill|note|document|doc) ?(date|dt)\b/, 10], [/\b(ref|reference) ?date/, 6], [/^date$/, 5], [/\b(voucher|vch|posting|entry) ?date/, 3]],
+  gstin: [[/\b(gstin|gstn|uin)\b|gst ?(no|num|number|regn?|registration|id)\b|gstin ?uin/, 10], [/\btax ?id\b|^vat$|\bvat ?(no|number|id)\b|federal tax id/, 8]],
+  inv: [[/(supplier|vendor|party) s? ?(invoice|inv|bill) ?(no|num|number)/, 12], [/(vendor|supplier|party) ?(ref|reference)/, 11], [/\b(invoice|inv|bill|note|document|doc) ?(no|num|number)\b/, 10], [/^(invoice|bill|inv|document) ?#$/, 9],
+    [/^(bill )?reference$|^ref$/, 8], [/\b(ref|reference) ?(no|num|number)\b/, 6], [/^(invoice|bill|inv)$/, 5], [/\b(voucher|vch) ?(no|num|number)\b/, 3], [/^(number|no|num)$/, 2]],
+  date: [[/(supplier|vendor|party) s? ?(invoice|inv|bill) ?date/, 12], [/\b(invoice|inv|bill|note|document|doc) ?(date|dt)\b/, 10], [/\b(ref|reference) ?date/, 6], [/^date$/, 5], [/\b(voucher|vch|posting|entry) ?date/, 3]],
   type: [[/\b(invoice|document|doc|voucher|vch|note) ?type\b/, 8], [/^type$/, 6]],
-  taxable: [[/taxable|assessable/, 10], [/\b(net|basic) ?(amount|value)\b|value of supply/, 5], [/^value$/, 4]],
+  taxable: [[/taxable|assessable/, 10], [/untaxed|tax ?excluded|before ?tax|net ?total|(item|line) ?(total|amount)/, 7], [/\b(net|basic) ?(amount|value)\b|value of supply/, 5], [/sub ?total/, 5], [/^value$/, 4]],
   igst: [[/\bigst\b|integrated ?tax/, 10]],
   cgst: [[/\bcgst\b|central ?tax/, 10]],
   sgst: [[/\b(sgst|utgst)\b|state ?(ut)? ?tax|\but ?tax/, 10]],
   cess: [[/\bcess\b/, 10]],
-  totaltax: [[/total ?(tax|gst)|\b(tax|gst) ?(amount|amt)\b/, 6]],
+  totaltax: [[/total ?(tax|gst)|\b(tax|gst) ?(amount|amt)\b/, 6], [/^(tax|taxes|gst)$/, 5]],
   total: [[/\b(invoice|inv|bill|note|document|doc) ?(value|amount|amt|total)\b/, 10], [/gross ?(amount|total|value)|grand ?total|total ?(amount|value)|^total$/, 6]],
   pos: [[/place ?of ?supply|\bpos\b/, 8]],
   rc: [[/reverse ?charge|\brcm\b/, 8]],
   itcavl: [[/itc ?avail/, 9]],
   reason: [[/^reason$/, 7]],
   period: [[/\bperiod\b/, 5]],
-  name: [[/trade.*name|legal ?name|(supplier|party|vendor) ?name|name of (the )?(supplier|party|vendor)/, 10], [/^(party|vendor|supplier|particulars|ledger|party ledger|account)$/, 7], [/\bname\b/, 4]],
+  name: [[/trade.*name|legal ?name|(supplier|party|vendor|customer|buyer|receiver|recipient|partner|bp) ?name|name of (the )?(supplier|party|vendor|customer|buyer|recipient)/, 10],
+    [/^(party|vendor|supplier|particulars|ledger|party ledger|account|customer|buyer|partner|business partner)$/, 7], [/\bname\b/, 4]],
+  rate: [[/(gst|tax|igst) ?(rate|percentage)|(gst|tax) ?%|rate of tax|^rate ?%$/, 9], [/^rate$/, 4]],
+  hsn: [[/\bhsn\b|\bsac\b/, 10]],
+  qty: [[/\bqty\b|quantity/, 9]],
+  uqc: [[/\buqc\b|\buom\b|^unit$|unit of measure/, 8]],
+  desc: [[/description|item ?(name|details)|product ?name|^(item|product|goods)$/, 6]],
 };
 const normHead = (h) => String(h ?? '').toLowerCase().replace(/₹|\(rs\.?\)|\(inr\)/g, ' ').replace(/[^a-z0-9%]+/g, ' ').trim();
 
-function fieldScore(field, label) {
+function fieldScore(field, label, mode = 'purchase') {
   if (!label) return 0;
   if (AMOUNT_FIELDS.has(field) && (/\brate\b|percent/.test(label) || /^(igst|cgst|sgst|utgst|cess|tax|gst) ?%$/.test(label))) return 0;
-  if (field === 'gstin' && /\b(our|own|company|recipient|buyer|branch|ecom|eco)\b/.test(label)) return 0;
+  // The counterparty's GSTIN: the supplier's in purchase mode, the customer's in sales mode.
+  if (field === 'gstin' && /\b(our|own|company|branch|ecom|eco|commerce|operator)\b/.test(label)) return 0;
+  if (field === 'gstin' && (mode === 'sales' ? /\b(supplier|seller)\b/ : /\b(recipient|buyer)\b/).test(label)) return 0;
+  if (field === 'rate' && /applicable|cess|unit|price/.test(label)) return 0;
   if (field !== 'rc' && /reverse charge/.test(label)) return 0;
   if (field === 'name' && /\b(gstin|gstn|number|no|date|value|amount|tax|type)\b/.test(label)) return 0;
+  // In a sales register the voucher number and date are the invoice number and date.
+  if (mode === 'sales' && field === 'inv' && /\b(voucher|vch) ?(no|num|number)\b/.test(label)) return 9;
+  if (mode === 'sales' && field === 'date' && /\b(voucher|vch) ?date/.test(label)) return 8;
   let best = 0;
   for (const [re, w] of PATTERNS[field]) if (re.test(label)) best = Math.max(best, w);
   if (best && /\boriginal\b/.test(label)) best = Math.max(1, best - 6);
@@ -150,11 +168,11 @@ function headerLabels(rows, r) {
   return labels;
 }
 
-function assign(labels) {
+function assign(labels, mode) {
   const cand = [];
   labels.forEach((l, c) => {
     for (const [f] of FIELDS) {
-      let s = Math.max(fieldScore(f, l.main), fieldScore(f, l.alt) - 1);
+      let s = Math.max(fieldScore(f, l.main, mode), fieldScore(f, l.alt, mode) - 1);
       // Amendment sheets (B2BA, CDNRA) have "Original details" and "Revised details": use the revised document.
       if (s > 0 && /\boriginal\b/.test(l.parent)) s = Math.max(1, s - 6);
       else if (s > 0 && /\brevised\b/.test(l.parent)) s += 2;
@@ -171,21 +189,21 @@ function assign(labels) {
   for (const f of ['igst', 'cgst', 'sgst', 'cess']) {
     if (!(f in map)) continue;
     const extra = [];
-    labels.forEach((l, c) => { if (!used.has(c) && Math.max(fieldScore(f, l.main), fieldScore(f, l.alt) - 1) >= 9) { extra.push(c); used.add(c); } });
+    labels.forEach((l, c) => { if (!used.has(c) && Math.max(fieldScore(f, l.main, mode), fieldScore(f, l.alt, mode) - 1) >= 9) { extra.push(c); used.add(c); } });
     if (extra.length) map[f] = [map[f], ...extra];
   }
   return { map, score };
 }
 
 /** Finds the header row and maps columns to fields. Returns { headerRow, map, score, labels, missing }. */
-export function detectColumns(rows) {
+export function detectColumns(rows, { mode = 'purchase' } = {}) {
   let best = { headerRow: -1, map: {}, score: 0 };
   const lim = Math.min(rows.length, 40);
   for (let r = 0; r < lim; r++) {
     const nonEmpty = (rows[r] || []).filter((v) => v !== undefined && v !== null && String(v).trim() !== '').length;
     if (nonEmpty < 2) continue;
     const labels = headerLabels(rows, r);
-    const a = assign(labels);
+    const a = assign(labels, mode);
     const bonus = ('gstin' in a.map ? 15 : 0) + ('inv' in a.map ? 15 : 0);
     if (a.score + bonus > best.score) best = { headerRow: r, map: a.map, score: a.score + bonus, labels };
   }
@@ -203,7 +221,7 @@ function kindOf(typeVal, sheetName = '') {
   return 'INV';
 }
 
-function makeRecord(src, o) {
+export function makeRecord(src, o, lines = null) {
   const k = invKeys(o.inv);
   const gstin = cleanGstin(o.gstin);
   const heads = ['igst', 'cgst', 'sgst'].some((f) => o[f] !== null && o[f] !== undefined);
@@ -215,7 +233,7 @@ function makeRecord(src, o) {
   const kind = o.kind || 'INV';
   // In books, a buyer's "Debit Note" is usually a purchase return (Tally convention), so it reduces ITC.
   // When it matches a 2B document, the 2B document type decides the sign.
-  const sign = kind === 'CN' || (src === 'books' && kind === 'DN') ? -1 : 1;
+  const sign = kind === 'CN' || (src === 'books' && kind === 'DN' && o.mode !== 'sales') ? -1 : 1;
   return {
     src, gstin, gstinOk: validateGstin(gstin).ok, pan: gstin.length === 15 ? gstin.slice(2, 12) : '',
     name: String(o.name ?? '').trim(), inv: String(o.inv ?? '').trim(), ...k,
@@ -223,12 +241,13 @@ function makeRecord(src, o) {
     taxable: r2(taxable || 0), igst: r2(igst), cgst: r2(cgst), sgst: r2(sgst), cess: r2(cess), tax: r2(tax), total: total === null ? null : r2(total),
     itc: r2(tax + cess), heads,
     pos: o.pos ?? '', rc: /^(y|yes|true|1)$/i.test(String(o.rc ?? '').trim()), itcavl: o.itcavl ?? '', reason: o.reason ?? '', period: o.period ?? '',
-    section: o.section || '', file: o.file || '', row: o.row ?? null, orig: o.orig || '',
+    section: o.section || '', file: o.file || '', row: o.row ?? null, orig: o.orig || '', mode: o.mode || 'purchase',
+    ...(lines ? { lines } : {}),
   };
 }
 
 /** Purchase register / any table -> records, using a column map from detectColumns (possibly edited by the user). */
-export function tableToRecords(rows, { headerRow, map }, { src = 'books', file = '', sheet = '' } = {}) {
+export function tableToRecords(rows, { headerRow, map }, { src = 'books', file = '', sheet = '', mode = 'purchase', withLines = false } = {}) {
   const out = [];
   const get = (row, f) => (f in map ? row[Array.isArray(map[f]) ? map[f][0] : map[f]] : undefined);
   const amt = (row, f) => {
@@ -238,6 +257,10 @@ export function tableToRecords(rows, { headerRow, map }, { src = 'books', file =
     for (const c of cs) { const v = parseAmount(row[c]); if (v !== null) total = (total || 0) + v; }
     return total;
   };
+  const noTaxCols = !['igst', 'cgst', 'sgst', 'totaltax'].some((f) => f in map);
+  // Item-level exports repeat the document on every line: sum the lines into one document.
+  const lineLevel = ['hsn', 'qty', 'desc'].some((f) => f in map) || ('rate' in map && src === '2b');
+  const groups = new Map();
   for (let r = headerRow + 1; r < rows.length; r++) {
     const row = rows[r] || [];
     const inv = get(row, 'inv'), gstin = get(row, 'gstin');
@@ -250,14 +273,32 @@ export function tableToRecords(rows, { headerRow, map }, { src = 'books', file =
     const vals = {};
     for (const f of ['igst', 'cgst', 'sgst', 'cess', 'totaltax', 'taxable', 'total']) vals[f] = amt(row, f);
     if (Object.values(vals).every((v) => v === null)) continue;
+    const rate = parseAmount(get(row, 'rate'));
+    const rateOk = rate !== null && GST_RATES.includes(Math.abs(rate));
+    // GSTR-1 templates and some item exports carry only the rate and taxable value.
+    if (noTaxCols && rateOk && vals.taxable !== null) vals.totaltax = r2((vals.taxable * Math.abs(rate)) / 100);
     let kind = kindOf(get(row, 'type'), sheet);
     if (kind === 'INV' && !('type' in map) && ((vals.total ?? vals.taxable ?? 0) < 0 || (vals.taxable ?? 0) < 0)) kind = 'CN';
-    let itcavl = get(row, 'itcavl');
-    out.push(makeRecord(src, {
+    const itcavl = get(row, 'itcavl');
+    const rec = {
       gstin, name: get(row, 'name'), inv: typeof inv === 'number' ? String(inv) : inv, date: get(row, 'date'), kind, ...vals,
       pos: get(row, 'pos'), rc: get(row, 'rc'), itcavl: itcavl === undefined ? '' : String(itcavl), reason: get(row, 'reason') ?? '', period: get(row, 'period') ?? '',
-      section: sheet, file, row: r + 1,
-    }));
+      section: sheet, file, row: r + 1, mode,
+    };
+    const line = withLines || lineLevel ? { hsn: String(get(row, 'hsn') ?? '').trim(), qty: parseAmount(get(row, 'qty')), uqc: String(get(row, 'uqc') ?? '').trim(),
+      desc: String(get(row, 'desc') ?? '').trim(), rate: rateOk ? Math.abs(rate) : null, ...vals } : null;
+    if (!lineLevel) { out.push(makeRecord(src, rec, line && [line])); continue; }
+    const key = `${gS}|${invS.toUpperCase()}|${parseDate(rec.date) || ''}|${kind}`;
+    const g = groups.get(key);
+    if (!g) { groups.set(key, { rec, lines: [line], totals: [vals.total] }); continue; }
+    for (const f of ['igst', 'cgst', 'sgst', 'cess', 'totaltax', 'taxable']) if (vals[f] !== null) g.rec[f] = r2((g.rec[f] || 0) + vals[f]);
+    g.lines.push(line); g.totals.push(vals.total);
+  }
+  for (const { rec, lines, totals } of groups.values()) {
+    // The invoice value is usually repeated on every line; sum it only when lines differ.
+    const t = totals.filter((v) => v !== null);
+    if (t.length > 1 && !t.every((v) => v === t[0])) rec.total = r2(t.reduce((a, b) => a + b, 0));
+    out.push(makeRecord(src, rec, lines));
   }
   return out;
 }
@@ -327,6 +368,18 @@ export const STATUS = {
   dup: { label: 'Duplicate in books', tone: 'fail', action: 'Remove the duplicate entry to avoid double ITC' },
   nogstin: { label: 'No GSTIN in books', tone: 'warn', action: 'Add supplier GSTIN, or confirm it is an unregistered purchase' },
 };
+const SALES_STATUS = {
+  matched: { label: 'Matched', tone: 'pass', action: 'Reported correctly' },
+  probable: { label: 'Probable match', tone: 'info', action: 'Invoice number differs: confirm it is the same document' },
+  mismatch: { label: 'Value mismatch', tone: 'warn', action: 'Correct the books, or amend the document in GSTR-1 (B2BA / CDNRA)' },
+  gstin: { label: 'Customer GSTIN differs', tone: 'warn', action: 'Amend the GSTIN in GSTR-1 so the right customer gets the credit' },
+  missing2b: { label: 'Not in GSTR-1', tone: 'fail', action: 'Report it in the next GSTR-1 / IFF: the customer cannot claim ITC until you do' },
+  missingbooks: { label: 'Not in books', tone: 'warn', action: 'Reported in GSTR-1 but not in sales books: book it, or amend it in GSTR-1' },
+  dup: { label: 'Duplicate in books', tone: 'fail', action: 'Remove the duplicate entry' },
+  nogstin: { label: 'No GSTIN in books', tone: 'warn', action: 'B2C sale, or add the customer GSTIN and report it as B2B' },
+};
+/** Status labels and actions for 'purchase' (GSTR-2B) or 'sales' (GSTR-1) reconciliation. */
+export const statusText = (mode) => (mode === 'sales' ? SALES_STATUS : STATUS);
 export const STATUS_ORDER = ['missing2b', 'mismatch', 'gstin', 'dup', 'probable', 'missingbooks', 'nogstin', 'matched'];
 
 export function reconcile(books, g2b, opts = {}) {
@@ -369,7 +422,9 @@ export function reconcile(books, g2b, opts = {}) {
     });
   }
   // A books document and a 2B document can pair if both add ITC, both reduce it, or the books side is a debit note.
-  const compat = (b, g) => b.sign === g.sign || b.kind === 'DN';
+  const sales = opts.mode === 'sales';
+  const P = sales ? 'GSTR-1' : '2B';
+  const compat = (b, g) => b.sign === g.sign || (!sales && b.kind === 'DN');
   const valid = (r) => r.gstin.length === 15;
   pass('exact', (b) => valid(b) && b.n1 && `${b.gstin}|${b.n1}`, (g) => g.n1 && `${g.gstin}|${g.n1}`);
   pass('format', (b) => valid(b) && b.n2 && `${b.gstin}|${b.n2}`, (g) => g.n2 && `${g.gstin}|${g.n2}`);
@@ -392,11 +447,11 @@ export function reconcile(books, g2b, opts = {}) {
     let status = 'matched';
     if (method === 'format' || method === 'digits') notes.push('Invoice number written differently');
     if (method === 'amount') { status = 'probable'; notes.push('Matched on supplier, amount and date'); }
-    if (method === 'pan') { status = 'gstin'; notes.push(`Books GSTIN ${b.gstin}, 2B GSTIN ${g.gstin} (same PAN)`); }
-    if (method === 'nogstin') { status = 'gstin'; notes.push(b.gstin ? `Books GSTIN ${b.gstin} is invalid; 2B has ${g.gstin}` : `GSTIN missing in books; 2B has ${g.gstin}`); }
+    if (method === 'pan') { status = 'gstin'; notes.push(`Books GSTIN ${b.gstin}, ${P} GSTIN ${g.gstin} (same PAN)`); }
+    if (method === 'nogstin') { status = 'gstin'; notes.push(b.gstin ? `Books GSTIN ${b.gstin} is invalid; ${P} has ${g.gstin}` : `GSTIN missing in books; ${P} has ${g.gstin}`); }
     const valueOff = Math.abs(d.itc) > tol || (b.taxable && g.taxable && Math.abs(d.taxable) > tol);
     const headOff = b.heads && g.heads && Math.abs(d.tax) <= tol && (Math.abs(d.igst) > tol || Math.abs(d.cgst + d.sgst) > tol);
-    if (headOff) notes.push(b.igst > g.igst ? 'Books: IGST, 2B: CGST+SGST (check place of supply)' : 'Books: CGST+SGST, 2B: IGST (check place of supply)');
+    if (headOff) notes.push(b.igst > g.igst ? `Books: IGST, ${P}: CGST+SGST (check place of supply)` : `Books: CGST+SGST, ${P}: IGST (check place of supply)`);
     if (valueOff) {
       if (Math.abs(d.taxable) > tol) notes.push(`Taxable value differs by ${fmtINR(d.taxable)}`);
       if (Math.abs(d.itc) > tol) notes.push(`Tax differs by ${fmtINR(d.itc)}`);
@@ -411,7 +466,7 @@ export function reconcile(books, g2b, opts = {}) {
   }
   books.forEach((b, i) => {
     if (usedB.has(i)) return;
-    rows.push(row(valid(b) ? 'missing2b' : 'nogstin', b, null, { note: valid(b) ? '' : (b.gstin ? 'GSTIN in books is not 15 characters' : 'No supplier GSTIN') }));
+    rows.push(row(valid(b) ? 'missing2b' : 'nogstin', b, null, { note: valid(b) ? '' : (b.gstin ? 'GSTIN in books is not 15 characters' : sales ? 'No customer GSTIN (B2C?)' : 'No supplier GSTIN') }));
   });
   g2b.forEach((g, j) => {
     if (usedG.has(j)) return;
@@ -509,8 +564,8 @@ Thank you.`;
   });
 }
 
-const cols = [
-  ['Status', (r) => STATUS[r.status].label], ['Notes', (r) => r.note], ['Suggested action', (r) => STATUS[r.status].action],
+const colsFor = (ST) => [
+  ['Status', (r) => ST[r.status].label], ['Notes', (r) => r.note], ['Suggested action', (r) => ST[r.status].action],
   ['Supplier GSTIN', (r) => r.gstin], ['Supplier name', (r) => r.name], ['Document', (r) => ({ INV: 'Invoice', CN: 'Credit note', DN: 'Debit note' })[r.kind]],
   ['Doc no. (books)', (r) => r.b?.inv ?? ''], ['Doc no. (2B)', (r) => r.g?.inv ?? ''], ['Date (books)', (r) => fmtDate(r.b?.date)], ['Date (2B)', (r) => fmtDate(r.g?.date)],
   ['Taxable (books)', (r) => r.b?.taxable ?? ''], ['Taxable (2B)', (r) => r.g?.taxable ?? ''],
@@ -520,12 +575,18 @@ const cols = [
   ['2B period', (r) => r.g?.period ?? ''], ['ITC available (2B)', (r) => r.g?.itcavl ?? ''], ['Reason (2B)', (r) => r.g?.reason ?? ''], ['2B section', (r) => r.g?.section ?? ''],
   ['Books row', (r) => r.b?.row ?? ''], ['Books file', (r) => r.b?.file ?? ''],
 ];
+const cols = colsFor(STATUS);
 export const tableColumns = cols;
+// Sales mode: the portal side is GSTR-1, the counterparty is the customer, and the amounts are output tax.
+const salesWords = (t) => String(t).replace(/GSTR-2B|\b2B\b/g, 'GSTR-1').replace(/Supplier/g, 'Customer').replace(/supplier/g, 'customer').replace(/\bITC\b/g, 'Tax').replace(/Tax claimable/g, 'Tax matched').replace(/Tax at risk/g, 'Tax not reported');
 
 /** Sheets for the Excel export. */
-export function exportSheets(result, { followups = [], meta = {} } = {}) {
+export function exportSheets(result, { followups = [], meta = {}, mode = 'purchase' } = {}) {
   const s = result.summary;
-  const head = cols.map((c) => c[0]);
+  const ST = statusText(mode);
+  const cols = colsFor(ST);
+  const W = mode === 'sales' ? salesWords : (t) => t;
+  const head = cols.map((c) => W(c[0]));
   const rowsOf = (pred) => [head, ...result.rows.filter(pred).map((r) => cols.map((c) => c[1](r)))];
   const summary = [
     ['2Bmatch reconciliation', ''], ['Generated', new Date().toISOString().slice(0, 16).replace('T', ' ')],
@@ -533,12 +594,22 @@ export function exportSheets(result, { followups = [], meta = {} } = {}) {
     ['Measure', 'Value'], ['Documents in books', s.books], ['Documents in GSTR-2B', s.g2b], ['Books documents matched (%)', s.matchRate],
     ['ITC as per books', s.itcBooks], ['ITC as per GSTR-2B', s.itc2b], ['ITC claimable (lower of books and 2B, matched docs)', s.claimable],
     ['ITC at risk (not in 2B, excess over 2B, duplicates)', s.atRisk], ['ITC in 2B not in books', s.unclaimed], ['', ''],
-    ['Status', 'Documents', 'ITC'], ...STATUS_ORDER.map((k) => [STATUS[k].label, s.counts[k], s.itc[k]]), ['', ''],
+    ['Status', 'Documents', 'ITC'], ...STATUS_ORDER.map((k) => [ST[k].label, s.counts[k], s.itc[k]]), ['', ''],
     ['This report is an aid to reconciliation. Check results before filing returns or claiming ITC.', ''],
   ];
   const sup = [['Supplier GSTIN', 'Supplier name', 'Documents', 'With issues', 'Not in 2B', 'Mismatch', 'Not in books', 'ITC (books)', 'ITC (2B)', 'ITC at risk'],
     ...result.suppliers.map((x) => [x.gstin, x.name, x.docs, x.issues, x.missing2b, x.mismatch, x.missingbooks, x.itcBooks, x.itc2b, x.atRisk])];
   const fu = [['Supplier GSTIN', 'Supplier name', 'Documents', 'GST at risk', 'Subject', 'Message'], ...followups.map((f) => [f.gstin, f.name, f.rows.length, f.atRisk, f.subject, f.body])];
+  if (mode === 'sales') {
+    return [
+      { name: 'Summary', rows: summary.map((r) => r.map((c, i) => (i === 0 && typeof c === 'string' && !STATUS_ORDER.some((k) => ST[k].label === c) ? W(c).replace('2Bmatch reconciliation', '2Bmatch sales reconciliation') : c))) },
+      { name: 'Reconciliation', rows: rowsOf(() => true) },
+      { name: 'Not in GSTR-1', rows: rowsOf((r) => r.status === 'missing2b' || r.status === 'nogstin') },
+      { name: 'Mismatches', rows: rowsOf((r) => ['mismatch', 'gstin', 'probable', 'dup'].includes(r.status)) },
+      { name: 'Not in books', rows: rowsOf((r) => r.status === 'missingbooks') },
+      { name: 'Customers', rows: sup.map((r, i) => (i ? r : r.map(W))) },
+    ];
+  }
   return [
     { name: 'Summary', rows: summary },
     { name: 'Reconciliation', rows: rowsOf(() => true) },

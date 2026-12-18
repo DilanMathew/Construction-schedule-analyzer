@@ -1,0 +1,11 @@
+Invoice Date,Invoice No,Customer Name,Customer GSTIN,Item Name,HSN/SAC,Quantity,Unit,GST Rate,Taxable Value,IGST,CGST,SGST,Invoice Type
+02-11-2026,MH/1001,Demo Retail Pvt Ltd,27ZZZCA1001A1Z2,Steel bolts M10,73181500,400,nos,18,60000,0,5400,5400,Invoice
+02-11-2026,MH/1001,Demo Retail Pvt Ltd,27ZZZCA1001A1Z2,Steel nuts M10,73181600,400,nos,18,60000,0,5400,5400,Invoice
+03-11-2026,MH/1002,Demo Builders LLP,29ZZZFB1002B1ZO,Steel bolts M10,73181500,560,Nos,18,85000,15300,0,0,Invoice
+04-11-2026,MH/1003,Demo Foods,27ZZZPC1003C1Z3,Packaged rice,1006,1200,kg,5,42000,0,1050,1050,Invoice
+06-11-2026,MH/1004,Demo Motors Ltd,24ZZZCD1004D1ZW,Air compressor,841480,4,pcs,28,230000,64400,0,0,Invoice
+07-11-2026,MH/1005,Demo Pharma Ltd,27ZZZCE1005E1ZM,Installation service,998719,1,,18,64000,0,5760,5760,Invoice
+10-11-2026,MH/1006,Demo Retail Pvt Ltd,27ZZZCA1001A1Z2,Welding rods,,150,box,18,51000,0,4590,4590,Invoice
+20-11-2026,CN/21,Demo Retail Pvt Ltd,27ZZZCA1001A1Z2,Steel bolts M10,73181500,60,nos,18,10000,0,900,900,Credit Note
+24-11-2026,MH/1012,Walk-in customer,,Steel bolts M10,73181500,50,nos,18,8000,0,720,720,Invoice
+25-11-2026,MH/1013,Walk-in customer,,Packaged rice,1006,100,kg,5,3500,0,87.5,87.5,Invoice

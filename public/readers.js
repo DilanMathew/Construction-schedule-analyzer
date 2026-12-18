@@ -129,12 +129,15 @@ export function parseCsv(text) {
 /** Decode text that may be UTF-8 or Windows-1252 (common for older accounting exports). */
 export function decodeText(buf) {
   const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch { return new TextDecoder('windows-1252').decode(u8); }
+  // Tally writes XML exports as UTF-16 (with or without a byte-order mark).
+  if ((u8[0] === 0xff && u8[1] === 0xfe) || (u8.length > 3 && u8[1] === 0 && u8[3] === 0 && u8[0] !== 0)) return new TextDecoder('utf-16le').decode(u8).replace(/^\ufeff/, '');
+  if ((u8[0] === 0xfe && u8[1] === 0xff) || (u8.length > 3 && u8[0] === 0 && u8[2] === 0 && u8[1] !== 0)) return new TextDecoder('utf-16be').decode(u8).replace(/^\ufeff/, '');
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u8).replace(/^\ufeff/, ''); } catch { return new TextDecoder('windows-1252').decode(u8); }
 }
 
 /**
  * Reads any supported file into { kind, sheets?, json? }.
- * kind: 'json' (GSTR-2B/2A JSON), 'table' (xlsx/csv sheets).
+ * kind: 'json' (GSTR-2B/2A/1 JSON), 'table' (xlsx/csv sheets), 'tallyxml' (Tally voucher export, as text).
  * A .zip may contain JSON (portal downloads) or spreadsheets; every entry is read.
  */
 export async function readAny(name, buf) {
@@ -148,9 +151,9 @@ export async function readAny(name, buf) {
     if (z.has('xl/workbook.xml')) return [{ file: name, kind: 'table', sheets: await readXlsx(u8) }];
     const out = [];
     for (const [entry, read] of z) {
-      if (/\.(json|xlsx|csv|zip)$/i.test(entry) && !entry.startsWith('__MACOSX')) out.push(...await readAny(entry.split('/').pop(), await read()));
+      if (/\.(json|xlsx|csv|xml|zip)$/i.test(entry) && !entry.startsWith('__MACOSX')) out.push(...await readAny(entry.split('/').pop(), await read()));
     }
-    if (!out.length) throw new Error(`${name}: the ZIP file contains no JSON, XLSX or CSV files.`);
+    if (!out.length) throw new Error(`${name}: the ZIP file contains no JSON, XLSX, CSV or Tally XML files.`);
     return out;
   }
   const text = decodeText(u8);
@@ -158,6 +161,10 @@ export async function readAny(name, buf) {
   if (lower.endsWith('.json') || t.startsWith('{') || t.startsWith('[')) {
     try { return [{ file: name, kind: 'json', json: JSON.parse(t) }]; } catch { throw new Error(`${name}: the JSON could not be read. Download it again from the GST portal.`); }
   }
+  if (t.startsWith('<')) {
+    if (/<ENVELOPE[\s>]/i.test(t.slice(0, 4000))) return [{ file: name, kind: 'tallyxml', text: t }];
+    throw new Error(`${name}: this XML file is not a Tally export. In Tally, export the Day Book or register as XML (Data Interchange), or use Excel.`);
+  }
   if (/\.(csv|txt|tsv)$/i.test(lower) || /[,;\t]/.test(t.slice(0, 2000))) return [{ file: name, kind: 'table', sheets: [{ name: name.replace(/\.[^.]+$/, ''), rows: parseCsv(text) }] }];
-  throw new Error(`${name}: unsupported file. Use GSTR-2B JSON or Excel (.xlsx), and an .xlsx or .csv purchase register.`);
+  throw new Error(`${name}: unsupported file. Use the GST portal JSON or Excel (.xlsx), and an .xlsx, .csv or Tally XML register.`);
 }

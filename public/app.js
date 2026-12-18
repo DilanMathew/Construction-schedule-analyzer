@@ -2,6 +2,7 @@
 // All file processing happens in this tab. Analytics send counts only, never file contents or names.
 import { readAny } from '/readers.js';
 import * as R from '/recon.js';
+import { parseTallyXml } from '/tally.js';
 import { buildXlsx } from '/xlsx.js';
 import { track } from '/track.js';
 import { isPro, planBadge, openUpgrade, onLicenseChange } from '/pro.js';
@@ -10,7 +11,13 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = (n, d = 0) => R.fmtINR(n, d);
 const FREE_ROWS = 10;
-const BOOK_FIELDS = R.FIELDS.filter(([f]) => !['pos', 'rc', 'itcavl', 'reason', 'period'].includes(f));
+const BOOK_FIELDS = R.FIELDS.filter(([f]) => !['pos', 'rc', 'itcavl', 'reason', 'period', 'uqc'].includes(f));
+// The same screen reconciles purchases (GSTR-2B) or sales (GSTR-1); the page sets data-mode.
+const MODE = document.querySelector('[data-mode]')?.dataset.mode === 'sales' ? 'sales' : 'purchase';
+const SALES = MODE === 'sales';
+const ST = R.statusText(MODE);
+const T = SALES ? { portal: 'GSTR-1', p: 'GSTR-1', party: 'Customer', parties: 'Customers', credit: 'Tax', register: 'sales register' }
+  : { portal: 'GSTR-2B', p: '2B', party: 'Supplier', parties: 'Suppliers', credit: 'ITC', register: 'purchase register' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const periodLabel = (p) => (/^\d{6}$/.test(p) ? `${MONTHS[+p.slice(0, 2) - 1]} ${p.slice(2)}` : p);
 
@@ -37,14 +44,14 @@ async function load2b(files) {
           let sheets = R.gstrSheets(it.sheets);
           if (!sheets.length) sheets = it.sheets;
           for (const sh of sheets) {
-            const det = R.detectColumns(sh.rows);
+            const det = R.detectColumns(sh.rows, { mode: MODE });
             if (!det.ok) { if (R.gstrSheets(it.sheets).length) entry.notes.push(`Sheet "${sh.name}": columns not recognised, skipped`); continue; }
-            const recs = R.tableToRecords(sh.rows, det, { src: '2b', file: it.file, sheet: sh.name });
+            const recs = R.tableToRecords(sh.rows, det, { src: '2b', file: it.file, sheet: sh.name, mode: MODE });
             entry.records.push(...recs);
           }
         }
       }
-      if (!entry.records.length) throw new Error(`${f.name}: no GSTR-2B documents found. Use the JSON download, or the Excel download with its B2B sheets.`);
+      if (!entry.records.length) throw new Error(`${f.name}: no ${T.portal} documents found. Use the JSON download, or the Excel download with its B2B sheets.`);
       track('file_loaded', { side: '2b', kind: items[0].kind, n: entry.records.length });
     } catch (e) {
       entry.error = String(e.message || e);
@@ -57,7 +64,7 @@ async function load2b(files) {
 
 function bestSheet(sheets) {
   let best = 0, bestScore = -1;
-  sheets.forEach((s, i) => { const d = R.detectColumns(s.rows); const sc = d.score + (d.ok ? 100 : 0); if (sc > bestScore) { best = i; bestScore = sc; } });
+  sheets.forEach((s, i) => { const d = R.detectColumns(s.rows, { mode: MODE }); const sc = d.score + (d.ok ? 100 : 0); if (sc > bestScore) { best = i; bestScore = sc; } });
   return best;
 }
 
@@ -66,11 +73,23 @@ async function loadBooks(files) {
     const entry = { file: f.name, sheets: [], sheet: 0, det: null, records: [], error: null };
     try {
       const items = await readAny(f.name, await f.arrayBuffer());
-      for (const it of items) if (it.kind === 'table') entry.sheets.push(...it.sheets.map((s) => ({ ...s, file: it.file })));
-      if (!entry.sheets.length) throw new Error(`${f.name}: no spreadsheet found. Export the purchase register to Excel (.xlsx) or CSV.`);
-      entry.sheet = bestSheet(entry.sheets);
-      applyDetection(entry);
-      track('file_loaded', { side: 'books', kind: 'table', n: entry.records.length, ok: entry.det.ok ? 1 : 0 });
+      for (const it of items) {
+        if (it.kind === 'tallyxml') {
+          const t = parseTallyXml(it.text, { mode: MODE, file: it.file });
+          entry.tally = { skipped: (entry.tally?.skipped || 0) + t.skipped };
+          entry.records.push(...t.records);
+        } else if (it.kind === 'table') entry.sheets.push(...it.sheets.map((s) => ({ ...s, file: it.file })));
+      }
+      if (entry.tally) {
+        if (!entry.records.length) throw new Error(`${f.name}: no ${SALES ? 'sales or credit note' : 'purchase, debit note or GST journal'} vouchers found in this Tally XML.`);
+        entry.det = { ok: true };
+        track('file_loaded', { side: 'books', kind: 'tallyxml', n: entry.records.length, ok: 1 });
+      } else {
+        if (!entry.sheets.length) throw new Error(`${f.name}: no spreadsheet found. Export the ${T.register} to Excel (.xlsx), CSV or Tally XML.`);
+        entry.sheet = bestSheet(entry.sheets);
+        applyDetection(entry);
+        track('file_loaded', { side: 'books', kind: 'table', n: entry.records.length, ok: entry.det.ok ? 1 : 0 });
+      }
     } catch (e) {
       entry.error = String(e.message || e);
       track('file_error', { side: 'books', code: errCode(e) });
@@ -84,12 +103,12 @@ async function loadBooks(files) {
 
 function applyDetection(entry) {
   const sh = entry.sheets[entry.sheet];
-  entry.det = R.detectColumns(sh.rows);
+  entry.det = R.detectColumns(sh.rows, { mode: MODE });
   parseBooks(entry);
 }
 function parseBooks(entry) {
   const sh = entry.sheets[entry.sheet];
-  entry.records = entry.det.headerRow >= 0 ? R.tableToRecords(sh.rows, entry.det, { src: 'books', file: entry.file, sheet: sh.name }) : [];
+  entry.records = entry.det.headerRow >= 0 ? R.tableToRecords(sh.rows, entry.det, { src: 'books', file: entry.file, sheet: sh.name, mode: MODE }) : [];
 }
 
 // ---------------------------------------------------------------- file lists and mapping
@@ -105,6 +124,7 @@ function render2bList() {
 function renderBooksList() {
   $('#listBooks').innerHTML = state.books.map((e, i) => {
     if (e.error) return `<div class="fileitem bad"><span>${esc(e.error)}</span><button class="link" data-rmbooks="${i}" aria-label="Remove">✕</button></div>`;
+    if (e.tally) return `<div class="fileitem"><span><b>${esc(e.file)}</b> · Tally XML · ${e.records.length} voucher${e.records.length === 1 ? '' : 's'}${e.tally.skipped ? ` · ${e.tally.skipped} other voucher${e.tally.skipped === 1 ? '' : 's'} skipped` : ''} <span class="pill pass">read</span></span><button class="link" data-rmbooks="${i}" aria-label="Remove">✕</button></div>`;
     const d = e.det;
     const status = d.ok ? `<span class="pill pass">columns found</span>` : `<span class="pill fail">check columns</span>`;
     const sheetSel = e.sheets.length > 1 ? ` · sheet <select data-sheet="${i}" class="inline">${e.sheets.map((s, j) => `<option value="${j}"${j === e.sheet ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : '';
@@ -114,7 +134,7 @@ function renderBooksList() {
 
 function openMapping(i) {
   const e = state.books[i];
-  if (!e || e.error) return;
+  if (!e || e.error || e.tally) return;
   const sh = e.sheets[e.sheet];
   const width = Math.max(...sh.rows.slice(0, 60).map((r) => r.length), 0);
   const hdr = e.det.headerRow;
@@ -126,12 +146,12 @@ function openMapping(i) {
   ${e.det.ok ? '' : `<div class="err">We could not find ${e.det.missing.map((f) => R.FIELDS.find((x) => x[0] === f)[1]).join(' and ') || 'the tax columns'}. Pick the right columns below.</div>`}
   <div class="opts"><label>Header row<input type="number" id="hdrRow" min="1" max="${Math.min(sh.rows.length, 60)}" value="${hdr + 1}"></label></div>
   <div class="mapgrid">${BOOK_FIELDS.map(([f, label, req]) => `<label>${esc(label)}${req ? ' *' : ''}<select data-field="${f}">${opts(cur(f))}</select>${extra(f)}</label>`).join('')}</div>
-  <h4>Preview</h4>${prev.length ? `<div class="tbl-wrap" style="max-height:220px"><table><thead><tr><th>GSTIN</th><th>Supplier</th><th>Doc no.</th><th>Type</th><th>Date</th><th>Taxable</th><th>IGST</th><th>CGST</th><th>SGST</th></tr></thead><tbody>${prev.map((r) => `<tr><td>${esc(r.gstin)}</td><td>${esc(r.name)}</td><td>${esc(r.inv)}</td><td>${r.kind}</td><td>${R.fmtDate(r.date)}</td><td>${inr(r.taxable, 2)}</td><td>${inr(r.igst, 2)}</td><td>${inr(r.cgst, 2)}</td><td>${inr(r.sgst, 2)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No rows read yet with these columns.</p>'}
+  <h4>Preview</h4>${prev.length ? `<div class="tbl-wrap" style="max-height:220px"><table><thead><tr><th>GSTIN</th><th>${T.party}</th><th>Doc no.</th><th>Type</th><th>Date</th><th>Taxable</th><th>IGST</th><th>CGST</th><th>SGST</th></tr></thead><tbody>${prev.map((r) => `<tr><td>${esc(r.gstin)}</td><td>${esc(r.name)}</td><td>${esc(r.inv)}</td><td>${r.kind}</td><td>${R.fmtDate(r.date)}</td><td>${inr(r.taxable, 2)}</td><td>${inr(r.igst, 2)}</td><td>${inr(r.cgst, 2)}</td><td>${inr(r.sgst, 2)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No rows read yet with these columns.</p>'}
   </div>`;
   $('#closeMap').onclick = () => { $('#mapping').innerHTML = ''; };
   $('#hdrRow').onchange = (ev) => {
     const r = Math.max(1, +ev.target.value) - 1;
-    const d = R.detectColumns([...Array(r).fill([]), ...sh.rows.slice(r)]);
+    const d = R.detectColumns([...Array(r).fill([]), ...sh.rows.slice(r)], { mode: MODE });
     e.det = { ...d, headerRow: r };
     parseBooks(e); renderBooksList(); renderMonths(); refreshRun(); openMapping(i);
     track('mapping_edit', { what: 'header' });
@@ -163,7 +183,7 @@ function renderMonths() {
 function refreshRun() {
   const ok = allBooks().length && all2b().length;
   $('#run').disabled = !ok;
-  $('#runHint').innerHTML = ok ? `${allBooks().length} books documents · ${all2b().length} GSTR-2B documents` : 'Add both files to start. No files? <a href="#" id="trySample">Try the sample data</a>.';
+  $('#runHint').innerHTML = ok ? `${allBooks().length} books documents · ${all2b().length} ${T.portal} documents` : 'Add both files to start. No files? <a href="#" id="trySample">Try the sample data</a>.';
 }
 
 // ---------------------------------------------------------------- reconcile and render
@@ -175,7 +195,7 @@ function run() {
   state.result = R.reconcile(books, g2b, { tolerance: Math.max(0, +$('#optTol').value || 0), dateDays: Math.max(0, +$('#optDays').value || 0), crossPan: $('#optPan').checked });
   state.filter = 'all'; state.search = ''; state.shown = 200; state.tab = 'docs';
   const s = state.result.summary;
-  track(state.sample ? 'sample_run' : 'recon_run', { books: books.length, g2b: g2b.length, rate: s.matchRate, months: new Set(g2b.map((r) => r.period)).size, ms: Math.round(performance.now() - t0) });
+  track(state.sample ? 'sample_run' : 'recon_run', { mode: MODE, books: books.length, g2b: g2b.length, rate: s.matchRate, months: new Set(g2b.map((r) => r.period)).size, ms: Math.round(performance.now() - t0) });
   renderResults();
   $('#results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -191,35 +211,38 @@ function kpi(label, value, sub = '', cls = '') { return `<div class="kpi ${cls}"
 function renderResults() {
   const res = state.result; if (!res) return;
   const s = res.summary; const pro = isPro();
-  const chips = [['all', 'All', res.rows.length], ...R.STATUS_ORDER.filter((k) => s.counts[k]).map((k) => [k, R.STATUS[k].label, s.counts[k]])];
+  const chips = [['all', 'All', res.rows.length], ...R.STATUS_ORDER.filter((k) => s.counts[k]).map((k) => [k, ST[k].label, s.counts[k]])];
   $('#results').innerHTML = `
-  <div class="toolbar" style="margin-top:26px"><h2 style="margin:0">Results</h2><span class="small muted">${s.books} books documents · ${s.g2b} GSTR-2B documents · ${s.matchRate}% of books matched${meta().periods ? ` · 2B: ${esc(meta().periods)}` : ''}</span>
+  <div class="toolbar" style="margin-top:26px"><h2 style="margin:0">Results</h2><span class="small muted">${s.books} books documents · ${s.g2b} ${T.portal} documents · ${s.matchRate}% of books matched${meta().periods ? ` · ${T.p}: ${esc(meta().periods)}` : ''}</span>
     <span class="right toolbar" style="margin:0"><button class="btn btn-sm" id="exportX">Excel report${pro ? '' : ' (Pro)'}</button><button class="btn btn-sm btn-ghost" id="printR">Print</button></span></div>
   <div class="grid5">
-    ${kpi('ITC as per books', inr(s.itcBooks))}${kpi('ITC as per GSTR-2B', inr(s.itc2b))}
+    ${SALES ? `${kpi('Tax as per books', inr(s.itcBooks))}${kpi('Tax as per GSTR-1', inr(s.itc2b))}
+    ${kpi('Tax matched', inr(s.claimable), 'lower of books and GSTR-1, matched documents', 'good')}
+    ${kpi('Tax not reported', inr(s.atRisk), `${s.counts.missing2b} not in GSTR-1 · ${s.counts.mismatch + s.counts.gstin} mismatched · ${s.counts.dup} duplicate`, 'bad')}`
+    : `${kpi('ITC as per books', inr(s.itcBooks))}${kpi('ITC as per GSTR-2B', inr(s.itc2b))}
     ${kpi('ITC claimable', inr(s.claimable), 'lower of books and 2B, matched documents', 'good')}
-    ${kpi('ITC at risk', inr(s.atRisk), `${s.counts.missing2b} not in 2B · ${s.counts.mismatch + s.counts.gstin} mismatched · ${s.counts.dup} duplicate`, 'bad')}
-    ${kpi('In 2B, not in books', inr(s.unclaimed), `${s.counts.missingbooks} document${s.counts.missingbooks === 1 ? '' : 's'}`)}
+    ${kpi('ITC at risk', inr(s.atRisk), `${s.counts.missing2b} not in 2B · ${s.counts.mismatch + s.counts.gstin} mismatched · ${s.counts.dup} duplicate`, 'bad')}`}
+    ${kpi(`In ${T.p}, not in books`, inr(s.unclaimed), `${s.counts.missingbooks} document${s.counts.missingbooks === 1 ? '' : 's'}`)}
   </div>
   <div class="tabs" role="tablist">
     <button role="tab" data-rtab="docs" aria-selected="${state.tab === 'docs'}">Documents</button>
-    <button role="tab" data-rtab="suppliers" aria-selected="${state.tab === 'suppliers'}">Suppliers (${res.suppliers.length})</button>
-    <button role="tab" data-rtab="followups" aria-selected="${state.tab === 'followups'}">Supplier follow-ups</button>
+    <button role="tab" data-rtab="suppliers" aria-selected="${state.tab === 'suppliers'}">${T.parties} (${res.suppliers.length})</button>
+    ${SALES ? '' : `<button role="tab" data-rtab="followups" aria-selected="${state.tab === 'followups'}">Supplier follow-ups</button>`}
   </div>
   <div id="rtab-docs" class="${state.tab === 'docs' ? '' : 'hidden'}">
     <div class="chips">${chips.map(([k, l, n]) => `<button class="chip${state.filter === k ? ' on' : ''}" data-filter="${k}">${esc(l)} <b>${n}</b></button>`).join('')}
-      <input type="search" id="q" placeholder="Search supplier, GSTIN or document no." value="${esc(state.search)}"></div>
+      <input type="search" id="q" placeholder="Search ${T.party.toLowerCase()}, GSTIN or document no." value="${esc(state.search)}"></div>
     <div id="docTable"></div>
   </div>
   <div id="rtab-suppliers" class="${state.tab === 'suppliers' ? '' : 'hidden'}"></div>
   <div id="rtab-followups" class="${state.tab === 'followups' ? '' : 'hidden'}"></div>
-  <p class="small muted">Results are an aid to reconciliation, matched automatically from your files. Check them before claiming, deferring or rejecting ITC.</p>`;
-  renderDocs(); renderSuppliers(); renderFollowups();
+  <p class="small muted">Results are an aid to reconciliation, matched automatically from your files. ${SALES ? 'Check them before filing or amending GSTR-1.' : 'Check them before claiming, deferring or rejecting ITC.'}</p>`;
+  renderDocs(); renderSuppliers(); if (!SALES) renderFollowups();
 }
 
 function lockBox(n, what) {
   return `<div class="locked"><div class="blur"><table><tbody>${'<tr><td>██████████</td><td>████████████████</td><td>██████</td><td>████████</td><td>██████</td></tr>'.repeat(4)}</tbody></table></div>
-  <div class="unlock"><div class="card"><strong>${n} more ${what}</strong><p class="small muted">See every row, export the Excel report and send supplier follow-ups with Pro.</p><button class="btn" data-upgrade="rows" data-reason="Full lists, the Excel report and supplier follow-ups for this reconciliation.">Unlock with Pro</button></div></div></div>`;
+  <div class="unlock"><div class="card"><strong>${n} more ${what}</strong><p class="small muted">${SALES ? 'See every row and export the Excel report with Pro.' : 'See every row, export the Excel report and send supplier follow-ups with Pro.'}</p><button class="btn" data-upgrade="rows" data-reason="Full lists, the Excel report and supplier follow-ups for this reconciliation.">Unlock with Pro</button></div></div></div>`;
 }
 
 function filteredRows() {
@@ -238,23 +261,23 @@ function renderDocs() {
   }
   const page = visible.slice(0, state.shown);
   const two = (a, b, f = (x) => x) => (a === b || b === undefined || b === null ? esc(f(a)) : `${esc(f(a))}<br><span class="muted">${esc(f(b))}</span>`);
-  $('#docTable').innerHTML = rows.length ? `<div class="tbl-wrap"><table class="docs"><thead><tr><th>Status</th><th>Supplier</th><th>Document<br><span class="muted">books / 2B</span></th><th>Date</th><th class="num">Taxable</th><th class="num">ITC books</th><th class="num">ITC 2B</th><th>Notes and suggested action</th></tr></thead><tbody>
-  ${page.map((r) => `<tr><td><span class="pill ${R.STATUS[r.status].tone}">${R.STATUS[r.status].label}</span>${r.kind !== 'INV' ? `<div class="small muted">${r.kind === 'CN' ? 'Credit note' : 'Debit note'}</div>` : ''}</td>
+  $('#docTable').innerHTML = rows.length ? `<div class="tbl-wrap"><table class="docs"><thead><tr><th>Status</th><th>${T.party}</th><th>Document<br><span class="muted">books / ${T.p}</span></th><th>Date</th><th class="num">Taxable</th><th class="num">${T.credit} books</th><th class="num">${T.credit} ${T.p}</th><th>Notes and suggested action</th></tr></thead><tbody>
+  ${page.map((r) => `<tr><td><span class="pill ${ST[r.status].tone}">${ST[r.status].label}</span>${r.kind !== 'INV' ? `<div class="small muted">${r.kind === 'CN' ? 'Credit note' : 'Debit note'}</div>` : ''}</td>
     <td>${esc(r.name) || '<span class="muted">(no name)</span>'}<div class="small muted">${esc(r.gstin) || 'no GSTIN'}</div></td>
     <td>${r.b && r.g ? two(r.b.inv, r.g.inv === r.b.inv ? undefined : r.g.inv) : esc((r.b || r.g).inv)}</td>
     <td>${r.b && r.g ? two(R.fmtDate(r.b.date), r.g.date === r.b.date ? undefined : R.fmtDate(r.g.date)) : R.fmtDate((r.b || r.g).date)}</td>
     <td class="num">${r.b && r.g ? two(inr(r.b.taxable), Math.abs(r.b.taxable - r.g.taxable) < 0.5 ? undefined : inr(r.g.taxable)) : inr((r.b || r.g).taxable)}</td>
     <td class="num">${r.b ? inr(r.itcBooks) : '<span class="muted">–</span>'}</td><td class="num">${r.g ? inr(r.itc2b) : '<span class="muted">–</span>'}</td>
-    <td class="small">${r.note ? `${esc(r.note)}<br>` : ''}<span class="muted">${esc(R.STATUS[r.status].action)}</span></td></tr>`).join('')}
+    <td class="small">${r.note ? `${esc(r.note)}<br>` : ''}<span class="muted">${esc(ST[r.status].action)}</span></td></tr>`).join('')}
   </tbody></table></div>${visible.length > state.shown ? `<p><button class="btn btn-ghost btn-sm" id="more">Show ${Math.min(200, visible.length - state.shown)} more</button></p>` : ''}${hidden ? lockBox(hidden, 'rows') : ''}` : '<p class="muted">No documents in this view.</p>';
 }
 
 function renderSuppliers() {
   const res = state.result; const pro = isPro();
   const list = pro ? res.suppliers : res.suppliers.slice(0, 5);
-  $('#rtab-suppliers').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Supplier</th><th class="num">Documents</th><th class="num">With issues</th><th class="num">Not in 2B</th><th class="num">Mismatch</th><th class="num">Not in books</th><th class="num">ITC books</th><th class="num">ITC 2B</th><th class="num">ITC at risk</th></tr></thead><tbody>
+  $('#rtab-suppliers').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>${T.party}</th><th class="num">Documents</th><th class="num">With issues</th><th class="num">Not in ${T.p}</th><th class="num">Mismatch</th><th class="num">Not in books</th><th class="num">${T.credit} books</th><th class="num">${T.credit} ${T.p}</th><th class="num">${SALES ? 'Tax not reported' : 'ITC at risk'}</th></tr></thead><tbody>
   ${list.map((x) => `<tr><td>${esc(x.name) || '<span class="muted">(no name)</span>'}<div class="small muted">${esc(x.gstin)}</div></td><td class="num">${x.docs}</td><td class="num">${x.issues}</td><td class="num">${x.missing2b}</td><td class="num">${x.mismatch}</td><td class="num">${x.missingbooks}</td><td class="num">${inr(x.itcBooks)}</td><td class="num">${inr(x.itc2b)}</td><td class="num"><b>${inr(x.atRisk)}</b></td></tr>`).join('')}
-  </tbody></table></div>${!pro && res.suppliers.length > 5 ? lockBox(res.suppliers.length - 5, 'suppliers') : ''}`;
+  </tbody></table></div>${!pro && res.suppliers.length > 5 ? lockBox(res.suppliers.length - 5, T.parties.toLowerCase()) : ''}`;
 }
 
 function renderFollowups() {
@@ -274,13 +297,13 @@ function renderFollowups() {
 }
 
 async function exportExcel() {
-  if (!isPro()) { openUpgrade('The Excel report (7 sheets: summary, all documents, not in 2B, mismatches, not in books, suppliers, follow-ups) is a Pro feature.'); return; }
+  if (!isPro()) { openUpgrade(SALES ? 'The Excel report (summary, all documents, not in GSTR-1, mismatches, not in books, customers) is a Pro feature.' : 'The Excel report (7 sheets: summary, all documents, not in 2B, mismatches, not in books, suppliers, follow-ups) is a Pro feature.'); return; }
   const m = meta();
-  const sheets = R.exportSheets(state.result, { followups: state.followups || [], meta: m });
+  const sheets = R.exportSheets(state.result, { followups: SALES ? [] : state.followups || [], meta: m, mode: MODE });
   const blob = buildXlsx(sheets);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `2Bmatch-reconciliation${m.gstin ? `-${m.gstin}` : ''}${$('#optMonth').value ? `-${$('#optMonth').value}` : ''}.xlsx`;
+  a.download = `2Bmatch-${SALES ? 'sales-' : ''}reconciliation${m.gstin ? `-${m.gstin}` : ''}${$('#optMonth').value ? `-${$('#optMonth').value}` : ''}.xlsx`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   track('export', { rows: state.result.rows.length });
@@ -290,8 +313,13 @@ async function exportExcel() {
 async function loadSample() {
   state.sample = true; state.g2b = []; state.books = [];
   const get = async (u, name) => { const r = await fetch(u); const b = await r.blob(); return new File([b], name); };
-  await load2b([await get('/samples/sample-gstr2b.json', 'sample-gstr2b.json')]);
-  await loadBooks([await get('/samples/sample-purchase-register.xlsx', 'sample-purchase-register.xlsx')]);
+  if (SALES) {
+    await load2b([await get('/samples/sample-gstr1.json', 'sample-gstr1.json')]);
+    await loadBooks([await get('/samples/sample-sales-register.csv', 'sample-sales-register.csv')]);
+  } else {
+    await load2b([await get('/samples/sample-gstr2b.json', 'sample-gstr2b.json')]);
+    await loadBooks([await get('/samples/sample-purchase-register.xlsx', 'sample-purchase-register.xlsx')]);
+  }
   $('#mapping').innerHTML = '';
   run();
 }
