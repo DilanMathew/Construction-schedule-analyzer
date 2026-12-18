@@ -58,3 +58,9 @@ Researched 24 opportunities. Scored 1–5 on ten criteria (5 is always better: e
 - **Payments:** a merchant of record issuing licence keys (Dodo Payments, Lemon Squeezy or Gumroad, selected by env var). There are no passwords, no email infrastructure and no tax filings for us. The MoR handles VAT/GST, invoices, dunning and cancellations.
 - **Hosting:** Railway, a service on the owner's existing Hobby plan, with SQLite on a 1 GB volume for analytics events, leads and contact messages.
 - **Source:** branch `claude/xercheck` of DilanMathew/Construction-schedule-analyzer. This follows the owner's existing deploy-from-branch pattern.
+
+## D-003 (2026-12-18) Outreach channel and revised pivot criterion
+- **Change:** no bulk cold email. Outreach is one personal message per specialist firm, sent by the owner through the firm's contact form or LinkedIn, with at most one follow-up.
+- **Why:** volume email from the owner's personal mailbox risks the account's reputation and anti-spam rules. This environment also cannot open firms' websites to collect published business addresses, and guessed addresses are not acceptable.
+- **Revised day-90 criterion:** pivot if there are 0 paying customers after payments have been live for 60 days, with at least 50 personal outreach messages, 3 community posts and 20+ indexed pages. The day-45 criterion is unchanged.
+- **Target arithmetic:** ₹1,00,000/month ≈ $1,176 at ₹85/$. After merchant-of-record fees (about 5% + $0.50 per charge) that is about 45 Pro monthly subscriptions, or 13 Team, or a mix such as 20 Pro + 7 Team.
