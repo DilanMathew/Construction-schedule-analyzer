@@ -1,6 +1,6 @@
 import { layout, esc, SITE, money } from './layout.mjs';
 import { GUIDES, PILLAR_FAQ } from './content.mjs';
-import { MODULES, MODULE_COUNT } from './suite-pages.mjs';
+import { MODULE_COUNT, appGrid } from './suite-pages.mjs';
 
 const P = SITE.prices;
 const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
@@ -40,7 +40,7 @@ export function home() {
     <h1>Reconcile GSTR-2B in 30 seconds, not 3 hours.</h1>
     <p class="lead">Drop your <strong>GSTR-2B</strong> (JSON or Excel) and your <strong>purchase register</strong> from Tally (Excel or XML), Busy, Zoho Books, Odoo, ERPNext or Excel. 2Bmatch finds every invoice that is <strong>missing, different or duplicated</strong>, shows the <strong>ITC at risk</strong>, and drafts the follow-up to each supplier.</p>
     <div class="cta-row"><a class="btn" href="/app" data-ev="cta_home_app">Reconcile now, free</a><a class="btn btn-ghost" href="/app?sample=1" data-ev="cta_home_sample">See a sample reconciliation</a></div>
-    <p class="small">Also in the suite: <a href="/sales">sales vs GSTR-1</a>, <a href="/tools/hsn-summary">HSN summary</a>, <a href="/tools/gstr-1-3b-2b-comparison">GSTR-1 vs 3B vs 2B</a>, <a href="/tools/payables-ageing">rule 37 and MSME ageing</a>, <a href="/tools">and more</a>.</p>
+    <p class="small">Also in the suite: <a href="/tools/gst-invoice-generator">GST invoices</a>, <a href="/tools/bank-reconciliation">bank reconciliation</a>, <a href="/tools/excel-to-tally">Excel to Tally</a>, <a href="/sales">sales vs GSTR-1</a>, <a href="/tools/payroll-pf-esi-calculator">payroll</a>, <a href="/tools/compliance-tracker">practice tracker</a> and <a href="/tools">${MODULE_COUNT.toLowerCase()} apps in all</a>.</p>
     <ul class="ticks"><li><b>Private by design.</b> Your GST data is matched in your browser and never uploaded.</li><li>No signup, no install, no GSP login or OTP</li><li>Handles invoice number formats, same-PAN GSTINs, IGST vs CGST+SGST swaps, credit notes and duplicates</li></ul>
   </div>
   ${sampleShot}
@@ -53,9 +53,9 @@ export function home() {
   </div>
 </section>
 <section class="section">
-  <h2>One suite for the monthly GST cycle</h2>
-  <p class="muted">${MODULE_COUNT} tools under one plan, all reading the same exports from Tally, Busy, Zoho Books, Odoo, ERPNext, SAP Business One or Excel. <a href="/integrations">See integrations</a>.</p>
-  <div class="grid3">${MODULES.map(([href, name, what, , plan]) => `<a class="card tool-card" href="${href}"><h3 style="margin:0 0 6px">${name}</h3><p class="small" style="margin:0 0 8px">${what}</p><div class="small muted">${plan}</div></a>`).join('')}</div>
+  <h2>${MODULE_COUNT} apps, one plan</h2>
+  <p class="muted">GST returns, invoicing, accounting, Tally, payroll, inventory and practice work, all reading the same exports from Tally, Busy, Zoho Books, Odoo, ERPNext, SAP Business One or Excel. <a href="/tools">See every app</a> · <a href="/integrations">integrations</a>.</p>
+  ${appGrid({ compact: true })}
 </section>
 <section class="section">
   <h2>Why accountants use 2Bmatch</h2>
@@ -139,8 +139,8 @@ export function pricing() {
 <h1 class="center" style="margin-top:36px">Simple pricing</h1>
 <p class="center muted">One plan covers the whole suite. Free reconciliation forever; upgrade when you need the full lists, Excel reports and supplier follow-ups.</p>
 <div class="grid3" style="margin-top:24px">
-${plan('free', 'Free', '₹0', '', ['Unlimited purchase (GSTR-2B) and sales (GSTR-1) reconciliations', 'Tally Excel and XML, Busy, Zoho Books, Odoo, ERPNext, SAP B1 and CSV files', 'ITC summary and ITC at risk', 'HSN summary, invoice series and Table 13, return comparison, rule 37 and MSME ageing, supplier scorecard', 'GSTIN check (100 at a time), e-way bill, late fee and interest calculators', 'First 10 rows of every list'], false)}
-${plan('proMonthly', 'Pro', money(P.proMonthly), '/month', ['Everything in Free, across the whole suite', '<b>Full lists</b> for every status, purchases and sales', '<b>Excel reports</b> from every module: reconciliation, HSN, Table 13, rule 37, scorecard and more', '<b>Supplier follow-up messages</b>, email or WhatsApp', 'Supplier- and customer-wise totals', 'Any number of GSTINs, months and rows'], true, `or ${money(P.proAnnual)}/year (save ${Math.round(100 - (100 * P.proAnnual) / (P.proMonthly * 12))}%) <button class="btn btn-sm btn-ghost" data-buy="proAnnual" style="margin-left:6px">Annual</button>`)}
+${plan('free', 'Free', '₹0', '', ['Unlimited purchase (GSTR-2B) and sales (GSTR-1) reconciliations', 'Tally Excel and XML, Busy, Zoho Books, Odoo, ERPNext, SAP B1 and CSV files', 'ITC summary and ITC at risk', 'GST invoice maker, bank and party ledger reconciliation, receivables reminders', 'HSN summary, Table 13, return comparison, set-off, rule 42 and rule 37, supplier scorecard', 'Excel to Tally (25 vouchers a file), payroll, stock valuation, drawing power, compliance tracker (5 clients)', 'GSTIN check (100 at a time), GST, e-way bill, late fee and interest calculators', 'First 10 rows of every list'], false)}
+${plan('proMonthly', 'Pro', money(P.proMonthly), '/month', ['Everything in Free, across the whole suite', '<b>Full lists</b> for every status, purchases and sales', '<b>Excel reports</b> from every app: reconciliation, BRS, HSN, Table 13, payroll, stock and more', '<b>Unlimited Excel to Tally</b>, e-invoice JSON, EPFO ECR file, every client in the tracker', '<b>Supplier follow-up messages</b>, email or WhatsApp', 'Supplier- and customer-wise totals', 'Any number of GSTINs, months and rows'], true, `or ${money(P.proAnnual)}/year (save ${Math.round(100 - (100 * P.proAnnual) / (P.proMonthly * 12))}%) <button class="btn btn-sm btn-ghost" data-buy="proAnnual" style="margin-left:6px">Annual</button>`)}
 ${plan('teamMonthly', 'Practice', money(P.teamMonthly), '/month', ['Pro for up to 5 users', 'For CA firms and accounting teams', 'Unlimited clients and GSTINs', 'Priority support', 'Bank transfer and GST invoice available'], false)}
 </div>
 <p class="center small muted" style="margin-top:14px">Prices in ${SITE.currency === 'INR' ? 'Indian rupees' : 'US dollars'}. Taxes, if applicable, are shown at checkout. Not sure yet? <a href="/app?trial=1">Try Pro free for 7 days</a>, no card needed.</p>
@@ -302,7 +302,9 @@ export function notFound() {
 
 export const STATIC_PATHS = ['/', '/app', '/sales', '/tools', '/integrations', '/pricing', '/gstr-2b-reconciliation', '/guides', '/tools/gstin-validator', '/tools/itc-time-limit-calculator',
   '/tools/hsn-summary', '/tools/gst-late-fee-interest-calculator', '/tools/payables-ageing', '/tools/gstr-1-3b-2b-comparison', '/tools/invoice-series-check',
-  '/tools/supplier-scorecard', '/tools/e-way-bill-validity-calculator', '/security', '/privacy', '/terms', '/contact'];
+  '/tools/supplier-scorecard', '/tools/e-way-bill-validity-calculator', '/tools/gst-invoice-generator', '/tools/gst-calculator', '/tools/bank-reconciliation',
+  '/tools/ledger-reconciliation', '/tools/receivables-ageing', '/tools/excel-to-tally', '/tools/gst-set-off-calculator', '/tools/rule-42-itc-reversal',
+  '/tools/payroll-pf-esi-calculator', '/tools/stock-valuation', '/tools/drawing-power-calculator', '/tools/compliance-tracker', '/security', '/privacy', '/terms', '/contact'];
 export function sitemap() {
   const urls = [...STATIC_PATHS, ...GUIDES.map((g) => `/guides/${g.slug}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE.url}${u}</loc></url>`).join('\n')}\n</urlset>\n`;

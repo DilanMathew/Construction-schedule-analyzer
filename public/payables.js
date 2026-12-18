@@ -15,7 +15,7 @@ export const PAY_FIELDS = [
   ['amount', 'Bill amount'], ['pending', 'Pending amount'], ['tax', 'GST on the bill (ITC)'], ['msme', 'MSME category / Udyam no.'],
   ['accept', 'Date accepted (GRN)'], ['terms', 'Agreed credit days'],
 ];
-const PATTERNS = {
+export const PAY_PATTERNS = {
   party: [[/^(party|vendor|supplier|creditor|particulars|ledger|name|account|account name|business partner|bp name)$/, 10],
     [/(party|vendor|supplier|creditor|partner) ?s? ?name|name of (the )?(party|supplier|vendor)/, 10], [/\bname\b|particulars|\bparty\b|\bsupplier\b|\bvendor\b/, 5]],
   gstin: [[/\bgstin\b|\bgstn\b|gst ?(no|number|regn|registration|id)\b|\btax ?id\b/, 10]],
@@ -29,9 +29,9 @@ const PATTERNS = {
   accept: [[/accept|grn ?date|goods ?receipt|receipt ?date|received ?(on|date)/, 9]],
   terms: [[/credit ?(days|period|terms)|payment ?terms|agreed ?(days|period)|terms ?\(?days/, 9]],
 };
-const EXCLUDE = { amount: /pending|outstanding|balance|due|paid|tax|gst/, party: /gstin|number|\bno\b|date|amount|group|type/, date: /due|accept|grn|receipt/ };
+export const PAY_EXCLUDE = { amount: /pending|outstanding|balance|due|paid|tax|gst/, party: /gstin|number|\bno\b|date|amount|group|type/, date: /due|accept|grn|receipt/ };
 
-export const detectPayables = (rows) => detectBy(rows, PAY_FIELDS, PATTERNS, EXCLUDE);
+export const detectPayables = (rows) => detectBy(rows, PAY_FIELDS, PAY_PATTERNS, PAY_EXCLUDE);
 
 const DAY = 864e5;
 export const addDays = (iso, n) => new Date(Date.parse(iso) + n * DAY).toISOString().slice(0, 10);

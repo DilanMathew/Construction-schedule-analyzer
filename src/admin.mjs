@@ -53,7 +53,9 @@ export function opsSummary() {
     const since = Math.max(now() - days * DAY, Date.parse(process.env.METRICS_SINCE || '') || 0);
     const c = (type, like = '%') => q('SELECT COUNT(*) n FROM events WHERE type = ? AND ts >= ? AND COALESCE(meta, \'\') LIKE ?').get(type, since, like).n;
     const modules = { sales_runs: c('recon_run', '%"mode":"sales"%'), hsn_builds: c('hsn_build'), gstin_checks: c('gstin_check'), calc_uses: c('calc_use'),
-      payables_runs: c('payables_run'), returns_runs: c('returns_run'), series_runs: c('series_run'), scorecard_runs: c('scorecard_run') };
+      payables_runs: c('payables_run'), returns_runs: c('returns_run'), series_runs: c('series_run'), scorecard_runs: c('scorecard_run'),
+      invoices_saved: c('invoice_saved'), bankrec_runs: c('bankrec_run'), ledgerrec_runs: c('ledgerrec_run'), receivables_runs: c('receivables_run'), tally_runs: c('tally_run'),
+      payroll_runs: c('payroll_run'), stock_runs: c('stock_run'), practice_runs: c('practice_run') };
     return { visitors: m.traffic.visitors, pageviews: m.traffic.pageviews, recon_runs: m.product.recon_runs, sample_runs: m.product.sample_runs, reconcilers: m.product.analysers,
       file_errors: m.product.file_errors, exports: m.product.exports, followups: m.product.followup_copies, upgrade_views: m.funnel.upgrade_views, trials: m.funnel.trials,
       buy_intents: m.funnel.buy_intents, checkout_clicks: m.funnel.checkout_clicks, activations: m.funnel.activations, payment_events: m.revenue.payment_events,

@@ -8,6 +8,7 @@ import { activate, createLicense, verifyWebhook, recordWebhook } from './src/lic
 import { home, appPage, salesPage, pricing, pillar, guidesIndex, guidePage, gstinTool, itcLimitTool, simplePage, notFound, sitemap } from './src/pages.mjs';
 import { toolsHub, hsnTool, feeTool, integrationsPage } from './src/suite-pages.mjs';
 import { payablesTool, returnsTool, seriesTool, scorecardTool, ewbTool } from './src/modules-pages.mjs';
+import { invoiceTool, gstCalcTool, bankRecTool, ledgerRecTool, receivablesTool, tallyTool, setoffTool, rule42Tool, payrollTool, stockTool, dpTool, practiceTool } from './src/apps-pages.mjs';
 import { GUIDES } from './src/content.mjs';
 import { SITE } from './src/layout.mjs';
 import { adminPage, metrics, opsSummary } from './src/admin.mjs';
@@ -90,6 +91,9 @@ const PAGES = new Map([
   ['/tools/hsn-summary', hsnTool], ['/tools/gst-late-fee-interest-calculator', feeTool],
   ['/tools/payables-ageing', payablesTool], ['/tools/gstr-1-3b-2b-comparison', returnsTool], ['/tools/invoice-series-check', seriesTool],
   ['/tools/supplier-scorecard', scorecardTool], ['/tools/e-way-bill-validity-calculator', ewbTool],
+  ['/tools/gst-invoice-generator', invoiceTool], ['/tools/gst-calculator', gstCalcTool], ['/tools/bank-reconciliation', bankRecTool], ['/tools/ledger-reconciliation', ledgerRecTool],
+  ['/tools/receivables-ageing', receivablesTool], ['/tools/excel-to-tally', tallyTool], ['/tools/gst-set-off-calculator', setoffTool], ['/tools/rule-42-itc-reversal', rule42Tool],
+  ['/tools/payroll-pf-esi-calculator', payrollTool], ['/tools/stock-valuation', stockTool], ['/tools/drawing-power-calculator', dpTool], ['/tools/compliance-tracker', practiceTool],
 ]);
 for (const g of GUIDES) PAGES.set(`/guides/${g.slug}`, () => guidePage(g));
 for (const s of ['security', 'privacy', 'terms', 'contact']) PAGES.set(`/${s}`, () => simplePage(s));

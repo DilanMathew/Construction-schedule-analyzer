@@ -1,0 +1,18 @@
+Demo Engineering Pvt Ltd
+Demo Bank A/c (current account) - Ledger,1-Nov-2026 to 30-Nov-2026
+
+Date,Particulars,Vch Type,Chq./Ref. No.,Debit,Credit
+01-11-2026,Opening Balance,,,500000,
+02-11-2026,Demo Retail Pvt Ltd,Receipt,NEFT N306261101,141600,
+04-11-2026,Demo Steel Traders,Payment,100231,,95000
+06-11-2026,Demo Packaging Co,Payment,RTGS R311262207,,69030
+10-11-2026,Demo Builders LLP,Receipt,445512,100300,
+12-11-2026,Salaries for October 2026,Payment,BULK 2026110012,,285000
+14-11-2026,GST Payable (CPIN 26112700012345),Payment,CPIN 26112700012345,,48600
+16-11-2026,Demo Builders LLP,Receipt,NEFT N320261655,200000,
+18-11-2026,Demo Mart,Receipt,UPI 631822104455,59000,
+20-11-2026,Demo Office Supplies,Payment,100232,,44800
+24-11-2026,Demo Electricals Pvt Ltd,Payment,100233,,59000
+26-11-2026,Demo Hotels & Resorts,Receipt,778812,70800,
+28-11-2026,Demo Furniture House,Payment,100234,,88500
+,Closing Balance,,,381770,

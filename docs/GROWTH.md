@@ -52,6 +52,18 @@ New indexable pages, each a separate search intent:
 | /tools/invoice-series-check (D-007) | gstr 1 table 13, documents issued gstr 1, invoice number 16 characters |
 | /tools/supplier-scorecard (D-007) | supplier gst filing status, vendor gst compliance rating |
 | /tools/e-way-bill-validity-calculator (D-007) | e way bill validity calculator, e way bill validity km |
+| /tools/gst-invoice-generator (D-008) | gst invoice generator free, gst bill format, tax invoice format excel |
+| /tools/bank-reconciliation (D-008) | bank reconciliation statement excel, brs tally, bank statement vs bank book |
+| /tools/ledger-reconciliation (D-008) | vendor ledger reconciliation, party ledger reconciliation excel, balance confirmation letter |
+| /tools/receivables-ageing (D-008) | debtors ageing excel, payment reminder whatsapp, receivables ageing report |
+| /tools/excel-to-tally (D-008) | excel to tally import, bank statement to tally xml, import sales register into tally |
+| /tools/gst-set-off-calculator (D-008) | gst set off calculator, rule 88a set off, gstr 3b utilisation |
+| /tools/rule-42-itc-reversal (D-008) | rule 42 itc reversal calculator, common credit reversal, d1 d2 c3 |
+| /tools/payroll-pf-esi-calculator (D-008) | pf esi calculator, salary calculator with pf esi, ecr file format |
+| /tools/stock-valuation (D-008) | fifo stock valuation excel, inventory ageing report, weighted average stock |
+| /tools/drawing-power-calculator (D-008) | drawing power calculation, cc limit drawing power, stock statement for bank |
+| /tools/compliance-tracker (D-008) | gst due date tracker for ca, gst compliance calendar clients |
+| /tools/gst-calculator (D-008) | gst calculator, gst inclusive calculator, reverse gst calculator |
 
 Content backlog additions (one per Monday, after the existing list):
 - [ ] GSTR-1 vs books: why customers lose ITC and how to find the gap

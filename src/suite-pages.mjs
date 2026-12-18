@@ -4,38 +4,72 @@ import { layout, esc } from './layout.mjs';
 const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 const crumb = (label) => `<div class="breadcrumb"><a href="/">Home</a> › <a href="/tools">Tools</a> › ${label}</div>`;
 
-// The modules of the suite, in the order of the monthly GST cycle.
-export const MODULES = [
-  ['/app', 'Purchases vs GSTR-2B', 'Match the purchase register with GSTR-2B: missing, mismatched and duplicate invoices, ITC at risk and supplier follow-ups.', 'Monthly, before GSTR-3B', 'Free · full lists and Excel in Pro'],
-  ['/sales', 'Sales vs GSTR-1', 'Check that every sale in your books is in GSTR-1 with the right GSTIN and values, so customers get their credit.', 'Before or after filing GSTR-1', 'Free · full lists and Excel in Pro'],
-  ['/tools/hsn-summary', 'HSN summary builder', 'Build the GSTR-1 HSN table (B2B and B2C) from an item-wise sales register, with HSN digit, UQC and rate checks.', 'Monthly, for GSTR-1', 'Free (10 rows a table) · full table and Excel in Pro'],
-  ['/tools/invoice-series-check', 'Invoice series and Table 13', 'Check invoice numbers against rule 46, find gaps and numbers out of date order, and build GSTR-1 Table 13 (documents issued).', 'Monthly, for GSTR-1', 'Free (10 checks) · all checks and Excel in Pro'],
-  ['/tools/gstr-1-3b-2b-comparison', 'GSTR-1 vs 3B vs 2B', 'Month-by-month gaps between GSTR-1 and GSTR-3B tax, and GSTR-2B and GSTR-3B ITC: the gaps behind DRC-01B and DRC-01C.', 'Monthly, and for the annual return', 'Free · Excel in Pro'],
-  ['/tools/payables-ageing', 'Payables ageing (rule 37, MSME)', 'Bills unpaid after 180 days with the ITC to reverse and the GSTR-3B month, and MSME bills past the 45-day limit.', 'Monthly, and at year end', 'Free (10 rows a list) · full lists and Excel in Pro'],
-  ['/tools/supplier-scorecard', 'Supplier filing scorecard', 'Grade suppliers by how much of their ITC reached your GSTR-2B on time, from several months of GSTR-2B.', 'Quarterly', 'Free (10 suppliers) · all and Excel in Pro'],
-  ['/tools/gstin-validator', 'Bulk GSTIN checker', 'Check a whole vendor or customer master: check digit, state, PAN, holder type, repeats and several GSTINs under one PAN.', 'When onboarding vendors', 'Free up to 100 · Excel in Pro'],
-  ['/tools/e-way-bill-validity-calculator', 'E-way bill validity', 'How long an e-way bill is valid for the distance, with over dimensional cargo and the extension window.', 'For every dispatch', 'Free'],
-  ['/tools/gst-late-fee-interest-calculator', 'Late fee and interest calculator', 'Late fee for GSTR-3B and GSTR-1 with the turnover caps, and 18% interest on tax paid late or ITC reversed.', 'Whenever a return is late', 'Free'],
-  ['/tools/itc-time-limit-calculator', 'ITC time limit calculator', 'The last date to claim ITC on an invoice under section 16(4).', 'Before 30 November', 'Free'],
+// The modules of the suite, grouped into apps. [href, name, what, when, plan, app, new]
+export const APPS = [
+  ['gst', 'GST returns', '#4338ca'], ['invoicing', 'Invoicing', '#0e7490'], ['accounting', 'Accounting', '#15803d'], ['integrations', 'Tally and integrations', '#b45309'],
+  ['payroll', 'Payroll', '#be185d'], ['inventory', 'Inventory and finance', '#7c3aed'], ['practice', 'Practice', '#334155'], ['calculators', 'Calculators', '#64748b'],
 ];
-const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen'];
-export const MODULE_COUNT = WORDS[MODULES.length] || String(MODULES.length);
+export const MODULES = [
+  ['/app', 'Purchases vs GSTR-2B', 'Match the purchase register with GSTR-2B: missing, mismatched and duplicate invoices, ITC at risk and supplier follow-ups.', 'Monthly, before GSTR-3B', 'Free · full lists and Excel in Pro', 'gst'],
+  ['/sales', 'Sales vs GSTR-1', 'Check that every sale in your books is in GSTR-1 with the right GSTIN and values, so customers get their credit.', 'Before or after filing GSTR-1', 'Free · full lists and Excel in Pro', 'gst'],
+  ['/tools/hsn-summary', 'HSN summary builder', 'Build the GSTR-1 HSN table (B2B and B2C) from an item-wise sales register, with HSN digit, UQC and rate checks.', 'Monthly, for GSTR-1', 'Free (10 rows a table) · full table and Excel in Pro', 'gst'],
+  ['/tools/invoice-series-check', 'Invoice series and Table 13', 'Check invoice numbers against rule 46, find gaps and numbers out of date order, and build GSTR-1 Table 13 (documents issued).', 'Monthly, for GSTR-1', 'Free (10 checks) · all checks and Excel in Pro', 'gst'],
+  ['/tools/gstr-1-3b-2b-comparison', 'GSTR-1 vs 3B vs 2B', 'Month-by-month gaps between GSTR-1 and GSTR-3B tax, and GSTR-2B and GSTR-3B ITC: the gaps behind DRC-01B and DRC-01C.', 'Monthly, and for the annual return', 'Free · Excel in Pro', 'gst'],
+  ['/tools/gst-set-off-calculator', 'GSTR-3B set-off', 'How IGST, CGST and SGST credit pay the month\'s tax under rule 88A, the cash to deposit and the credit carried forward.', 'Monthly, before GSTR-3B', 'Free · Excel in Pro', 'gst', true],
+  ['/tools/rule-42-itc-reversal', 'Rule 42 ITC reversal', 'Split common credit between taxable and exempt supplies: C1, C2, D1, D2 and C3 by tax head, monthly and the annual true-up.', 'Monthly, and after the year', 'Free · Excel in Pro', 'gst', true],
+  ['/tools/payables-ageing', 'Payables ageing (rule 37, MSME)', 'Bills unpaid after 180 days with the ITC to reverse and the GSTR-3B month, and MSME bills past the 45-day limit.', 'Monthly, and at year end', 'Free (10 rows a list) · full lists and Excel in Pro', 'gst'],
+  ['/tools/supplier-scorecard', 'Supplier filing scorecard', 'Grade suppliers by how much of their ITC reached your GSTR-2B on time, from several months of GSTR-2B.', 'Quarterly', 'Free (10 suppliers) · all and Excel in Pro', 'gst'],
+  ['/tools/gst-invoice-generator', 'GST invoice maker', 'Tax invoices, credit notes, quotations and delivery challans with CGST/SGST or IGST, HSN, amount in words and UPI. Print or PDF.', 'Every sale', 'Free · e-invoice JSON and sales register in Pro', 'invoicing', true],
+  ['/tools/e-way-bill-validity-calculator', 'E-way bill validity', 'How long an e-way bill is valid for the distance, with over dimensional cargo and the extension window.', 'For every dispatch', 'Free', 'invoicing'],
+  ['/tools/bank-reconciliation', 'Bank reconciliation', 'Bank book vs bank statement: cheques not presented, deposits not credited, charges and credits not in books, and the BRS.', 'Monthly', 'Free (10 rows a list) · Excel BRS in Pro', 'accounting', true],
+  ['/tools/ledger-reconciliation', 'Party ledger reconciliation', 'Your ledger of a supplier or customer vs their statement: entries only on one side, amount differences and a confirmation letter.', 'Quarterly, and at year end', 'Free (10 rows a list) · Excel in Pro', 'accounting', true],
+  ['/tools/receivables-ageing', 'Receivables and reminders', 'Debtors aged 0–30 to 180+ days by customer, with payment reminders by WhatsApp or email.', 'Weekly', 'Free (10 customers) · all and Excel in Pro', 'accounting', true],
+  ['/tools/excel-to-tally', 'Excel to Tally', 'Bank statements, voucher sheets and sales or purchase registers to Tally import XML, with ledger rules and ledger masters.', 'Whenever you post entries', 'Free (25 vouchers a file) · unlimited in Pro', 'integrations', true],
+  ['/integrations', 'Software integrations', 'Read exports from Tally, Busy, Zoho Books, Odoo, ERPNext, SAP Business One, Marg and Vyapar in every tool.', 'Setup', 'Free', 'integrations'],
+  ['/tools/gstin-validator', 'Bulk GSTIN checker', 'Check a whole vendor or customer master: check digit, state, PAN, holder type, repeats and several GSTINs under one PAN.', 'When onboarding vendors', 'Free up to 100 · Excel in Pro', 'integrations'],
+  ['/tools/payroll-pf-esi-calculator', 'Payroll: PF, ESI, net pay', 'PF, EPS, EDLI, ESI, professional tax and net pay from a salary sheet, the challan totals and the EPFO ECR file.', 'Monthly', 'Free (10 employees) · all, Excel and ECR in Pro', 'payroll', true],
+  ['/tools/stock-valuation', 'Stock valuation and ageing', 'Closing stock by FIFO and weighted average from a movement register, with ageing and slow-moving items.', 'Monthly, and at year end', 'Free (10 items) · all and Excel in Pro', 'inventory', true],
+  ['/tools/drawing-power-calculator', 'Drawing power', 'Drawing power for a cash credit limit from stock, creditors and book debts, with your bank\'s margins.', 'Monthly stock statement', 'Free · Excel in Pro', 'inventory', true],
+  ['/tools/compliance-tracker', 'Compliance tracker', 'Every client\'s GST returns due this month, with what is filed and what is overdue, for CA and tax practices.', 'Daily', 'Free (5 clients) · all and Excel in Pro', 'practice', true],
+  ['/tools/gst-calculator', 'GST calculator', 'Add GST to a value or take it out of an inclusive price, with the CGST, SGST or IGST split and the amount in words.', 'Any time', 'Free', 'calculators', true],
+  ['/tools/gst-late-fee-interest-calculator', 'Late fee and interest calculator', 'Late fee for GSTR-3B and GSTR-1 with the turnover caps, and 18% interest on tax paid late or ITC reversed.', 'Whenever a return is late', 'Free', 'calculators'],
+  ['/tools/itc-time-limit-calculator', 'ITC time limit calculator', 'The last date to claim ITC on an invoice under section 16(4).', 'Before 30 November', 'Free', 'calculators'],
+];
+// Count tools, not the integrations page.
+const TOOLS = MODULES.filter(([href]) => href !== '/integrations');
+const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty'];
+const words = (n) => (n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? `-${ONES[n % 10]}` : ''}`);
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+export const TOOL_TOTAL = TOOLS.length;
+export const MODULE_COUNT = cap(words(TOOLS.length));
+const abbr = (name) => name.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w && !/^(vs|and|the|of|a)$/i.test(w)).slice(0, 2).map((w) => (/^\d/.test(w) ? w.slice(0, 2) : w[0])).join('').toUpperCase().slice(0, 3);
+
+export function appGrid({ compact = false } = {}) {
+  return APPS.map(([key, label, color]) => {
+    const list = MODULES.filter((m) => m[5] === key);
+    if (!list.length) return '';
+    return `<h2 class="appcat">${label}</h2><div class="apps">${list.map(([href, name, what, , plan, , isNew]) => `<a class="app-tile" href="${href}"><span class="app-ic" style="background:${color}">${abbr(name)}</span><span><h3>${name}${isNew ? '<span class="tag-new">new</span>' : ''}</h3><p>${compact ? '' : what}</p>${compact ? '' : `<p style="margin-top:4px">${plan}</p>`}</span></a>`).join('')}</div>`;
+  }).join('');
+}
 
 export function toolsHub() {
   return layout({
-    title: 'GST Tools Suite: Reconciliation, HSN Summary, Rule 37, Return Comparison', path: '/tools',
-    description: 'One suite for GST work: GSTR-2B and GSTR-1 reconciliation, HSN summary, invoice series and Table 13, GSTR-1 vs 3B vs 2B comparison, rule 37 and MSME payables ageing, supplier scorecard, GSTIN check and calculators. Runs in your browser.',
-    body: `<article class="prose" style="max-width:1000px"><div class="breadcrumb"><a href="/">Home</a> › Tools</div>
-<h1>The 2Bmatch GST suite</h1>
-<p class="lead">${MODULE_COUNT} tools for the GST cycle, under one plan. Each reads the same exports from Tally, Busy, Zoho, Odoo, ERPNext or Excel, and each runs in your browser: no files are uploaded.</p>
-<div class="grid2">${MODULES.map(([href, name, what, when, plan]) => `<a class="card tool-card" href="${href}"><h3 style="margin:0 0 6px">${name}</h3><p class="small" style="margin:0 0 8px">${what}</p><div class="small muted">${when} · ${plan}</div></a>`).join('')}</div>
-<h2>How the tools fit together</h2>
-<ol><li><strong>Before GSTR-1 (11th):</strong> reconcile sales with GSTR-1, build the HSN summary and Table 13 from the invoice series check.</li>
+    title: 'GST and Accounting Apps: Reconciliation, Invoicing, Tally, Payroll, Practice', path: '/tools',
+    description: `${MODULE_COUNT} apps for Indian businesses and CA practices: GSTR-2B and GSTR-1 reconciliation, GST invoices, bank and ledger reconciliation, Excel to Tally, payroll with PF and ESI, stock valuation, compliance tracker and GST calculators. Runs in your browser.`,
+    body: `<article class="prose" style="max-width:1100px"><div class="breadcrumb"><a href="/">Home</a> › Tools</div>
+<h1>The 2Bmatch apps</h1>
+<p class="lead">${MODULE_COUNT} apps for GST, accounting, payroll and practice work, under one plan. Each reads the same exports from Tally, Busy, Zoho, Odoo, ERPNext or Excel, and each runs in your browser: no files are uploaded.</p>
+${appGrid()}
+<h2>How the apps fit the month</h2>
+<ol><li><strong>Every day:</strong> raise invoices, check e-way bill validity, post bank and journal entries to Tally, and follow up customers who owe you.</li>
+<li><strong>Before GSTR-1 (11th):</strong> reconcile sales with GSTR-1, build the HSN summary and Table 13 from the invoice series check.</li>
 <li><strong>When GSTR-2B arrives (14th):</strong> reconcile purchases, decide IMS actions and send supplier follow-ups.</li>
-<li><strong>Before GSTR-3B (20th):</strong> claim the matched ITC, reverse ITC on bills unpaid after 180 days, and compare GSTR-3B with GSTR-1 and GSTR-2B.</li>
-<li><strong>Every quarter and at year end:</strong> grade suppliers on late filing, clear MSME bills before the 45-day limit, and compare the year's returns.</li>
-<li><strong>Any time:</strong> check new vendors' GSTINs, e-way bill validity, late fee and interest, and the ITC time limit on old invoices.</li></ol>
-<p>Files from your accounting software work in every tool. <a href="/integrations">See supported software and how to export</a>.</p></article>`,
+<li><strong>Before GSTR-3B (20th):</strong> reverse ITC on bills unpaid after 180 days and on common credit (rule 42), work out the set-off, and compare GSTR-3B with GSTR-1 and GSTR-2B.</li>
+<li><strong>Month end:</strong> reconcile the bank, run payroll with PF and ESI, value stock and send the bank its drawing power statement.</li>
+<li><strong>Quarter and year end:</strong> reconcile party ledgers, grade suppliers, clear MSME bills before the 45-day limit and true up rule 42.</li>
+<li><strong>For practices:</strong> the compliance tracker shows every client's returns due this month.</li></ol>
+<p>Files from your accounting software work in every app. <a href="/integrations">See supported software and how to export</a>.</p></article>`,
   });
 }
 

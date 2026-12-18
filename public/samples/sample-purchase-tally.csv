@@ -1,0 +1,7 @@
+Supplier Invoice Date,Supplier Invoice No.,Supplier Name,GSTIN,Taxable Value,IGST,CGST,SGST,Invoice Value,Narration
+02-11-2026,SST/26-27/0298,Demo Steel Traders,27ZZZFS1001Z1ZZ,120000,,10800,10800,141600,"MS plates 10 mm, 2 t"
+03-11-2026,DPC-7781,Demo Packaging Co,29ZZZCP1002Z1Z3,58400,10512,,,68912,Corrugated boxes
+20-11-2026,SST/26-27/0333,Demo Steel Traders,27ZZZFS1001Z1ZZ,80000,,7200,7200,94400,MS angles
+22-11-2026,DE/91,Demo Electricals Pvt Ltd,27ZZZCE1006Z1ZE,42372.88,,3813.56,3813.56,50000,Cables and switchgear
+25-11-2026,DC/2026/144,Demo Consultants,07ZZZFK1008Z1Z2,75000,13500,,,88500,Consultancy for November
+27-11-2026,OS/26-27/207,Demo Office Supplies,27ZZZPO1005Z1ZE,8928.57,,535.72,535.72,10000,Stationery

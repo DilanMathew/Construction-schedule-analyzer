@@ -1,0 +1,26 @@
+Date,Voucher Type,Item,Inward Qty,Outward Qty,Unit,Rate,Value
+01-04-2026,Opening Balance,MS Plate 10 mm,4000,,kg,62,248000
+01-04-2026,Opening Balance,MS Angle 50x50,2500,,kg,58,145000
+01-04-2026,Opening Balance,Welding Rod 3.15 mm,120,,pkt,410,49200
+01-04-2026,Opening Balance,Hydraulic Pump HP-20,6,,nos,18500,111000
+01-04-2026,Opening Balance,Paint Primer Grey,300,,ltr,240,72000
+18-04-2026,Purchase,MS Plate 10 mm,6000,,kg,64.5,387000
+25-04-2026,Stock Journal (issue),MS Plate 10 mm,,5200,kg,,
+02-05-2026,Sales,Hydraulic Pump HP-20,,1,nos,,
+10-05-2026,Stock Journal (issue),MS Angle 50x50,,1800,kg,,
+22-05-2026,Material Out,Welding Rod 3.15 mm,,60,pkt,,
+04-06-2026,Purchase,MS Angle 50x50,3000,,kg,59.75,179250
+19-06-2026,Purchase,Paint Primer Grey,200,,ltr,255,51000
+12-07-2026,Purchase,MS Plate 10 mm,5000,,kg,66,330000
+28-07-2026,Stock Journal (issue),MS Plate 10 mm,,6400,kg,,
+06-08-2026,Material Out,Paint Primer Grey,,180,ltr,,
+21-08-2026,Purchase,Welding Rod 3.15 mm,100,,pkt,425,42500
+09-09-2026,Stock Journal (issue),MS Angle 50x50,,2100,kg,,
+30-09-2026,Material Out,Welding Rod 3.15 mm,,90,pkt,,
+14-10-2026,Purchase,MS Plate 10 mm,4500,,kg,63,283500
+03-11-2026,Stock Journal (issue),MS Plate 10 mm,,4100,kg,,
+17-11-2026,Purchase,MS Angle 50x50,2000,,kg,61,122000
+26-11-2026,Material Out,Paint Primer Grey,,140,ltr,,
+08-12-2026,Purchase,Welding Rod 3.15 mm,80,,pkt,432,34560
+15-12-2026,Stock Journal (issue),MS Plate 10 mm,,2300,kg,,
+22-12-2026,Material Out,Welding Rod 3.15 mm,,70,pkt,,

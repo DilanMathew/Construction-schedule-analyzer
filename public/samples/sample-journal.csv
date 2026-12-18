@@ -1,0 +1,15 @@
+Date,Voucher Type,Voucher No.,Ledger,Debit,Credit,Narration
+30-11-2026,Journal,JV/26-27/041,Depreciation,42500,,Depreciation for November 2026 on written-down value
+30-11-2026,Journal,JV/26-27/041,Accumulated Depreciation - Plant and Machinery,,31200,
+30-11-2026,Journal,JV/26-27/041,Accumulated Depreciation - Computers,,11300,
+30-11-2026,Journal,JV/26-27/042,Salaries,312000,,Salary for November 2026 payable
+30-11-2026,Journal,JV/26-27/042,Salary Payable,,271400,
+30-11-2026,Journal,JV/26-27/042,PF Payable,,27800,
+30-11-2026,Journal,JV/26-27/042,ESI Payable,,1200,
+30-11-2026,Journal,JV/26-27/042,Professional Tax Payable,,2400,
+30-11-2026,Journal,JV/26-27/042,TDS on Salary Payable,,9200,
+30-11-2026,Journal,JV/26-27/043,Audit Fees,75000,,Provision for statutory audit fees FY 2026-27
+30-11-2026,Journal,JV/26-27/043,Provision for Expenses,,75000,
+30-11-2026,Journal,JV/26-27/044,Rent,90000,,"Rent for November 2026, TDS under section 194-I"
+30-11-2026,Journal,JV/26-27/044,Demo Properties LLP,,81000,
+30-11-2026,Journal,JV/26-27/044,TDS on Rent Payable,,9000,

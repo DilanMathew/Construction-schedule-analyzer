@@ -167,3 +167,26 @@ Researched 24 opportunities. Scored 1–5 on ten criteria (5 is always better: e
 **Sources and limits.** CBIC pages could not be reached from the build environment (DNS), so the legal rules came from secondary sources and the pages hedge where the law is contested. The readers were built from documented layouts and typical column names, not from customer files.
 
 **Effect on targets.** No change to the kill criteria in D-004.
+
+## D-008 (2026-12-18) Twelve more apps: twenty-three, grouped like an app store
+
+**Decision.** The owner asked for as many modules as possible, like Odoo. I added twelve apps and regrouped the hub (`/tools`) into app categories: GST returns, invoicing, accounting, Tally and integrations, payroll, inventory and finance, practice, calculators.
+
+New apps and their bases:
+1. **GST invoice maker.** Rule 46 fields, 16-character number, name and address for unregistered buyers at ₹50,000 or more; CGST/SGST or IGST from the place of supply. Pro: e-invoice JSON (schema 1.1, for the IRP's bulk upload; the IRP returns the IRN and QR) and the sales register in Excel. Free prints carry a "Made with 2Bmatch" line.
+2. **GSTR-3B set-off.** Rule 88A and section 49: IGST credit first and used up before CGST/SGST credit; CGST and SGST credit never cross. The leftover IGST credit goes where CGST/SGST credit falls short, so the cash is the least the rules allow.
+3. **Rule 42 reversal.** C1, C2, D1 = E/F × C2, D2 = 5% of C2, C3, per tax head; annual true-up under rule 42(2).
+4. **Bank reconciliation** and 5. **party ledger reconciliation** share a two-sided matcher (`match2.js`): reference and amount, amount within a date window, same reference with a different amount, one against two.
+6. **Receivables ageing** with reminder text; WhatsApp and email links only fill a message: nothing is sent by the site.
+7. **Excel to Tally.** Tally import XML for bank statements (ledger rules), journal sheets and sales or purchase registers, plus ledger masters whose groups are guessed from names and flagged for checking. Free: 25 vouchers a file.
+8. **Payroll.** PF 12% on basic + DA, EPS 8.33% on wages up to ₹15,000, EDLI 0.5%, admin 0.5% (at least ₹500); ESI 0.75% and 3.25% up to ₹21,000 gross; ECR text file in Pro.
+9. **Stock valuation.** FIFO and moving weighted average (AS 2 / Ind AS 2), age of closing stock by FIFO layers, slow-moving items.
+10. **Drawing power.** Paid stock less margin plus book debts less margin, capped at the limit; margins come from the sanction letter.
+11. **Compliance tracker.** GSTR-1, GSTR-3B (QRMP on the 22nd or 24th by state), IFF (optional), PMT-06, CMP-08, GSTR-4, GSTR-9/9C by client; data stays in the browser. Free: 5 clients.
+12. **GST calculator.** Add or remove GST at any rate.
+
+**Why.** Each is a monthly job for the same buyer (a small business's accountant or a CA practice) and makes the Pro and Practice plans worth more. Each page is also a separate search entry point. Everything still runs in the browser, so no new infrastructure or cost.
+
+**Limits.** The Tally XML, e-invoice JSON and ECR layouts follow published formats but were not tested in Tally, on the IRP or on the EPFO portal. Payroll rates are the long-standing ones, and the pages say to check current notifications. Due dates are the standard ones and can be extended by notification. All samples are invented.
+
+**Effect on targets.** No change to the kill criteria in D-004. Revenue is still ₹0, and checkout needs the owner's payment account.

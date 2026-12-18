@@ -1,0 +1,16 @@
+Demo Engineering Pvt Ltd
+Bills Receivable as on 15-12-2026
+
+Date,Ref. No.,Party's Name,GSTIN/UIN,Opening Amount,Pending Amount,Due on,Email
+18-06-2026,MH/0712,Demo Interiors,,64900,64900,18-07-2026,
+22-07-2026,MH/0788,Demo Retail Pvt Ltd,27ZZZCA1001A1Z2,236000,86000,21-08-2026,accounts@demo-retail.example.com
+14-08-2026,MH/0841,Demo Hotels & Resorts,30ZZZCH1004D1ZZ,177000,177000,28-09-2026,finance@demo-hotels.example.com
+05-09-2026,MH/0903,Demo Builders LLP,29ZZZFB1002B1ZO,312700,312700,04-11-2026,payables@demo-builders.example.com
+29-09-2026,MH/0955,Demo Mart,27ZZZPM1003C1ZT,47200,22200,14-10-2026,
+15-10-2026,MH/1004,Demo Hospital Trust,27ZZZTH1005E1ZK,141600,141600,14-11-2026,purchase@demo-hospital.example.com
+03-11-2026,MH/1002,Demo Builders LLP,29ZZZFB1002B1ZO,100300,100300,02-01-2027,payables@demo-builders.example.com
+12-11-2026,MH/1031,Demo Retail Pvt Ltd,27ZZZCA1001A1Z2,141600,141600,12-12-2026,accounts@demo-retail.example.com
+20-11-2026,MH/1046,Demo Hotels & Resorts,30ZZZCH1004D1ZZ,70800,70800,04-01-2027,finance@demo-hotels.example.com
+01-12-2026,MH/1077,Demo Mart,27ZZZPM1003C1ZT,59000,59000,16-12-2026,
+09-12-2026,MH/1093,Demo Hospital Trust,27ZZZTH1005E1ZK,94400,94400,08-01-2027,purchase@demo-hospital.example.com
+12-12-2026,MH/1101,Demo Retail Pvt Ltd,27ZZZCA1001A1Z2,118000,118000,11-01-2027,accounts@demo-retail.example.com
