@@ -15,6 +15,7 @@
 | `TOKEN_SECRET` | yes | HMAC key for short-lived Pro tokens. Long random string. |
 | `DATA_DIR` | yes on Railway | `/data` (the volume). |
 | `PUBLIC_URL` | yes | Canonical origin, e.g. `https://xercheck.up.railway.app` (no trailing slash). |
+| `METRICS_SINCE` | no | ISO time; the dashboard ignores events before it (set at launch to drop our own test traffic). |
 | `USD_INR` | no | FX rate for the ₹ revenue figure on the dashboard (default 85). |
 | `OPERATOR_NAME` | no | Legal/trading name shown in the footer and terms. |
 | `PRICE_PRO_MONTHLY`, `PRICE_PRO_ANNUAL`, `PRICE_TEAM_MONTHLY` | no | Displayed prices in USD (defaults 29 / 249 / 99). |

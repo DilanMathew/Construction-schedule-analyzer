@@ -38,7 +38,7 @@ async function readBody(req, limit = 64 * 1024) {
 const ipOf = (req) => (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
 const daySalt = () => createHash('sha256').update(`${new Date().toISOString().slice(0, 10)}|${process.env.TOKEN_SECRET || ADMIN_TOKEN || 'salt'}`).digest('hex');
 const visitorId = (req) => createHash('sha256').update(`${daySalt()}|${ipOf(req)}|${req.headers['user-agent'] || ''}`).digest('hex').slice(0, 16);
-const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|monitor|curl|wget|python|axios|node-fetch|go-http/i;
+const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|monitor|curl|wget|python|axios|node-fetch|go-http|undici|^node$|playwright/i;
 const isEmail = (s) => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 function authed(req, url) {
   if (!ADMIN_TOKEN) return false;

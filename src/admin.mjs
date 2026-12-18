@@ -7,7 +7,8 @@ const DAY = 86400000;
 const FX = { USD: 1, EUR: 1.08, GBP: 1.27, INR: 1 / +(process.env.USD_INR || 85), AED: 0.272, SAR: 0.267 };
 
 export function metrics(days = 30) {
-  const since = now() - days * DAY;
+  // METRICS_SINCE (ISO time) excludes launch-day test traffic from every figure.
+  const since = Math.max(now() - days * DAY, Date.parse(process.env.METRICS_SINCE || '') || 0);
   const count = (type) => q('SELECT COUNT(*) n FROM events WHERE type = ? AND ts >= ?').get(type, since).n;
   const uniq = (type) => q('SELECT COUNT(DISTINCT vid) n FROM events WHERE type = ? AND ts >= ?').get(type, since).n;
   const daily = q(`SELECT date(ts/1000,'unixepoch') d,
