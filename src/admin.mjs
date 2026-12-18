@@ -46,6 +46,21 @@ export function metrics(days = 30) {
   };
 }
 
+/** Aggregate counts only (no emails, no messages), for the daily ops log line. */
+export function opsSummary() {
+  const win = (days) => {
+    const m = metrics(days);
+    return { visitors: m.traffic.visitors, pageviews: m.traffic.pageviews, recon_runs: m.product.recon_runs, sample_runs: m.product.sample_runs, reconcilers: m.product.analysers,
+      file_errors: m.product.file_errors, exports: m.product.exports, followups: m.product.followup_copies, upgrade_views: m.funnel.upgrade_views, trials: m.funnel.trials,
+      buy_intents: m.funnel.buy_intents, checkout_clicks: m.funnel.checkout_clicks, activations: m.funnel.activations, payment_events: m.revenue.payment_events,
+      collected_inr: m.revenue.collected_inr_window, top_referrers: m.traffic.referrers.slice(0, 5).map((r) => `${r.src}:${r.u}`) };
+  };
+  const m30 = metrics(30);
+  return { at: new Date().toISOString(), d1: win(1), d7: win(7), d30: win(30), paid_licences_active: m30.revenue.paid_licences_active,
+    leads_total: q('SELECT COUNT(*) n FROM leads').get().n, contacts_unhandled: q('SELECT COUNT(*) n FROM contacts WHERE handled = 0').get().n,
+    license_provider: m30.config.license_provider, checkout_configured: m30.config.checkout_configured, indexnow_last: m30.config.indexnow_last };
+}
+
 export function adminPage() {
   const m = metrics(30);
   const k = (l, v, sub = '') => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;

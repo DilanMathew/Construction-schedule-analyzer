@@ -11,8 +11,8 @@
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `ADMIN_TOKEN` | yes | Admin dashboard password. Long random string. Never commit. |
-| `TOKEN_SECRET` | yes | HMAC key for short-lived Pro tokens. Long random string. |
+| `ADMIN_TOKEN` | for `/admin` | Admin dashboard password, set by the owner in the Railway Variables tab. Long random string. Never commit or paste it into chats. While unset, `/admin` is disabled. |
+| `TOKEN_SECRET` | no | HMAC key for Pro tokens and the IndexNow key. If unset, one is generated on first start and kept in `DATA_DIR/.secrets.json` (mode 600). |
 | `DATA_DIR` | yes on Railway | `/data` (the volume). |
 | `PUBLIC_URL` | yes | Canonical origin, e.g. `https://2bmatch-web-production.up.railway.app` (no trailing slash). |
 | `METRICS_SINCE` | no | ISO time; the dashboard ignores events before it (set at launch to drop our own test traffic). |
@@ -47,6 +47,9 @@ Revenue on the dashboard comes **only** from verified webhook events, with refun
 `POST /api/admin/license` with a Bearer token and JSON `{"plan":"pro","email":"...","days":365,"note":"invoice #"}` returns a key. Record the payment in `docs/LEDGER.md`.
 
 ## Daily checks (automated)
+
+Every 6 hours (and 1 minute after each start) the server logs one `ops_metrics` line with aggregate counts for 1, 7 and 30 days: visitors, reconciliations, trials, checkout clicks, payment events, collected revenue, and the number of unhandled contact messages. It never logs emails, messages or GST data. The daily ops run reads that line from the Railway logs.
+
 
 A scheduled task fetches `/api/health` and `/api/admin/metrics` once a day and writes the figures to the owner's private HQ doc (the repo is public, so running figures stay out of it).
 

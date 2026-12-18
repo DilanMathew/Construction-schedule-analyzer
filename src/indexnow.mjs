@@ -2,10 +2,11 @@
 // the engines that use Bing's index) which URLs exist or changed. No account
 // needed: ownership is proven by serving the key at /<key>.txt.
 import { createHash } from 'node:crypto';
+import { TOKEN_SECRET } from './secrets.mjs';
 import { q, now } from './db.mjs';
 import { SITE } from './layout.mjs';
 
-const SEED = process.env.TOKEN_SECRET || process.env.ADMIN_TOKEN || '';
+const SEED = TOKEN_SECRET;
 export const INDEXNOW_KEY = SEED ? createHash('sha256').update(`indexnow|${SEED}`).digest('hex').slice(0, 32) : '';
 
 export function urlsFromSitemap(xml) {

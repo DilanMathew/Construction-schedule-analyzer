@@ -3,8 +3,9 @@
 // tax, invoices, renewals and cancellations. Activation returns a short-lived signed token.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { q, now } from './db.mjs';
+import { TOKEN_SECRET } from './secrets.mjs';
 
-const SECRET = process.env.TOKEN_SECRET || process.env.ADMIN_TOKEN || 'dev-secret-change-me';
+const SECRET = TOKEN_SECRET;
 const PROVIDER = (process.env.LICENSE_PROVIDER || '').toLowerCase();
 const DAY = 86400000;
 export const TOKEN_TTL = 3 * DAY;

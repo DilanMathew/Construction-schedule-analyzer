@@ -8,8 +8,9 @@ import { activate, createLicense, verifyWebhook, recordWebhook } from './src/lic
 import { home, appPage, pricing, pillar, guidesIndex, guidePage, gstinTool, itcLimitTool, simplePage, notFound, sitemap } from './src/pages.mjs';
 import { GUIDES } from './src/content.mjs';
 import { SITE } from './src/layout.mjs';
-import { adminPage, metrics } from './src/admin.mjs';
+import { adminPage, metrics, opsSummary } from './src/admin.mjs';
 import { INDEXNOW_KEY, submitIfChanged } from './src/indexnow.mjs';
+import { TOKEN_SECRET } from './src/secrets.mjs';
 
 const PORT = +process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
@@ -37,7 +38,7 @@ async function readBody(req, limit = 64 * 1024) {
   return Buffer.concat(chunks).toString('utf8');
 }
 const ipOf = (req) => (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
-const daySalt = () => createHash('sha256').update(`${new Date().toISOString().slice(0, 10)}|${process.env.TOKEN_SECRET || ADMIN_TOKEN || 'salt'}`).digest('hex');
+const daySalt = () => createHash('sha256').update(`${new Date().toISOString().slice(0, 10)}|${TOKEN_SECRET}`).digest('hex');
 const visitorId = (req) => createHash('sha256').update(`${daySalt()}|${ipOf(req)}|${req.headers['user-agent'] || ''}`).digest('hex').slice(0, 16);
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|monitor|curl|wget|python|axios|node-fetch|go-http|undici|^node$|playwright/i;
 const isEmail = (s) => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
@@ -227,6 +228,11 @@ createServer((req, res) => {
   });
 }).listen(PORT, () => {
   console.log(`2Bmatch listening on :${PORT}`);
+  if (!ADMIN_TOKEN) console.log('admin dashboard disabled: set ADMIN_TOKEN in the service variables to enable /admin');
+  // Aggregate counts for the daily ops run, written to the (private) service log. No emails, no file data.
+  const logOps = () => { try { console.log('ops_metrics', JSON.stringify(opsSummary())); } catch (e) { console.error('ops_metrics failed', e.message); } };
+  setTimeout(logOps, 60000);
+  setInterval(logOps, 6 * 3600000).unref();
   // Ping IndexNow once the new deployment is serving, only if pages changed.
   setTimeout(async () => {
     try {
