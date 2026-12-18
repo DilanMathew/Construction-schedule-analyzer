@@ -1,8 +1,8 @@
 # Ledger
 
-Every figure here is measured. Projections live in `DECISIONS.md` and are labelled there.
+This repo is public, so running revenue and customer figures are kept in the owner's private HQ doc and on `/admin`. This file holds the definitions and the launch-day baseline. Every figure anywhere is measured; projections live only in `DECISIONS.md` and are labelled there.
 
-## Revenue (actual, collected)
+## Revenue at launch (actual, collected)
 
 | Date | Source | Plan | Gross | Fees | Net | Ref |
 | --- | --- | --- | --- | --- | --- | --- |
