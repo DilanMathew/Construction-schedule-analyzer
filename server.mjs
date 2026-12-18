@@ -9,6 +9,7 @@ import { home, appPage, pricing, pillar, metricPage, guidesIndex, guidePage, cal
 import { METRICS, GUIDES } from './src/content.mjs';
 import { SITE } from './src/layout.mjs';
 import { adminPage, metrics } from './src/admin.mjs';
+import { INDEXNOW_KEY, submitIfChanged } from './src/indexnow.mjs';
 
 const PORT = +process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
@@ -200,6 +201,7 @@ async function handle(req, res) {
   // ---- SEO files
   if (path === '/robots.txt') return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${SITE.url}/sitemap.xml\n`, 'text/plain; charset=utf-8');
   if (path === '/sitemap.xml') return send(res, 200, sitemap(), 'application/xml; charset=utf-8');
+  if (INDEXNOW_KEY && path === `/${INDEXNOW_KEY}.txt`) return send(res, 200, INDEXNOW_KEY, 'text/plain; charset=utf-8');
 
   // ---- Pages
   const render = PAGES.get(path);
@@ -222,4 +224,14 @@ createServer((req, res) => {
     console.error(new Date().toISOString(), req.method, req.url, e.stack || e);
     if (!res.headersSent) json(res, e.status || 500, { ok: false, error: e.status === 413 ? 'Request too large' : 'Server error' });
   });
-}).listen(PORT, () => console.log(`XERcheck listening on :${PORT}`));
+}).listen(PORT, () => {
+  console.log(`XERcheck listening on :${PORT}`);
+  // Ping IndexNow once the new deployment is serving, only if pages changed.
+  setTimeout(async () => {
+    try {
+      const src = await Promise.all(['src/content.mjs', 'src/pages.mjs'].map((f) => readFile(join(process.cwd(), f))));
+      const version = createHash('sha256').update(Buffer.concat(src)).digest('hex');
+      console.log('indexnow', JSON.stringify(await submitIfChanged(sitemap(), version)));
+    } catch (e) { console.error('indexnow failed', e.message); }
+  }, 45000);
+});

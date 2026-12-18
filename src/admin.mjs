@@ -41,7 +41,7 @@ export function metrics(days = 30) {
     leads: q(`SELECT email, source, consent, datetime(ts/1000,'unixepoch') at FROM leads ORDER BY ts DESC LIMIT 50`).all(),
     contacts: q(`SELECT id, datetime(ts/1000,'unixepoch') at, email, name, company, message, handled FROM contacts ORDER BY ts DESC LIMIT 30`).all(),
     daily,
-    config: { license_provider: process.env.LICENSE_PROVIDER || 'none', checkout_configured: Object.fromEntries(Object.entries(SITE.checkout).map(([k, v]) => [k, !!v])), public_url: SITE.url },
+    config: { license_provider: process.env.LICENSE_PROVIDER || 'none', checkout_configured: Object.fromEntries(Object.entries(SITE.checkout).map(([k, v]) => [k, !!v])), public_url: SITE.url, indexnow_last: (() => { const r = q('SELECT v, ts FROM kv WHERE k = ?').get('indexnow_last'); return r ? { ...JSON.parse(r.v), at: new Date(r.ts).toISOString() } : null; })() },
   };
 }
 

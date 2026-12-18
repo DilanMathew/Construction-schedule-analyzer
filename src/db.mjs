@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS licenses (
 CREATE TABLE IF NOT EXISTS payments (
   id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, provider TEXT, event TEXT, amount_cents INTEGER, currency TEXT,
   email TEXT, ref TEXT, raw TEXT, UNIQUE(provider, ref, event));
+CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS contacts (
   id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, email TEXT, name TEXT, company TEXT, message TEXT, handled INTEGER DEFAULT 0);
 `);
