@@ -1,366 +1,213 @@
-// SEO content: DCMA 14-point metric pages, pillar guide and practitioner guides.
-export const METRICS = [
-  {
-    n: 1, slug: 'missing-logic', name: 'Missing Logic (Open Ends)', threshold: '≤ 5% of incomplete activities',
-    short: 'Every incomplete activity should have at least one predecessor and one successor.',
-    formula: 'Incomplete activities without a predecessor, a successor or both ÷ total incomplete activities.',
-    why: `Logic is what turns a list of activities into a schedule. An activity with no successor can slip indefinitely without moving anything else, so its delay is invisible to the critical path. An activity with no predecessor starts as soon as the data date allows, which usually means its dates are fiction. Open ends are the most common reason a critical path looks shorter and healthier than the project really is.`,
-    causes: ['Activities added late in an update without being tied in.', 'Successors deleted when scope was removed, leaving the predecessor dangling.', 'Procurement or permit activities that were never linked to the installation work they enable.', 'Imported or copied fragments from another project.'],
-    find: `In P6, run <em>Tools › Schedule</em> with the schedule log enabled: the log lists activities without predecessors or successors. You can also add the <em>Predecessors</em> and <em>Successors</em> columns and filter for blanks. XERcheck lists every open end with its WBS, dates and float, and says whether the predecessor, the successor or both are missing.`,
-    fix: ['Tie every activity to the work that genuinely drives it and the work it enables. Avoid linking to a project start or finish milestone just to close the gap.', 'Only the project start milestone should lack a predecessor, and only the completion milestone should lack a successor.', 'After closing open ends, re-check the critical path and total float. Both usually change, often revealing the true driving path.'],
-    faq: [['Do milestones count?', 'Yes. Milestones need logic too. The exception is the project start and finish milestones, which may legitimately have open ends; some reviewers exclude them from the count.'], ['Does an SS-only successor close the open end?', 'Technically yes, but an activity whose finish drives nothing (only SS successors) is a “dangling finish”. XERcheck reports these separately because they hide delays in the same way.']],
-  },
-  {
-    n: 2, slug: 'leads', name: 'Leads (Negative Lag)', threshold: '0% of relationships',
-    short: 'No relationship should have a negative lag.',
-    formula: 'Relationships with a lag below zero ÷ total relationships to incomplete activities.',
-    why: `A lead says the successor starts before its predecessor finishes, by a fixed amount of time. That is rarely how work actually behaves, and it makes the critical path hard to follow: a delay to the predecessor's finish does not translate cleanly to the successor. Leads also hide overlap that should be modelled explicitly, for example by splitting an activity or using a start-to-start relationship.`,
-    causes: ['Trying to show overlap between design and construction with an FS −5d link.', 'Recovering time on paper by pulling successors earlier.', 'Converting a schedule from another tool that represented overlaps with negative lag.'],
-    find: 'Open the Relationships (Predecessors/Successors) tab in Activity Details and look for negative values in the Lag column. XERcheck lists every lead with both activity IDs, the relationship type and the lag in days.',
-    fix: ['Replace the lead with a start-to-start relationship plus a positive lag, or split the predecessor so the successor follows a real milestone (for example “IFC drawings issued” instead of “Design − 10d”).', 'If overlap is real, document why in the activity notes.'],
-    faq: [['Is a negative lag ever acceptable?', 'The DCMA threshold is zero. Some contracts tolerate leads with justification, but most reviewers will flag every one.']],
-  },
-  {
-    n: 3, slug: 'lags', name: 'Lags', threshold: '≤ 5% of relationships',
-    short: 'Positive lags should be used sparingly.',
-    formula: 'Relationships with a lag above zero ÷ total relationships to incomplete activities.',
-    why: 'A lag is a block of time with no work, no resources and no responsibility. It cannot be progressed or statused, so it hides what is really happening between two activities. Heavy use of lags makes the critical path difficult to analyse, and lags are often used to hold dates rather than to model reality.',
-    causes: ['Representing curing time, approvals or delivery durations as lags instead of activities.', 'Using lags to push work to a desired date.', 'SS + lag chains used to stagger repetitive work.'],
-    find: 'Check the Lag column in the Predecessors/Successors tabs. XERcheck lists all lagged relationships with their size, so you can see which lags dominate.',
-    fix: ['Model waiting time as an activity (for example “Concrete curing — 7d” or “Client review — 10d”) so it can be statused.', 'Keep lags for genuine, fixed physical constraints, and keep them short.'],
-    faq: [['Does an SS lag count?', 'Yes. Any non-zero positive lag counts, whatever the relationship type.']],
-  },
-  {
-    n: 4, slug: 'relationship-types', name: 'Relationship Types', threshold: '≥ 90% Finish-to-Start',
-    short: 'Most relationships should be Finish-to-Start.',
-    formula: 'Finish-to-Start relationships ÷ total relationships to incomplete activities.',
-    why: 'Finish-to-Start logic is the easiest to understand, status and defend. Large numbers of SS and FF relationships create parallel paths whose driving logic is hard to trace, and Start-to-Finish links are almost always errors. A high FS share is a simple proxy for a clear, traceable network.',
-    causes: ['Overlapping activities modelled with SS/FF pairs instead of being broken down.', 'Fast-track schedules with heavy concurrency.', 'Start-to-Finish links created by mistake.'],
-    find: 'XERcheck shows the split of FS, SS, FF and SF relationships and lists every non-FS link.',
-    fix: ['Break long activities into smaller pieces linked FS where overlap is real.', 'Remove SF relationships unless you can explain them in one sentence.', 'Where SS/FF pairs are genuinely needed, make sure both ends are linked so the successor cannot dangle.'],
-    faq: [['Are SS+FF pairs bad?', 'Not necessarily. They are a common way to model overlapping work. They count against this metric, though, so use them where they add real information.']],
-  },
-  {
-    n: 5, slug: 'hard-constraints', name: 'Hard Constraints', threshold: '≤ 5% of incomplete activities',
-    short: 'Date-fixing constraints should be rare.',
-    formula: 'Incomplete activities with a hard constraint ÷ total incomplete activities.',
-    why: 'A hard constraint fixes a date regardless of logic. When the logic says an activity cannot start until later, P6 either moves the date anyway (Mandatory constraints break logic) or produces negative float (Start/Finish On or Before). Either way the schedule stops responding honestly to delay, and the critical path test usually fails.',
-    causes: ['Contract milestone dates entered as Mandatory Start/Finish.', 'Planners holding dates to match a client programme.', 'Constraints left behind after the reason disappeared.'],
-    find: 'Add the Primary Constraint and Secondary Constraint columns and group or filter by constraint type. In P6 terms, XERcheck treats Mandatory Start, Mandatory Finish, Start On, Finish On, Start On or Before and Finish On or Before as hard. Start/Finish On or After and As Late As Possible are treated as soft.',
-    fix: ['Represent contract dates with a Finish On or Before constraint on the milestone, which shows negative float without breaking logic, or simply compare forecast to contract dates in the report.', 'Replace Mandatory constraints with logic.', 'Document every remaining constraint and its contractual source.'],
-    faq: [['Why is “Start On or After” not counted?', 'It only delays an activity and never overrides logic, so it is considered a soft constraint in most DCMA implementations.']],
-  },
-  {
-    n: 6, slug: 'high-float', name: 'High Float', threshold: '≤ 5% of incomplete activities with total float > 44 working days',
-    short: 'Very high total float usually means missing logic.',
-    formula: 'Incomplete activities with total float above 44 working days ÷ total incomplete activities.',
-    why: 'Forty-four working days is roughly two months. Real projects have some work with that much flexibility, but when many activities show it, the usual cause is a missing successor somewhere downstream. Inflated float makes activities look safe when they are not, and it misleads anyone prioritising work by float.',
-    causes: ['Open ends or dangling finishes (only SS successors).', 'Activities linked to an early milestone instead of the work they really feed.', 'Level of effort or hammock activities linked incorrectly.'],
-    find: 'Add the Total Float column and filter for values above 44 days. XERcheck sorts high-float activities from the largest down, together with a float distribution chart.',
-    fix: ['Trace each high-float activity forward and link it to the work it actually enables, usually a later construction or commissioning activity.', 'Confirm the result with the project team before accepting genuinely flexible work.'],
-    faq: [['Is the 44-day threshold fixed?', 'It is the DCMA guideline. Some agencies and owners use a different value; the purpose is to catch logic gaps, not to ban flexibility.']],
-  },
-  {
-    n: 7, slug: 'negative-float', name: 'Negative Float', threshold: '0% of incomplete activities',
-    short: 'Negative float means the forecast misses a constraint or deadline.',
-    formula: 'Incomplete activities with total float below zero ÷ total incomplete activities.',
-    why: 'Negative float is P6 telling you the plan does not work: the logic-driven forecast finishes after a constrained date. It is a warning, not an error in itself, but a schedule submitted with negative float has no credible path to meeting its commitments unless there is a recovery plan.',
-    causes: ['Delays on the critical path pushing past a Finish On or Before milestone or the project must-finish date.', 'Unrealistic durations or logic upstream of a contract milestone.', 'Hard constraints conflicting with logic.'],
-    find: 'Filter for Total Float < 0 and group by WBS or float path. In XERcheck the negative-float list is sorted from the most negative, which usually reveals the driving path.',
-    fix: ['Identify the driving path to the constrained milestone and agree mitigation (resequencing, extra resources, shorter durations backed by a plan).', 'If the deadline itself has moved by agreement, update the constraint and record why.', 'Never remove the constraint just to make the negative float disappear.'],
-    faq: [['Our contract has a delay claim pending. Should negative float stay?', 'Usually yes. It documents the impact. Discuss with your commercial team before changing constraints.']],
-  },
-  {
-    n: 8, slug: 'high-duration', name: 'High Duration', threshold: '≤ 5% of incomplete activities with duration > 44 working days',
-    short: 'Long activities are hard to status and hide detail.',
-    formula: 'Incomplete activities with a duration above 44 working days ÷ total incomplete activities.',
-    why: 'Long activities are difficult to progress honestly and hide the sequence of work inside them. When an activity lasts several months, its percent complete becomes a guess and its remaining duration rarely reflects reality. Breaking work down improves both forecasting and accountability.',
-    causes: ['Summary-level procurement and fabrication activities.', 'Schedules built at a planning level of detail and never decomposed.', 'Design packages represented as single bars.'],
-    find: 'Add the Original Duration and Remaining Duration columns and filter for values above 44 days. XERcheck uses the remaining duration for in-progress work and the original duration for work not yet started.',
-    fix: ['Split long activities at natural handover points: submittals, approvals, deliveries, areas or systems.', 'For long-lead procurement it is often acceptable to keep a long manufacturing activity, but add vendor milestones (drawings, FAT, shipment).'],
-    faq: [['Do level of effort activities count?', 'No. XERcheck excludes LOE and WBS summary activities from this metric.']],
-  },
-  {
-    n: 9, slug: 'invalid-dates', name: 'Invalid Dates', threshold: '0%',
-    short: 'Actuals must be in the past, forecasts in the future.',
-    formula: 'Activities with actual dates after the data date, or with forecast dates before it.',
-    why: 'The data date separates history from forecast. An actual date in the future, or a forecast date in the past, means the update was not statused correctly and P6 has been asked to schedule something that cannot be true. These errors undermine every other metric.',
-    causes: ['Progress entered for work planned next week.', 'Schedule not recalculated (F9) after the data date was moved.', 'Activities statused without moving the data date.'],
-    find: 'Compare Actual Start/Finish with the data date shown in the Schedule dialog (F9). XERcheck lists each offending activity with the exact issue.',
-    fix: ['Correct the actual dates to the real ones, never later than the data date.', 'Reschedule (F9) with the correct data date so remaining work moves into the future.'],
-    faq: [['Can P6 save an actual date after the data date?', 'Yes, depending on settings, which is why this check matters.']],
-  },
-  {
-    n: 10, slug: 'resources', name: 'Resources', threshold: 'All activities with duration are resource- or cost-loaded',
-    short: 'Activities with duration should carry resources or cost.',
-    formula: 'Incomplete activities with duration but no resource or cost assignment ÷ total incomplete activities.',
-    why: 'Resource and cost loading connects the schedule to the budget and to the crews who will do the work. It enables earned value, histograms and realistic duration checks. Many contracts do not require resource loading, so XERcheck reports this metric as informational when the schedule has no resource assignments at all.',
-    causes: ['Contract only requires a time-only schedule.', 'Resources assigned only to construction, not to engineering or procurement.'],
-    find: 'Open the Resources tab in Activity Details or add a resource column. XERcheck lists activities with duration but no assignment.',
-    fix: ['Load resources or costs where the contract or your controls process requires it.', 'If the schedule is intentionally time-only, note this in the schedule basis document.'],
-    faq: [['Our schedule is not resource-loaded. Do we fail?', 'XERcheck marks the metric as informational and excludes it from the score when no activity has any resource assignment.']],
-  },
-  {
-    n: 11, slug: 'missed-tasks', name: 'Missed Tasks', threshold: '≤ 5%',
-    short: 'Work due by the data date should be complete on time.',
-    formula: 'Activities with a baseline finish on or before the data date that finished late or are not finished ÷ activities with a baseline finish on or before the data date.',
-    why: 'This measures execution against the plan. If a large share of the work that should be finished is late or still open, the forecast for the rest of the project is probably optimistic too.',
-    causes: ['Delays in engineering, procurement or site work.', 'An unrealistic baseline.', 'Baseline not updated after an approved re-plan.'],
-    find: 'Compare BL Project Finish (or Planned Finish) with Actual Finish. XERcheck uses the activity Planned Finish dates in the XER, or the dates from a baseline XER you provide (Pro).',
-    fix: ['This is a performance metric rather than a construction error. Use it to target recovery and to question the realism of remaining durations.'],
-    faq: [['Which baseline is used?', 'XER exports do not always include the baseline project. XERcheck uses Planned dates by default. Pro users can load a separate baseline XER.']],
-  },
-  {
-    n: 12, slug: 'critical-path-test', name: 'Critical Path Test', threshold: 'Pass',
-    short: 'A delay on the critical path must delay the project finish.',
-    formula: 'Add a large delay (600 days) to a critical activity and check that the project finish moves by the same amount.',
-    why: 'The test proves that the critical path is a continuous chain of logic from the data date to project completion. If the finish does not move, something interrupts the chain: an open end, a hard constraint, a lag-driven gap or a broken link to the completion milestone.',
-    causes: ['Mandatory constraints on the finish milestone.', 'The completion milestone not linked to the last work.', 'Open ends on the driving path.'],
-    find: 'Traditionally done by hand in a copy of the project. XERcheck traces the driving path from the finish back to the data date, applies the 600-day delay in an in-browser forward pass, and reports whether the finish moved.',
-    fix: ['Remove or soften constraints on the driving path.', 'Link the last activities of each path to the completion milestone.', 'Close open ends found in Metric 1.'],
-    faq: [['Is the in-browser test exact?', 'It uses a simplified forward pass with working-day durations. It is designed to test network integrity, which is the purpose of the DCMA check, rather than to reproduce every P6 scheduling option.']],
-  },
-  {
-    n: 13, slug: 'cpli', name: 'Critical Path Length Index (CPLI)', threshold: '≥ 0.95',
-    short: 'Is the remaining critical path achievable?',
-    formula: 'CPLI = (critical path length + total float at the finish) ÷ critical path length.',
-    why: 'CPLI measures how realistic it is to finish on time. A value of 1.0 means the project has exactly enough time. Below 0.95 the project needs to recover a meaningful share of its remaining critical path. That is possible, but it should be backed by a plan.',
-    causes: ['Negative float at the completion milestone.', 'Critical path delays that have not been mitigated.'],
-    find: 'XERcheck computes the remaining critical path length in working days from the data date to the forecast finish and reads the total float of the finish activity. Try the <a href="/tools/cpli-calculator">CPLI calculator</a> for quick what-ifs.',
-    fix: ['Treat a CPLI below 0.95 as a trigger for a recovery schedule and a frank conversation about the completion date.'],
-    faq: [['Our CPLI is exactly 1.00. Is that good?', 'It means the finish has zero float, which is typical when there is no constrained finish date. It does not prove the forecast is achievable; read it with BEI and missed tasks.']],
-  },
-  {
-    n: 14, slug: 'bei', name: 'Baseline Execution Index (BEI)', threshold: '≥ 0.95',
-    short: 'Is work being completed at the planned rate?',
-    formula: 'BEI = activities completed ÷ activities with a baseline finish on or before the data date.',
-    why: 'BEI is a throughput measure: are we finishing activities as fast as the baseline said we would? A BEI of 0.80 means only 80% of the planned completions have happened. A persistently low BEI predicts further slippage, because the backlog of late work must still be done.',
-    causes: ['Execution delays, late starts, resource shortages.', 'A baseline that was too aggressive.'],
-    find: 'XERcheck counts completed activities and activities due by the data date, using Planned Finish or a separate baseline XER (Pro). Try the <a href="/tools/bei-calculator">BEI calculator</a>.',
-    fix: ['Track BEI every update. A falling trend is more important than any single value.', 'Use it together with Missed Tasks to find which areas are behind.'],
-    faq: [['Can BEI exceed 1?', 'Yes, when more activities have finished than were due, for example when work is ahead of plan.']],
-  },
-];
+// Guides for search. Statements of law are kept to well-established rules and point readers to
+// GSTN/CBIC for the current position; amounts and names in examples are illustrative.
+
+const cta = (text = 'Reconcile your GSTR-2B with your purchase register') => `<div class="callout"><strong>Free tool:</strong> <a href="/app">${text}</a> in your browser. Drop the 2B JSON or Excel and your Tally, Busy or Zoho export, and see what matches, what is missing and how much ITC is at risk. Your data is never uploaded.</div>`;
 
 export const GUIDES = [
   {
-    slug: 'what-is-an-xer-file',
-    title: 'What is an XER file? How to export, open and read Primavera P6 XER files',
-    description: 'A practical guide to the Primavera P6 XER format: how to export it, how to open it without a P6 licence, what is inside, and how to check its quality.',
+    slug: 'gstr-2a-vs-gstr-2b',
+    title: 'GSTR-2A vs GSTR-2B: differences, and which one decides your ITC',
+    description: 'GSTR-2A is dynamic and GSTR-2B is a fixed monthly statement. How they differ, why ITC follows GSTR-2B, and which one to reconcile your purchase register against.',
     body: `
-<p>An <strong>XER file</strong> is the native exchange format of Oracle Primavera P6. Planners use it to send schedules to clients, consultants and subcontractors. If someone emails you “the latest programme”, it is very often an <code>.xer</code> file.</p>
-<h2>How to export an XER from Primavera P6</h2>
-<ol><li>In P6 Professional, open the project, then go to <em>File › Export</em>.</li>
-<li>Choose <em>Primavera PM – (XER)</em> and the version that matches the recipient. Older versions open in newer P6, not the other way round.</li>
-<li>Select <em>Project</em> as the export type, tick the project(s) and finish the wizard.</li></ol>
-<p>Before exporting, recalculate the schedule (F9) at the correct data date. An XER exported without rescheduling can contain stale dates and floats.</p>
-<h2>How to open an XER file without P6</h2>
-<p>You do not need a P6 licence to read an XER. It is a tab-delimited text file, so you can open it in a text editor, but it is not readable that way. Use a viewer instead. <a href="/app#activities">XERcheck’s free XER viewer</a> runs in your browser: drop the file in and you get a searchable activity table with WBS, dates, float, durations and constraints. The file is never uploaded.</p>
-<h2>What is inside an XER file?</h2>
-<p>An XER contains a header line (<code>ERMHDR</code>, with the P6 version and export date) followed by tables. Each table starts with <code>%T</code> (table name), then <code>%F</code> (field names) and many <code>%R</code> rows. The most important tables are:</p>
-<ul><li><strong>PROJECT</strong>: project settings, including <code>last_recalc_date</code>, which is the <em>data date</em>.</li>
-<li><strong>PROJWBS</strong>: the WBS hierarchy.</li>
-<li><strong>TASK</strong>: activities, with IDs, names, status, durations (in hours), early/late/actual/planned dates, float and constraints.</li>
-<li><strong>TASKPRED</strong>: relationships (FS, SS, FF, SF) with lag in hours.</li>
-<li><strong>CALENDAR</strong>: work weeks and holidays in an encoded format.</li>
-<li><strong>TASKRSRC</strong> and <strong>RSRC</strong>: resource assignments and resources.</li></ul>
-<p>Durations and float are stored in hours. To convert them to days, divide by the hours per day of the activity’s calendar. This is why the same 40 hours can be 5 days on one calendar and 3.3 on another.</p>
-<h2>Character encoding</h2>
-<p>P6 writes XER files in the PC’s ANSI code page. Files from the Middle East are often Windows-1256 (Arabic), files from Eastern Europe Windows-1250/1251. If activity names look like <code>ãÔÑæÚ</code>, the reader picked the wrong encoding. XERcheck detects Arabic, Cyrillic, Greek and Hebrew automatically.</p>
-<h2>How to check the quality of an XER schedule</h2>
-<p>The most widely used checklist is the <a href="/dcma-14-point-assessment">DCMA 14-point assessment</a>. It covers logic, leads, lags, relationship types, constraints, float, durations, invalid dates, resources, missed tasks, the critical path test, CPLI and BEI. <a href="/app">Run all 14 checks free</a> on your file in about ten seconds.</p>`,
+<p class="lead">Both statements list the purchases your suppliers have reported against your GSTIN. The difference is timing: <strong>GSTR-2A keeps changing</strong> as suppliers file, while <strong>GSTR-2B is a fixed statement</strong> for each return period. For claiming input tax credit (ITC), GSTR-2B is the one that counts.</p>
+<h2>Side-by-side</h2>
+<div class="tbl-wrap" style="max-height:none"><table><thead><tr><th></th><th>GSTR-2A</th><th>GSTR-2B</th></tr></thead><tbody>
+<tr><td>Nature</td><td>Dynamic: updates whenever a supplier files or amends GSTR-1/IFF</td><td>Static: generated once for the period, so the numbers do not move under you</td></tr>
+<tr><td>When available</td><td>Continuously</td><td>Monthly (quarterly for QRMP taxpayers), around the 14th of the following month</td></tr>
+<tr><td>ITC advice</td><td>No availability flag</td><td>Shows whether ITC is available, with a reason when it is not</td></tr>
+<tr><td>Basis for ITC in GSTR-3B</td><td>No</td><td>Yes: ITC is restricted to what is communicated in GSTR-2B</td></tr>
+<tr><td>Best use</td><td>Tracking which suppliers have filed during the month</td><td>Month-end reconciliation and the ITC you claim in GSTR-3B</td></tr>
+</tbody></table></div>
+<h2>Why GSTR-2B decides your ITC</h2>
+<p>Since 1 January 2022, section 16(2)(aa) of the CGST Act allows ITC on an invoice or debit note only when the supplier has furnished it and it is communicated to you in GSTR-2B. Rule 36(4) was amended at the same time, removing the old provisional credit margin. In practice: if a purchase is not in your GSTR-2B, you should not claim ITC on it yet. More on this in <a href="/guides/section-16-2-aa-rule-36-4">section 16(2)(aa) and rule 36(4)</a>.</p>
+<h2>Since IMS, what you do also shapes GSTR-2B</h2>
+<p>With the Invoice Management System (IMS), you can accept, reject or keep pending each supplier record before GSTR-2B is generated. Accepted and unactioned records flow into GSTR-2B; pending ones are held back. See <a href="/guides/ims-invoice-management-system">IMS explained</a>.</p>
+<h2>Which one should you reconcile?</h2>
+<ul><li><strong>Month-end:</strong> reconcile the purchase register against <strong>GSTR-2B</strong>. That gives the ITC you can claim and the suppliers to chase.</li>
+<li><strong>During the month:</strong> use GSTR-2A or the IMS dashboard to see early whether key suppliers have filed.</li>
+<li><strong>Year-end:</strong> load all twelve GSTR-2B files together, so invoices that suppliers reported late are matched in the month they appeared.</li></ul>
+${cta()}
+<p class="small muted">2Bmatch also reads GSTR-2A JSON files, which is useful for mid-month checks.</p>`,
   },
   {
-    slug: 'compare-p6-schedule-updates',
-    title: 'How to compare two Primavera P6 schedule updates (and what to look for)',
-    description: 'A planner’s checklist for comparing monthly P6 updates: finish movement, progress, logic and duration changes, constraints, retroactive actuals and the critical path.',
+    slug: 'ims-invoice-management-system',
+    title: 'IMS under GST: what Accept, Reject and Pending mean for your ITC',
+    description: 'The Invoice Management System lets you accept, reject or keep pending supplier invoices before GSTR-2B is generated. What each action does, and how to decide using a reconciliation.',
     body: `
-<p>Every month a contractor submits a schedule update, and every month someone has to work out <em>what changed and why</em>. Comparing two XER files by eye is slow and error-prone. This guide covers what to look for, and how to get the comparison automatically.</p>
-<h2>1. Headline movement</h2>
-<p>Start with the forecast completion date and the key milestones. How many working days did they move? A slip with no explanation in the narrative is the first question to ask.</p>
-<h2>2. Progress this period</h2>
-<ul><li>Activities <strong>started</strong> and <strong>completed</strong> since the last data date.</li>
-<li>Activities that were forecast to start or finish in the period but did not (<strong>missed starts and finishes</strong>).</li>
-<li>Out-of-sequence progress, where a successor started before its predecessor finished.</li></ul>
-<h2>3. Revisions to the schedule</h2>
-<p>Updates should mostly be status. Revisions are legitimate, but they should be declared:</p>
-<ul><li>Activities <strong>added or deleted</strong>.</li>
-<li><strong>Original duration</strong> changes.</li>
-<li><strong>Logic</strong> changes: relationships added, deleted, or with a new type or lag.</li>
-<li><strong>Constraints</strong> added, removed or moved. Watch for new hard constraints near the end of the schedule.</li>
-<li><strong>Calendar</strong> changes on activities.</li></ul>
-<h2>4. Retroactive changes to actual dates</h2>
-<p>An actual date reported last month should not change this month. When it does, it can quietly shift float, out-of-sequence logic and delay analysis. Always list them.</p>
-<h2>5. Critical path and float</h2>
-<p>Which activities joined or left the critical path? Where did float erode fastest? A near-critical path losing 10 days in a month is often more important than the current critical path.</p>
-<h2>6. Quality trend</h2>
-<p>Run the <a href="/dcma-14-point-assessment">DCMA 14-point checks</a> on both files and compare. A falling score or a jump in open ends is a sign the update was rushed.</p>
-<div class="callout"><strong>Do it in one step.</strong> <a href="/app#compare">XERcheck Compare</a> takes the previous and current XER and lists all of the above: finish slip, started and completed activities, missed starts, added and deleted activities, duration, logic, constraint and calendar changes, retroactive actuals, float erosion and critical path changes. It then drafts the monthly narrative for you to edit.</div>
-<h2>Matching activities between updates</h2>
-<p>Comparison relies on Activity IDs. If IDs were renumbered, the tool will report deletions and additions instead of changes, so keep IDs stable between updates. Relationships are matched by predecessor and successor IDs.</p>`,
+<p class="lead">The Invoice Management System (IMS) on the GST portal shows the invoices, debit notes and credit notes your suppliers have reported, before your GSTR-2B is generated. For each record, you can <strong>Accept</strong>, <strong>Reject</strong> or keep it <strong>Pending</strong>.</p>
+<h2>The three actions</h2>
+<ul>
+<li><strong>Accept:</strong> the record goes into GSTR-2B as eligible ITC for the period.</li>
+<li><strong>Reject:</strong> the record goes into the rejected section of GSTR-2B and no ITC flows from it. Use it for documents that are not yours or are wrong.</li>
+<li><strong>Pending:</strong> the record stays out of GSTR-2B for this period and remains in IMS for a later decision. Use it when goods or services have not been received yet, or you are waiting for the supplier to correct something.</li>
+</ul>
+<p>If you take no action by the time GSTR-2B is generated, records are <strong>treated as accepted</strong>. If you change actions after GSTR-2B is generated but before filing GSTR-3B, you can ask the portal to recompute GSTR-2B.</p>
+<h2>How to decide each action</h2>
+<p>You need your purchase register next to the supplier data. A reconciliation does exactly that:</p>
+<div class="tbl-wrap" style="max-height:none"><table><thead><tr><th>Reconciliation result</th><th>Typical IMS action</th></tr></thead><tbody>
+<tr><td>Matched with your books</td><td>Accept</td></tr>
+<tr><td>Value or tax type differs</td><td>Check with the supplier. Accept if their figure is right; otherwise keep pending until they correct it</td></tr>
+<tr><td>In supplier data but not in your books</td><td>Book it if it is a genuine purchase (perhaps not yet entered), keep pending if not received, reject if it is not yours</td></tr>
+<tr><td>In your books but not reported by the supplier</td><td>Nothing to act on in IMS: follow up with the supplier to report it</td></tr>
+</tbody></table></div>
+<p>Take extra care with credit notes. Accepting a supplier's credit note reduces your ITC, and rejecting one affects the supplier's liability, so check the commercial position first.</p>
+<h2>Good practice</h2>
+<ul><li>Reconcile before the 14th, so your actions are in place when GSTR-2B is generated.</li>
+<li>Keep a note of the reason for every reject and pending action. Your auditor will ask.</li>
+<li>Follow up with suppliers in writing about missing invoices. 2Bmatch drafts the messages for you.</li></ul>
+<p class="small muted">IMS rules have changed several times since launch. Check the latest GSTN advisories on the GST portal before relying on a specific timeline.</p>
+${cta('Reconcile before you act in IMS')}`,
   },
   {
-    slug: 'schedule-update-narrative-template',
-    title: 'Monthly schedule update narrative: template and worked example',
-    description: 'A ready-to-use template for the monthly P6 schedule narrative, with a worked example and a checklist of what clients and owners expect.',
+    slug: 'itc-mismatch-reasons',
+    title: 'ITC mismatch between books and GSTR-2B: 10 common reasons and how to fix each',
+    description: 'Why the ITC in your purchase register does not match GSTR-2B: supplier not filed, wrong GSTIN, invoice number formats, tax head errors, period differences, duplicates and more, with the fix for each.',
     body: `
-<p>The schedule narrative explains the update: what was achieved, what moved, why, and what will be done about it. Owners and PMCs often reject updates because the narrative is missing or vague, not because the schedule is wrong.</p>
-<h2>Template</h2>
+<p class="lead">A difference between the ITC in your books and the ITC in GSTR-2B almost always comes from one of the causes below. Finding which one applies to each invoice is the whole job of a reconciliation.</p>
 <ol>
-<li><strong>Executive summary.</strong> Data date, forecast completion and key milestones compared with last period and the baseline, with the slip in working days. Give one sentence on the main driver.</li>
-<li><strong>Progress this period.</strong> Activities completed and started, and activities that missed their forecast start or finish, each with a reason.</li>
-<li><strong>Critical path.</strong> The current driving path from the data date to completion, and how it changed.</li>
-<li><strong>Schedule movement.</strong> The largest slips and gains, and float erosion on near-critical paths.</li>
-<li><strong>Revisions.</strong> Activities added or deleted, plus duration, logic, constraint and calendar changes, each with a justification or change reference.</li>
-<li><strong>Schedule quality.</strong> DCMA 14-point results and any exceptions.</li>
-<li><strong>Risks, concerns and actions.</strong> Recovery actions, owners and dates.</li>
+<li><strong>The supplier has not filed GSTR-1/IFF yet.</strong> The invoice will appear in a later GSTR-2B once they file. <em>Fix:</em> follow up with the supplier and claim ITC in the month it appears. See <a href="/guides/supplier-not-filed-gstr-1">supplier not filed GSTR-1</a>.</li>
+<li><strong>Different period.</strong> You booked the invoice in November but the supplier reported it in their December GSTR-1. <em>Fix:</em> reconcile several months of GSTR-2B together so it matches.</li>
+<li><strong>Invoice number written differently.</strong> "INV/26-27/0045" in 2B and "45" in Tally. <em>Fix:</em> match on the significant part of the number. 2Bmatch does this automatically and labels the row.</li>
+<li><strong>Wrong GSTIN.</strong> The supplier has registrations in several states and billed from a different one, or your books carry an old GSTIN. The PAN (characters 3 to 12 of the GSTIN) is the same. <em>Fix:</em> correct the supplier master, or ask the supplier to amend.</li>
+<li><strong>IGST instead of CGST+SGST (or the reverse).</strong> The total is right but the tax type is wrong, usually because of a place-of-supply error. <em>Fix:</em> the supplier must correct the invoice. Do not take credit under a different head.</li>
+<li><strong>Value differences.</strong> Taxable value or tax differs because of discounts, freight, rounding or a typing error. <em>Fix:</em> agree the correct figure. Claim the lower amount until the supplier amends.</li>
+<li><strong>Reported as B2C.</strong> The supplier reported the sale without your GSTIN, so it never reaches your GSTR-2B. <em>Fix:</em> ask them to amend to B2B with your GSTIN.</li>
+<li><strong>Duplicate entries in books.</strong> The same supplier invoice booked twice inflates ITC. <em>Fix:</em> delete the duplicate before filing.</li>
+<li><strong>Credit notes.</strong> The supplier's credit note reduces your ITC in 2B, but the purchase return or debit note was not booked (or the other way round). <em>Fix:</em> book the matching note.</li>
+<li><strong>ITC not available per GSTR-2B.</strong> GSTR-2B can show ITC as unavailable, for example because of place-of-supply rules or the section 16(4) time limit. <em>Fix:</em> do not claim it; check the reason with your consultant.</li>
 </ol>
-<h2>Worked example (extract)</h2>
-<div class="card"><p><em>“The forecast project completion moved from 22-Jun-2027 to 02-Jul-2027, a slippage of 8 working days this period. The movement is driven by the compressor package (P1010), where the vendor revised the manufacturing completion by two weeks. During the period 5 activities started and 4 completed. Cable pulling (C3020) did not start as forecast because MCC installation is incomplete…”</em></p></div>
-<p>This extract was produced by <a href="/app#compare">XERcheck Compare</a> from the two sample XER files, then lightly edited. The tool writes the factual skeleton (dates, counts, activity lists, revisions, quality) so the planner can spend their time on the <em>why</em>.</p>
-<h2>Checklist before you issue</h2>
-<ul><li>Every slip greater than five working days has a reason.</li><li>Every revision has a justification.</li><li>Changes to previously reported actual dates are explained.</li><li>The narrative matches the XER, with no numbers copied from an older draft.</li></ul>
-<p><a class="btn" href="/app#compare">Draft my narrative from two XERs</a></p>`,
+<h2>Prioritise by money</h2>
+<p>Start with the suppliers holding the most ITC at risk. A supplier-wise summary that sorts by ITC at risk tells you whom to call first.</p>
+${cta('Find the reason for every mismatch automatically')}`,
   },
   {
-    slug: 'out-of-sequence-progress-p6',
-    title: 'Out-of-sequence progress in P6: retained logic vs progress override',
-    description: 'What out-of-sequence progress is, why it matters, how P6 handles it under retained logic, progress override and actual dates, and how to find and fix it.',
+    slug: 'download-gstr-2b-json-excel',
+    title: 'How to download GSTR-2B in Excel and JSON from the GST portal',
+    description: 'Step-by-step: where to find GSTR-2B on the GST portal, when to use the Excel or the JSON download, and what to do with large files.',
     body: `
-<p><strong>Out-of-sequence progress</strong> happens when an activity starts before its logic says it can, for example when a successor starts while its finish-to-start predecessor is still in progress. It is common on real projects, but left unmanaged it distorts float and the critical path.</p>
-<h2>How P6 schedules out-of-sequence work</h2>
-<ul><li><strong>Retained logic</strong> (the default): the remaining work of the successor is not scheduled until the predecessor finishes. This is usually the most conservative and realistic option.</li>
-<li><strong>Progress override</strong>: the logic is ignored for the started successor, and its remaining work continues immediately. This can hide real constraints.</li>
-<li><strong>Actual dates</strong>: uses actual dates to schedule; less common.</li></ul>
-<p>Changing this setting between updates can move the critical path with no change in progress, which is a classic reason a completion date jumps unexpectedly. Check it in <em>Tools › Schedule › Options</em>.</p>
-<h2>How to find it</h2>
-<p>P6’s schedule log lists out-of-sequence activities. <a href="/app">XERcheck</a> lists every out-of-sequence relationship in the file, with the predecessor and successor and what was violated.</p>
-<h2>How to fix it</h2>
-<ul><li>If the logic was wrong (the work really could start), correct the relationship, for example change FS to SS with a lag.</li>
-<li>If the logic was right, the early start is a field issue. Record it and keep retained logic so the remaining work is scheduled realistically.</li>
-<li>Do not change actual dates to hide out-of-sequence progress.</li></ul>`,
-  },
-  {
-    slug: 'review-contractor-p6-schedule',
-    title: 'How to review a contractor’s P6 schedule: a 20-point checklist',
-    description: 'A practical checklist for owners, PMCs and consultants reviewing a contractor’s Primavera P6 baseline or update: settings, logic, float, constraints, critical path and what to ask for.',
-    body: `
-<p>If you represent the owner, a PMC or the engineer, you will receive a contractor’s P6 schedule (usually an <code>.xer</code>) for approval every month. The questions are always the same: is it complete, is the logic sound, is the critical path believable, and is anything being hidden? This is the checklist experienced reviewers use.</p>
-<h2>Before you look at activities</h2>
+<p class="lead">You need the document-level GSTR-2B, not only the summary PDF, to reconcile invoice by invoice.</p>
+<h2>Steps</h2>
 <ol>
-<li><strong>Data date.</strong> It should match the reporting cut-off. An old data date means stale float.</li>
-<li><strong>Scheduling options.</strong> Retained logic or progress override, how total float is calculated, and the calendar used for lags. A change from last month can move the finish date with no change in progress.</li>
-<li><strong>Calendars.</strong> Working days and hours per day, holidays, and weather or Ramadan calendars where relevant. Durations and float in an XER are stored in hours and only make sense with the right calendar.</li>
-<li><strong>Contract milestones.</strong> Every key date in the contract is a milestone, and any constraint on it reflects the contract date.</li>
-<li><strong>WBS.</strong> It follows the contract scope breakdown (areas, systems, disciplines), so progress and delay can be attributed.</li>
+<li>Log in to the GST portal.</li>
+<li>Go to <strong>Services › Returns › Returns Dashboard</strong>, choose the financial year and the return period, and search.</li>
+<li>In the GSTR-2B tile, choose <strong>View</strong> or <strong>Download</strong>.</li>
+<li>Download the document details as <strong>Excel</strong> or as <strong>JSON</strong>. Repeat for each month you want to reconcile.</li>
 </ol>
-<h2>Logic and structure (DCMA checks 1–4)</h2>
-<ol start="6">
-<li><strong>Open ends.</strong> Every incomplete activity has at least one predecessor and one successor, apart from the start and finish milestones. Target: ≤ 5% (<a href="/dcma/missing-logic">missing logic</a>).</li>
-<li><strong>Dangling starts and finishes.</strong> An activity can have a predecessor but only an SS link, leaving its finish unconnected. That is still an open end in practice.</li>
-<li><strong>Leads.</strong> Negative lags should be zero (<a href="/dcma/leads">leads</a>).</li>
-<li><strong>Lags.</strong> Few, short and explained. Long lags often stand in for real activities such as curing, approvals or delivery (<a href="/dcma/lags">lags</a>).</li>
-<li><strong>Relationship types.</strong> Mostly finish-to-start, with no unexplained start-to-finish links (<a href="/dcma/relationship-types">relationship types</a>).</li>
-</ol>
-<h2>Float, constraints and durations (checks 5–8)</h2>
-<ol start="11">
-<li><strong>Hard constraints.</strong> Only where the contract requires them. Constraints stop float from flowing and can manufacture or hide delay (<a href="/dcma/hard-constraints">hard constraints</a>).</li>
-<li><strong>High float.</strong> Activities with more than 44 working days of float usually have missing successors (<a href="/dcma/high-float">high float</a>).</li>
-<li><strong>Negative float.</strong> Shows the schedule cannot meet a constraint. The contractor should explain it and give a recovery plan (<a href="/dcma/negative-float">negative float</a>).</li>
-<li><strong>Long durations.</strong> Activities over 44 working days are hard to progress objectively. Ask for them to be broken down (<a href="/dcma/high-duration">high duration</a>).</li>
-</ol>
-<h2>Progress and the critical path (checks 9–14)</h2>
-<ol start="15">
-<li><strong>Invalid dates.</strong> No actual dates after the data date and no forecast dates before it (<a href="/dcma/invalid-dates">invalid dates</a>).</li>
-<li><strong>Retroactive changes.</strong> Actual dates from earlier periods should not change between updates. Compare the two XERs (<a href="/guides/compare-p6-schedule-updates">how</a>).</li>
-<li><strong>Critical path.</strong> It runs continuously from the data date to project completion, through real work rather than LOEs or constraints (<a href="/dcma/critical-path-test">critical path test</a>).</li>
-<li><strong>CPLI and BEI.</strong> Below 0.95 means the remaining path is not achievable as planned, or work is falling behind the baseline (<a href="/tools/cpli-calculator">CPLI</a>, <a href="/tools/bei-calculator">BEI</a>).</li>
-<li><strong>Procurement and owner activities.</strong> Submittals, review periods, fabrication and delivery are scheduled, and the owner’s own review durations match the contract.</li>
-<li><strong>Narrative.</strong> The written narrative explains the changes you can see in the file. If the finish moved, the narrative should say why.</li>
-</ol>
-<h2>Doing it in minutes rather than a day</h2>
-<p>Items 6 to 18 can be measured straight from the XER. <a href="/app">XERcheck</a> runs them in your browser without uploading the file, lists the activities behind each finding, and can compare this month’s update with last month’s. That leaves your time for the judgement calls: whether the logic reflects how the work will really be built.</p>`,
+<p class="small muted">Menu names on the portal change from time to time, but GSTR-2B always sits with the returns for the period.</p>
+<h2>Excel or JSON?</h2>
+<ul><li><strong>JSON</strong> is the most reliable input for software. It is complete and structured, and 2Bmatch reads it directly.</li>
+<li><strong>Excel</strong> is easier to look at. 2Bmatch reads the B2B, B2BA, B2B-CDNR and B2B-CDNRA sheets and finds the columns automatically.</li>
+<li>If the portal gives you a ZIP file, you do not need to unzip it: drop the ZIP straight into 2Bmatch.</li></ul>
+<h2>Reconciling a quarter or a year</h2>
+<p>Download every month and drop them all in together. Invoices that suppliers reported late are then matched instead of showing as missing.</p>
+${cta('Drop your GSTR-2B download and reconcile it')}`,
   },
   {
-    slug: 'total-float-vs-free-float-p6',
-    title: 'Total float vs free float in Primavera P6 (with examples)',
-    description: 'The difference between total float and free float, how P6 calculates each, why total float can be negative, and which one to use when assessing delay.',
+    slug: 'export-purchase-register-tally-busy-zoho',
+    title: 'Export your purchase register from Tally, Busy or Zoho Books for GST reconciliation',
+    description: 'Which columns a purchase register needs for GSTR-2B reconciliation (supplier GSTIN, supplier invoice number and date, taxable value, IGST, CGST, SGST) and how to export them from common accounting software.',
     body: `
-<p><strong>Total float</strong> is how long an activity can slip before it delays the project finish, or a constrained date. <strong>Free float</strong> is how long it can slip before it delays the early start of any successor. Free float is always less than or equal to total float.</p>
-<h2>How P6 calculates them</h2>
-<ul><li><strong>Total float</strong> = late finish − early finish, or late start − early start. In <em>Project › Settings</em> (or the schedule options) you choose whether P6 reports start float, finish float, or the smaller of the two.</li>
-<li><strong>Free float</strong> = the earliest early start of the successors (adjusted for relationship type and lag) − the activity’s early finish.</li></ul>
-<p>In an XER file both are stored in hours (<code>total_float_hr_cnt</code>, <code>free_float_hr_cnt</code>). Divide by the hours per day of the activity’s calendar to get days.</p>
-<h2>A simple example</h2>
-<p>Activity A (5 days) and activity B (3 days) both lead into C. A and C are on the longest path. B can slip 2 days before it delays C, so B has <em>free float</em> = 2. If C itself has 10 days of total float to the project finish, B has <em>total float</em> = 12.</p>
-<h2>Why total float goes negative</h2>
-<p>Total float becomes negative when a constraint, usually a contract milestone with a “finish on or before” constraint, is earlier than the date the logic can achieve. −10 days means the milestone is forecast 10 working days late. See <a href="/dcma/negative-float">negative float</a>.</p>
-<h2>Why high total float is suspicious</h2>
-<p>Large total float, beyond about two months, usually means an activity has no real successor, so nothing downstream depends on it. DCMA flags this as <a href="/dcma/high-float">high float</a>.</p>
-<h2>Which one to use</h2>
-<ul><li>Use <strong>total float</strong> to judge whether a delay affects completion or a milestone, and to define the critical path when there is a single finish.</li>
-<li>Use <strong>free float</strong> to see whether a delay affects the next trade. It is also the basis of P6’s multiple float paths option.</li>
-<li>When there are several constraints and calendars, use the <a href="/guides/critical-path-in-p6">longest path</a> rather than a total float threshold.</li></ul>
-<p><a href="/app">Check the float distribution of any XER</a>: XERcheck charts it and lists activities with negative or excessive float.</p>`,
+<p class="lead">Any purchase register works if it has one row per purchase document and these columns. The column names do not matter: 2Bmatch recognises the usual names and lets you correct any it misses.</p>
+<h2>Columns you need</h2>
+<ul><li><strong>Supplier GSTIN</strong> (essential)</li><li><strong>Supplier's invoice number</strong> (essential: the supplier's number, not your voucher number)</li><li>Invoice date</li><li>Taxable value</li><li>IGST, CGST, SGST/UTGST and cess. Separate columns per rate (for example "Input CGST 9%" and "Input CGST 6%") are fine: they are added together.</li><li>Optional: supplier name, voucher type (so purchase returns are recognised) and invoice value</li></ul>
+<h2>TallyPrime / Tally.ERP 9</h2>
+<ol><li>Open <strong>Purchase Register</strong> for the period.</li>
+<li>Switch to a columnar or detailed view that shows the party GSTIN/UIN, the supplier invoice number and date, and the tax ledgers.</li>
+<li>Use <strong>Export</strong> (Alt+E) and choose Excel (.xlsx) or CSV.</li></ol>
+<p>If supplier invoice numbers are not in the register, check that they are entered in the purchase vouchers ("Supplier Invoice No."). Reconciliation depends on them.</p>
+<h2>Busy, Marg and others</h2>
+<p>Use the GST purchase register or a purchase book report that shows GSTIN and supplier bill number, and export to Excel or CSV. Old <code>.xls</code> files need re-saving as <code>.xlsx</code> or CSV.</p>
+<h2>Zoho Books, QuickBooks, ERPNext, SAP</h2>
+<p>Export the bills (purchase invoices) report with vendor GSTIN, bill number, bill date, sub-total and tax breakdown.</p>
+<h2>Tips</h2>
+<ul><li>Export the same period as your GSTR-2B, or more: you can filter by month inside 2Bmatch.</li>
+<li>Include debit notes or purchase returns. 2Bmatch matches them against the supplier's credit notes.</li>
+<li>Remove nothing. Totals rows and repeated headers are skipped automatically.</li></ul>
+${cta('Try it with your register')}`,
   },
   {
-    slug: 'critical-path-in-p6',
-    title: 'How to find the critical path in P6: longest path vs total float',
-    description: 'Two ways P6 defines critical activities, when they disagree, how to trace the driving path, and how to test that the critical path is real.',
+    slug: 'supplier-not-filed-gstr-1',
+    title: 'Supplier has not filed GSTR-1? How to follow up and protect your ITC',
+    description: 'What to do when a purchase is missing from GSTR-2B because the supplier has not filed or reported it: how to follow up, when you can claim ITC, and the time limit to watch.',
     body: `
-<p>P6 can mark activities as critical in two ways, set in <em>Tools › Schedule › Options</em>:</p>
-<ul><li><strong>Total float ≤ a threshold</strong> (often 0). Simple, but it breaks with multiple calendars, constraints or negative float, where many activities can share the same float without being on one path.</li>
-<li><strong>Longest path.</strong> P6 traces back from the project finish through driving relationships. This is the path that actually determines the finish date, and it is the better definition for most projects.</li></ul>
-<h2>When they disagree</h2>
-<p>Typical causes:</p>
-<ul><li>Different calendars, such as a 5-day path feeding a 7-day path. The float on each differs even though both drive.</li>
-<li>Constraints that create negative float on a branch that does not drive the finish.</li>
-<li>Open-ended activities with the option <em>“Make open-ended activities critical”</em> switched on.</li></ul>
-<h2>Tracing the driving path</h2>
-<p>Use the <em>Longest Path</em> filter, or show the <em>Driving</em> column on the Relationships tab and follow driving predecessors back from the finish. For a near-critical view, use <em>Calculate multiple float paths</em> under the advanced schedule options.</p>
-<h2>Testing that it is real (DCMA check 12)</h2>
-<p>The <a href="/dcma/critical-path-test">critical path test</a> adds a large delay to an activity on the critical path and checks that the project finish moves by the same amount. If it does not, the path is broken by a constraint, an open end or a lag. XERcheck runs this test automatically.</p>
-<h2>What a credible critical path looks like</h2>
-<ul><li>It starts at the data date and runs continuously to completion.</li>
-<li>It goes through real work, not LOE, hammock or summary activities.</li>
-<li>It is not driven by a constraint mid-way.</li>
-<li>It makes sense to someone who knows the job: long-lead procurement, key structures, commissioning.</li></ul>
-<p><a href="/app">Run the critical path test on your XER</a>, free, without uploading the file.</p>`,
+<p class="lead">If a supplier has not reported your invoice in GSTR-1 or IFF, it is not in your GSTR-2B, and you cannot claim the ITC yet. The money is not lost. It is delayed, and it becomes lost only if the supplier never reports it before the time limit.</p>
+<h2>What to do</h2>
+<ol><li><strong>Confirm it is really missing.</strong> Check the next months' GSTR-2B (the supplier may have filed late), other GSTINs of the same supplier (same PAN), and whether it was reported as B2C.</li>
+<li><strong>Write to the supplier</strong> with the invoice number, date, taxable value and GST, and ask them to report it in their next GSTR-1/IFF. A clear list per supplier gets results faster than a phone call. 2Bmatch drafts these messages for each supplier from your reconciliation.</li>
+<li><strong>Do not claim the ITC</strong> in GSTR-3B until the invoice appears in GSTR-2B.</li>
+<li><strong>Claim it in the month it appears</strong>, within the section 16(4) time limit (generally 30 November after the end of the financial year, or the annual return date if earlier). See <a href="/guides/section-16-4-itc-time-limit">ITC time limit</a>.</li>
+<li><strong>Use the commercial lever.</strong> Many businesses hold the GST part of the payment until the invoice appears in GSTR-2B. Put this in your purchase terms.</li></ol>
+<h2>Track repeat offenders</h2>
+<p>A supplier-wise view of ITC at risk, month after month, shows which suppliers consistently file late. That is useful for vendor rating and payment terms.</p>
+${cta('Find every supplier who has not reported your invoices')}`,
   },
   {
-    slug: 'dcma-14-point-excel-template',
-    title: 'DCMA 14-point assessment in Excel: template vs automated check',
-    description: 'How to run the DCMA 14-point schedule assessment in Excel from a P6 export, the formulas for each metric, where spreadsheets go wrong, and a faster alternative.',
+    slug: 'section-16-2-aa-rule-36-4',
+    title: 'Section 16(2)(aa) and Rule 36(4): why your ITC must match GSTR-2B',
+    description: 'From 1 January 2022, ITC is available only for invoices and debit notes communicated in GSTR-2B. What section 16(2)(aa) and the amended rule 36(4) mean in practice for monthly GSTR-3B.',
     body: `
-<p>Many planners run the <a href="/dcma-14-point-assessment">DCMA 14-point assessment</a> in a spreadsheet: export activities and relationships from P6, paste them in, and let formulas count. It works, but it is slow and easy to get subtly wrong.</p>
-<h2>What you need to export</h2>
-<ul><li><strong>Activities:</strong> ID, status, type, remaining and original duration, total float, start, finish, actual dates, constraint type, and baseline start and finish.</li>
-<li><strong>Relationships:</strong> predecessor, successor, type and lag.</li>
-<li><strong>Resources:</strong> assignments per activity (for check 10).</li></ul>
-<h2>The formulas</h2>
-<table><thead><tr><th>Check</th><th>Count</th><th>Divide by</th><th>Pass</th></tr></thead><tbody>
-<tr><td>1 Logic</td><td>Incomplete activities without predecessor or successor</td><td>Incomplete activities</td><td>≤ 5%</td></tr>
-<tr><td>2 Leads</td><td>Relationships with lag &lt; 0</td><td>Relationships</td><td>0%</td></tr>
-<tr><td>3 Lags</td><td>Relationships with lag &gt; 0</td><td>Relationships</td><td>≤ 5%</td></tr>
-<tr><td>4 Relationship types</td><td>FS relationships</td><td>Relationships</td><td>≥ 90%</td></tr>
-<tr><td>5 Hard constraints</td><td>Activities with Start On, Start On or Before, Finish On, Finish On or Before or Mandatory constraints</td><td>Incomplete activities</td><td>≤ 5%</td></tr>
-<tr><td>6 High float</td><td>Total float &gt; 44 working days</td><td>Incomplete activities</td><td>≤ 5%</td></tr>
-<tr><td>7 Negative float</td><td>Total float &lt; 0</td><td>Incomplete activities</td><td>0%</td></tr>
-<tr><td>8 High duration</td><td>Remaining duration &gt; 44 working days</td><td>Incomplete activities</td><td>≤ 5%</td></tr>
-<tr><td>9 Invalid dates</td><td>Actuals after or forecasts before the data date</td><td>Activities</td><td>0%</td></tr>
-<tr><td>10 Resources</td><td>Activities with duration and no resources or cost</td><td>Incomplete activities</td><td>0%</td></tr>
-<tr><td>11 Missed tasks</td><td>Baseline finish ≤ data date and not finished on time</td><td>Activities due</td><td>≤ 5%</td></tr>
-<tr><td>12 CP test</td><td colspan="2">Delay a critical activity; finish moves by the same amount</td><td>Pass</td></tr>
-<tr><td>13 CPLI</td><td colspan="2">(Critical path length + total float) ÷ critical path length</td><td>≥ 0.95</td></tr>
-<tr><td>14 BEI</td><td colspan="2">Completed activities ÷ activities with baseline finish ≤ data date</td><td>≥ 0.95</td></tr>
-</tbody></table>
-<h2>Where spreadsheets go wrong</h2>
-<ul><li><strong>Units.</strong> P6 exports durations and float in hours or in the user’s display units. With mixed calendars, “44 days” differs per calendar.</li>
-<li><strong>Population.</strong> Milestones, LOE and WBS summaries should usually be excluded, and completed activities excluded from most checks.</li>
-<li><strong>Check 12.</strong> The critical path test cannot be done with a formula. It needs a forward pass.</li>
-<li><strong>Baseline.</strong> Checks 11 and 14 need the baseline dates. If the export has none, they are silently wrong.</li>
-<li><strong>Time.</strong> Re-doing it every month for every project takes hours.</li></ul>
+<p class="lead">Two changes that took effect on <strong>1 January 2022</strong> made reconciliation with GSTR-2B a monthly necessity rather than a year-end exercise.</p>
+<h2>Section 16(2)(aa) of the CGST Act</h2>
+<p>This clause, inserted by the Finance Act 2021, adds a condition for ITC: the details of the invoice or debit note must have been furnished by the supplier in their outward supply statement (GSTR-1/IFF) and <strong>communicated to you</strong>, which in practice means it appears in your GSTR-2B.</p>
+<h2>Rule 36(4) of the CGST Rules</h2>
+<p>Before 2022, rule 36(4) allowed a provisional margin of ITC over what suppliers had reported (20%, then 10%, then 5%). From 1 January 2022 the rule was amended to remove the margin: ITC on supplies that suppliers must report is restricted to what appears in GSTR-2B.</p>
+<h2>What this means each month</h2>
+<ul><li>ITC in GSTR-3B should not exceed the eligible ITC in GSTR-2B (plus items outside GSTR-2B, such as imports via the bill of entry data in GSTR-2B and reverse-charge tax you paid yourself).</li>
+<li>An invoice in your books that is not in GSTR-2B is deferred, not claimed.</li>
+<li>Where your books and GSTR-2B disagree on value, claim the lower figure until the difference is resolved.</li>
+<li>Department notices for excess ITC usually compare GSTR-3B with GSTR-2B. A monthly reconciliation on file is your best answer.</li></ul>
+<p class="small muted">This is a summary, not legal advice. Check the current text of the Act and Rules and any later notifications with your tax adviser.</p>
+${cta('Check how much of your ITC is supported by GSTR-2B')}`,
+  },
+  {
+    slug: 'section-16-4-itc-time-limit',
+    title: 'ITC time limit under Section 16(4): last date to claim input tax credit',
+    description: 'The last date to claim ITC for an invoice under section 16(4): 30 November after the end of the financial year or the annual return date, whichever is earlier. With a quick calculator.',
+    body: `
+<p class="lead">For invoices and debit notes, ITC must be claimed by <strong>30 November following the end of the financial year</strong> to which the invoice relates, or by the date of filing the annual return for that year, <strong>whichever is earlier</strong>. This is the position after the Finance Act 2022. Before that, the limit was linked to the September return.</p>
+<h2>Examples</h2>
+<div class="tbl-wrap" style="max-height:none"><table><thead><tr><th>Invoice date</th><th>Financial year</th><th>Last date (if annual return not filed earlier)</th></tr></thead><tbody>
+<tr><td>15 April 2025</td><td>2025-26</td><td>30 November 2026</td></tr>
+<tr><td>28 March 2026</td><td>2025-26</td><td>30 November 2026</td></tr>
+<tr><td>2 April 2026</td><td>2026-27</td><td>30 November 2027</td></tr>
+</tbody></table></div>
+<p>Use the <a href="/tools/itc-time-limit-calculator">ITC time limit calculator</a> for any invoice date.</p>
+<h2>Why it matters for reconciliation</h2>
+<p>Invoices "not in GSTR-2B" become a real loss if suppliers report them after the time limit. Before each September and October, list invoices of the previous financial year that are still missing from GSTR-2B and chase those suppliers first.</p>
+<p class="small muted">Special relaxations apply to some earlier years (for example section 16(5) for FY 2017-18 to 2020-21). Confirm the position for your case with a tax adviser.</p>
+${cta()}`,
+  },
+  {
+    slug: 'gstr-2b-reconciliation-excel',
+    title: 'How to reconcile GSTR-2B in Excel (and where the VLOOKUP method breaks)',
+    description: 'The manual method for GSTR-2B vs purchase register reconciliation in Excel with a concatenated key and VLOOKUP/XLOOKUP, the problems it runs into, and a faster alternative.',
+    body: `
+<p class="lead">Many accountants reconcile GSTR-2B in Excel with a lookup on GSTIN plus invoice number. It works for small, tidy data. Here is the method, and the cases where it gives wrong answers.</p>
+<h2>The manual method</h2>
+<ol><li>Put the GSTR-2B B2B rows and the purchase register rows on two sheets with the same column order.</li>
+<li>Create a key on both sheets: <code>=UPPER(SUBSTITUTE(A2," ",""))&amp;"|"&amp;UPPER(C2)</code> (GSTIN | invoice number).</li>
+<li>Look up each books key in the 2B sheet with <code>XLOOKUP</code> (or <code>VLOOKUP</code>) to bring the 2B taxable value and taxes.</li>
+<li>Compute the differences and flag rows beyond a tolerance, for example ₹1.</li>
+<li>Look up the other way (2B → books) to find what is in 2B but not booked.</li></ol>
+<h2>Where it breaks</h2>
+<ul><li><strong>Invoice number formats:</strong> "INV/26-27/0045" vs "45" never match on a lookup, so both rows look missing.</li>
+<li><strong>Duplicates:</strong> a lookup returns the first hit, so a double-booked invoice looks matched twice.</li>
+<li><strong>Wrong GSTIN, same supplier:</strong> invisible unless you also match on PAN.</li>
+<li><strong>Tax head swaps:</strong> IGST vs CGST+SGST needs separate comparisons per head.</li>
+<li><strong>Credit notes and amendments</strong> live on other sheets (CDNR, B2BA, CDNRA).</li>
+<li><strong>Several months:</strong> late-filed invoices need every month's 2B loaded together.</li>
+<li><strong>Time:</strong> rebuilding this every month for every client is where the hours go.</li></ul>
 <h2>The faster way</h2>
-<p><a href="/app">XERcheck</a> reads the XER directly and handles calendars, units, populations and the forward pass. It returns all 14 metrics with the activities behind each one. Pro users can export the result to Excel, so you keep the spreadsheet for your report without building it by hand.</p>`,
+<p>2Bmatch does the multi-pass match for you: exact key, then number-format-insensitive, then amount and date, then same PAN. It flags duplicates and tax-head swaps, and exports the full result to Excel with a sheet for each status and a supplier-wise summary.</p>
+${cta('Reconcile without building lookups')}`,
   },
+];
+
+export const PILLAR_FAQ = [
+  ['What is GSTR-2B reconciliation?', 'Comparing the purchase invoices in your books with the invoices your suppliers reported, as shown in your GSTR-2B, to confirm the ITC you can claim and find invoices that are missing, different or duplicated.'],
+  ['How often should I reconcile GSTR-2B?', 'Every month, before filing GSTR-3B, because ITC is restricted to what appears in GSTR-2B. Ideally also before the 14th, so you can act in IMS before GSTR-2B is generated.'],
+  ['Is my GST data uploaded to 2Bmatch?', 'No. Files are read and matched by JavaScript in your browser. Only anonymous usage counts are sent to our server, such as "a reconciliation of 120 invoices was run".'],
+  ['Which accounting software does it work with?', 'Any that can export a purchase register to Excel or CSV with supplier GSTIN and invoice number: TallyPrime, Tally.ERP 9, Busy, Marg, Zoho Books, QuickBooks, ERPNext, SAP or a hand-made Excel sheet.'],
+  ['Can I reconcile a full year?', 'Yes. Drop all twelve GSTR-2B files and the full-year register together. Invoices reported late are matched to the month in which they appeared.'],
+  ['Does it replace my CA or my judgement?', 'No. It does the matching and the arithmetic, and suggests the usual action for each case. The decision to claim, defer or reject ITC stays with you and your adviser.'],
 ];

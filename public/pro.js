@@ -1,8 +1,9 @@
 // Licence state, upgrade modal, trials and checkout — shared by /app and /pricing.
 import { track } from '/track.js';
 
-const KEY = 'xc_lic';
-let config = { prices: { proMonthly: 29, proAnnual: 249, teamMonthly: 99 }, checkout: {} };
+const KEY = 'bm_lic';
+let config = { currency: 'INR', prices: { proMonthly: 499, proAnnual: 3999, teamMonthly: 1499 }, checkout: {} };
+const money = (n) => (config.currency === 'INR' ? `₹${Number(n).toLocaleString('en-IN')}` : `$${n}`);
 const listeners = new Set();
 export const onLicenseChange = (fn) => listeners.add(fn);
 
@@ -40,23 +41,23 @@ export function planBadge() {
   const l = license();
   if (!l) return '<button class="btn btn-sm" data-upgrade="badge">Upgrade to Pro</button>';
   const days = l.expiresAt ? Math.max(0, Math.ceil((l.expiresAt - Date.now()) / 864e5)) : null;
-  return `<span class="pill pass">${l.plan === 'team' ? 'Team' : 'Pro'}${l.trial ? ' trial' : ''}${days != null && l.trial ? ` · ${days} day${days === 1 ? '' : 's'} left` : ''}</span>`;
+  return `<span class="pill pass">${l.plan === 'team' ? 'Practice' : 'Pro'}${l.trial ? ' trial' : ''}${days != null && l.trial ? ` · ${days} day${days === 1 ? '' : 's'} left` : ''}</span>`;
 }
 
 // ---------------------------------------------------------------- modal
 const modalHtml = () => `
 <div class="modal" id="upgrade" role="dialog" aria-modal="true" aria-labelledby="upTitle"><div class="card">
   <button class="close" data-close aria-label="Close">×</button>
-  <h2 id="upTitle" style="margin-top:0">Unlock XERcheck Pro</h2>
-  <p class="muted" id="upReason">Full findings, update compare, narrative drafts and Excel/Word exports.</p>
+  <h2 id="upTitle" style="margin-top:0">Unlock 2Bmatch Pro</h2>
+  <p class="muted" id="upReason">Full lists, the Excel report, supplier-wise ITC at risk and supplier follow-up messages.</p>
   <div class="grid3" id="upPlans"></div>
   <div id="buyBox"></div>
   <div class="grid2" style="margin-top:14px">
     <div class="card"><h3 style="margin-top:0">Try Pro free for 7 days</h3><p class="small muted">No card needed. Your key appears instantly and is saved in this browser.</p>
-      <form id="trialForm"><label for="trialEmail">Work email</label><input type="email" id="trialEmail" required placeholder="you@company.com" autocomplete="email">
+      <form id="trialForm"><label for="trialEmail">Work email</label><input type="email" id="trialEmail" required placeholder="you@firm.in" autocomplete="email">
       <label class="small" style="font-weight:400"><input type="checkbox" id="trialConsent"> Email me occasional product updates</label>
       <button class="btn" style="margin-top:8px">Start free trial</button></form><div id="trialMsg"></div></div>
-    <div class="card"><h3 style="margin-top:0">Have a licence key?</h3><form id="keyForm"><label for="licKey">Licence key</label><input type="text" id="licKey" placeholder="XC-XXXXXX-…" autocomplete="off"><button class="btn btn-ghost" style="margin-top:8px">Activate</button></form><div id="keyMsg"></div></div>
+    <div class="card"><h3 style="margin-top:0">Have a licence key?</h3><form id="keyForm"><label for="licKey">Licence key</label><input type="text" id="licKey" placeholder="BM-XXXXXX-…" autocomplete="off"><button class="btn btn-ghost" style="margin-top:8px">Activate</button></form><div id="keyMsg"></div></div>
   </div>
 </div></div>`;
 
@@ -71,7 +72,7 @@ function ensureModal() {
     e.preventDefault();
     const out = m.querySelector('#trialMsg');
     out.innerHTML = '<p class="muted">Starting trial…</p>';
-    const r = await post('/api/trial', { email: m.querySelector('#trialEmail').value, consent: m.querySelector('#trialConsent').checked, sid: sessionStorage.getItem('xc_sid') });
+    const r = await post('/api/trial', { email: m.querySelector('#trialEmail').value, consent: m.querySelector('#trialConsent').checked, sid: sessionStorage.getItem('bm_sid') });
     if (r.ok) { save(r, r.key); out.innerHTML = `<div class="notice">Pro trial active. Your key: <code>${r.key}</code>. Keep it to use Pro on another browser.</div>`; setTimeout(() => m.classList.remove('open'), 2200); }
     else out.innerHTML = `<div class="err">${r.error || 'Could not start the trial.'}</div>`;
   });
@@ -88,15 +89,15 @@ function ensureModal() {
 
 export function planCards(compact = false) {
   const p = config.prices;
-  const card = (key, name, price, per, note, featured) => `<div class="card plan${featured ? ' featured' : ''}"><strong>${name}</strong><div class="price" style="font-size:1.5rem">$${price}<small>${per}</small></div><div class="small muted">${note}</div><button class="btn btn-sm" data-buy="${key}">Choose</button></div>`;
+  const card = (key, name, price, per, note, featured) => `<div class="card plan${featured ? ' featured' : ''}"><strong>${name}</strong><div class="price" style="font-size:1.5rem">${money(price)}<small>${per}</small></div><div class="small muted">${note}</div><button class="btn btn-sm" data-buy="${key}">Choose</button></div>`;
   return card('proMonthly', 'Pro monthly', p.proMonthly, '/mo', 'Cancel any time', true)
     + card('proAnnual', 'Pro annual', p.proAnnual, '/yr', `Save ${Math.round(100 - (100 * p.proAnnual) / (p.proMonthly * 12))}%`, false)
-    + card('teamMonthly', 'Team (5 users)', p.teamMonthly, '/mo', 'Invoice available', false);
+    + card('teamMonthly', 'Practice (5 users)', p.teamMonthly, '/mo', 'For CA firms · invoice available', false);
 }
 
 export function openUpgrade(reason) {
   const m = ensureModal();
-  m.querySelector('#upReason').textContent = reason || 'Full findings, update compare, narrative drafts and Excel/Word exports.';
+  m.querySelector('#upReason').textContent = reason || 'Full lists, the Excel report, supplier-wise ITC at risk and supplier follow-up messages.';
   m.querySelector('#upPlans').innerHTML = planCards();
   m.querySelector('#buyBox').innerHTML = '';
   m.classList.add('open');
@@ -107,9 +108,9 @@ export function startBuy(plan, box) {
   track('checkout_click', { plan });
   if (config.checkout && config.checkout[plan]) { location.href = `/api/checkout?plan=${encodeURIComponent(plan)}`; return; }
   // Checkout not configured yet: capture purchase intent and give immediate access.
-  box.innerHTML = `<div class="card" style="margin-top:14px;border-color:#99d5cc"><h3 style="margin-top:0">Get ${plan === 'teamMonthly' ? 'Team' : 'Pro'}</h3>
-    <p class="small">Online checkout is being set up. Leave your work email and <b>you get full Pro access for 14 days right now</b>. We’ll contact you with payment options (card, or invoice for companies).</p>
-    <form id="intentForm" class="toolbar"><input type="email" id="intentEmail" required placeholder="you@company.com" style="max-width:320px" autocomplete="email"><button class="btn">Get access</button></form><div id="intentMsg"></div></div>`;
+  box.innerHTML = `<div class="card" style="margin-top:14px;border-color:#c7d2fe"><h3 style="margin-top:0">Get ${plan === 'teamMonthly' ? 'Practice' : 'Pro'}</h3>
+    <p class="small">Online checkout is being set up. Leave your work email and <b>you get full Pro access for 14 days right now</b>. We'll contact you with payment options (UPI, card, or bank transfer with a GST invoice for firms).</p>
+    <form id="intentForm" class="toolbar"><input type="email" id="intentEmail" required placeholder="you@firm.in" style="max-width:320px" autocomplete="email"><button class="btn">Get access</button></form><div id="intentMsg"></div></div>`;
   box.querySelector('#intentForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const r = await post('/api/buy-intent', { email: box.querySelector('#intentEmail').value, plan });

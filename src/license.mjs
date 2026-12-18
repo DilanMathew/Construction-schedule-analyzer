@@ -9,7 +9,7 @@ const PROVIDER = (process.env.LICENSE_PROVIDER || '').toLowerCase();
 const DAY = 86400000;
 export const TOKEN_TTL = 3 * DAY;
 
-export function newKey(prefix = 'XC') {
+export function newKey(prefix = 'BM') {
   const b = randomBytes(12).toString('hex').toUpperCase();
   return `${prefix}-${b.slice(0, 6)}-${b.slice(6, 12)}-${b.slice(12, 18)}-${b.slice(18, 24)}`;
 }
@@ -29,7 +29,7 @@ export function verifyToken(token) {
 }
 
 export function createLicense({ plan = 'pro', email = null, days = null, source = 'manual', note = null, key = null }) {
-  const k = key || newKey(source === 'trial' ? 'XT' : 'XC');
+  const k = key || newKey(source === 'trial' ? 'BT' : 'BM');
   q(`INSERT INTO licenses (key, ts, plan, email, expires_at, source, note) VALUES (?,?,?,?,?,?,?)`)
     .run(k, now(), plan, email, days ? now() + days * DAY : null, source, note);
   return k;
@@ -81,8 +81,9 @@ export async function activate(key) {
   key = String(key || '').trim();
   if (key.length < 8 || key.length > 100) return { ok: false, error: 'Invalid licence key.' };
   const local = q('SELECT * FROM licenses WHERE key = ?').get(key);
-  let plan, expiresAt;
+  let plan, expiresAt, isTrial = false;
   if (local) {
+    isTrial = local.source === 'trial';
     if (local.revoked) return { ok: false, error: 'This licence key has been revoked.' };
     if (local.expires_at && local.expires_at < now()) return { ok: false, error: local.source === 'trial' ? 'Your free trial has ended. Upgrade to keep Pro features.' : 'This licence has expired.' };
     plan = local.plan; expiresAt = local.expires_at;
@@ -99,7 +100,6 @@ export async function activate(key) {
   }
   q('UPDATE licenses SET last_check = ?, activations = activations + 1 WHERE key = ?').run(now(), key);
   const exp = Math.min(now() + TOKEN_TTL, expiresAt || Infinity);
-  const isTrial = key.startsWith('XT-');
   return { ok: true, plan, trial: isTrial, expiresAt, token: signToken({ k: key.slice(-6), plan, trial: isTrial, exp }) };
 }
 

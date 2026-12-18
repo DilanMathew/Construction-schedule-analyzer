@@ -13,7 +13,7 @@ export function metrics(days = 30) {
   const uniq = (type) => q('SELECT COUNT(DISTINCT vid) n FROM events WHERE type = ? AND ts >= ?').get(type, since).n;
   const daily = q(`SELECT date(ts/1000,'unixepoch') d,
       COUNT(DISTINCT CASE WHEN type='pageview' THEN vid END) visitors,
-      SUM(type='pageview') pageviews, SUM(type='health_run') analyses, SUM(type='compare_run') compares,
+      SUM(type='pageview') pageviews, SUM(type='recon_run') analyses, SUM(type='export') compares,
       SUM(type='trial_started') trials, SUM(type IN ('checkout_click','checkout_redirect','buy_intent')) checkout
     FROM events WHERE ts >= ? GROUP BY d ORDER BY d`).all(since);
   const topPages = q(`SELECT path, COUNT(*) n, COUNT(DISTINCT vid) u FROM events WHERE type='pageview' AND ts >= ? GROUP BY path ORDER BY n DESC LIMIT 25`).all(since);
@@ -24,13 +24,13 @@ export function metrics(days = 30) {
   const lic = q(`SELECT source, plan, COUNT(*) n, SUM(CASE WHEN revoked=0 AND (expires_at IS NULL OR expires_at > ?) THEN 1 ELSE 0 END) active FROM licenses GROUP BY source, plan`).all(now());
   const paidActive = lic.filter((l) => !['trial', 'manual'].includes(l.source)).reduce((s, l) => s + l.active, 0);
   const visitors = uniq('pageview');
-  const analysers = q(`SELECT COUNT(DISTINCT vid) n FROM events WHERE type IN ('health_run','compare_run') AND ts >= ?`).get(since).n;
+  const analysers = q(`SELECT COUNT(DISTINCT vid) n FROM events WHERE type = 'recon_run' AND ts >= ?`).get(since).n;
   return {
     window_days: days, generated_at: new Date().toISOString(),
     traffic: { visitors, pageviews: count('pageview'), top_pages: topPages, referrers: refs },
     product: {
-      health_runs: count('health_run'), sample_runs: count('sample_run'), compare_runs: count('compare_run'), narrative_views: count('narrative_view'),
-      exports: count('export'), upgrade_modal: count('upgrade_open'), analysers, file_errors: count('file_error'),
+      recon_runs: count('recon_run'), sample_runs: count('sample_run'), files_loaded: count('file_loaded'), followup_copies: count('followup_copy'),
+      exports: count('export'), upgrade_modal: count('upgrade_open'), analysers, file_errors: count('file_error'), mapping_edits: count('mapping_edit'),
     },
     funnel: {
       visitors, analysers, upgrade_views: uniq('upgrade_open'), trials: count('trial_started'), buy_intents: count('buy_intent'),
@@ -51,13 +51,13 @@ export function adminPage() {
   const k = (l, v, sub = '') => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
   const tbl = (rows, cols) => rows.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted">None yet.</p>';
   const maxV = Math.max(1, ...m.daily.map((d) => d.visitors));
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>XERcheck — Operator dashboard</title><link rel="stylesheet" href="/styles.css?v=6"></head><body><main class="wrap-wide">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>2Bmatch: operator dashboard</title><link rel="stylesheet" href="/styles.css?v=7"></head><body><main class="wrap-wide">
 <h1>Operator dashboard <span class="small muted">last 30 days · ${esc(m.generated_at)}</span></h1>
 <div class="notice">All figures are measured, not projected. Revenue counts only payments reported by the payment provider’s webhooks (provider: <b>${esc(m.config.license_provider)}</b>; checkout links configured: ${Object.entries(m.config.checkout_configured).map(([a, b]) => `${a} ${b ? '✅' : '❌'}`).join(' · ')}).</div>
 <h2>Revenue</h2><div class="grid4">${k('Collected (30d)', `$${m.revenue.collected_usd_window}`, `≈ ₹${m.revenue.collected_inr_window.toLocaleString('en-IN')}`)}${k('Paid licences active', m.revenue.paid_licences_active)}${k('Payment events', m.revenue.payment_events)}${k('Target', '₹1,00,000/mo', `${Math.round(100 * m.revenue.collected_inr_window / 100000)}% of target`)}</div>
-<h2>Funnel</h2><div class="grid4">${k('Visitors', m.funnel.visitors)}${k('Ran an analysis', m.funnel.analysers, `${m.funnel.visitor_to_analyser_pct}% of visitors`)}${k('Saw upgrade', m.funnel.upgrade_views)}${k('Trials started', m.funnel.trials)}${k('Buy intents', m.funnel.buy_intents)}${k('Checkout clicks', m.funnel.checkout_clicks)}${k('Licence activations', m.funnel.activations)}${k('File errors', m.product.file_errors)}</div>
-<h2>Usage</h2><div class="grid4">${k('Health checks', m.product.health_runs, `${m.product.sample_runs} on sample`)}${k('Compares', m.product.compare_runs)}${k('Narratives viewed', m.product.narrative_views)}${k('Exports', m.product.exports)}</div>
-<h2>Daily</h2>${m.daily.length ? m.daily.map((d) => `<div class="bar"><span style="width:90px">${d.d}</span><span class="b" style="width:${Math.round(300 * d.visitors / maxV)}px"></span><span>${d.visitors} visitors · ${d.analyses} checks · ${d.compares} compares · ${d.trials} trials · ${d.checkout} checkout</span></div>`).join('') : '<p class="muted">No traffic yet.</p>'}
+<h2>Funnel</h2><div class="grid4">${k('Visitors', m.funnel.visitors)}${k('Ran a reconciliation', m.funnel.analysers, `${m.funnel.visitor_to_analyser_pct}% of visitors`)}${k('Saw upgrade', m.funnel.upgrade_views)}${k('Trials started', m.funnel.trials)}${k('Buy intents', m.funnel.buy_intents)}${k('Checkout clicks', m.funnel.checkout_clicks)}${k('Licence activations', m.funnel.activations)}${k('File errors', m.product.file_errors)}</div>
+<h2>Usage</h2><div class="grid4">${k('Reconciliations', m.product.recon_runs, `${m.product.sample_runs} on sample`)}${k('Files loaded', m.product.files_loaded, `${m.product.mapping_edits} column edits`)}${k('Follow-ups copied', m.product.followup_copies)}${k('Excel exports', m.product.exports)}</div>
+<h2>Daily</h2>${m.daily.length ? m.daily.map((d) => `<div class="bar"><span style="width:90px">${d.d}</span><span class="b" style="width:${Math.round(300 * d.visitors / maxV)}px"></span><span>${d.visitors} visitors · ${d.analyses} reconciliations · ${d.compares} exports · ${d.trials} trials · ${d.checkout} checkout</span></div>`).join('') : '<p class="muted">No traffic yet.</p>'}
 <div class="grid2"><div><h2>Top pages</h2>${tbl(m.traffic.top_pages, ['path', 'n', 'u'])}</div><div><h2>Referrers</h2>${tbl(m.traffic.referrers, ['src', 'u'])}</div></div>
 <h2>Licences</h2>${tbl(m.licences, ['source', 'plan', 'n', 'active'])}
 <h2>Recent payments</h2>${tbl(m.revenue.recent_payments, ['provider', 'event', 'amount_cents', 'currency', 'email'])}

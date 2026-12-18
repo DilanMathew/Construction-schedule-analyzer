@@ -2,8 +2,8 @@
 
 ## Hosting
 
-- **Railway**, one service built from this repo (`claude/xercheck` branch). It starts with `npm start` and needs Node 22 (`.nvmrc`, `engines`).
-- **Volume** mounted at `/data`, with `DATA_DIR=/data`. SQLite lives there (`xercheck.db`).
+- **Railway**, project `2bmatch`, service `2bmatch-web`, built from this repo's `claude/2bmatch` branch. It starts with `npm start` and needs Node 22 (`.nvmrc`, `engines`). XERcheck is a separate Railway project built from `claude/xercheck`.
+- **Volume** mounted at `/data`, with `DATA_DIR=/data`. SQLite lives there (`app.db`, or `DB_FILE`).
 - **Health check:** `GET /api/health` returns `{"ok":true,...}`.
 - **Operator dashboard:** `/admin`. Browser login is Basic auth with any username and `ADMIN_TOKEN` as the password; `/api/admin/metrics` also accepts `Authorization: Bearer <ADMIN_TOKEN>`.
 
@@ -14,11 +14,12 @@
 | `ADMIN_TOKEN` | yes | Admin dashboard password. Long random string. Never commit. |
 | `TOKEN_SECRET` | yes | HMAC key for short-lived Pro tokens. Long random string. |
 | `DATA_DIR` | yes on Railway | `/data` (the volume). |
-| `PUBLIC_URL` | yes | Canonical origin, e.g. `https://xercheck.up.railway.app` (no trailing slash). |
+| `PUBLIC_URL` | yes | Canonical origin, e.g. `https://2bmatch-web-production.up.railway.app` (no trailing slash). |
 | `METRICS_SINCE` | no | ISO time; the dashboard ignores events before it (set at launch to drop our own test traffic). |
 | `USD_INR` | no | FX rate for the ₹ revenue figure on the dashboard (default 85). |
 | `OPERATOR_NAME` | no | Legal/trading name shown in the footer and terms. |
-| `PRICE_PRO_MONTHLY`, `PRICE_PRO_ANNUAL`, `PRICE_TEAM_MONTHLY` | no | Displayed prices in USD (defaults 29 / 249 / 99). |
+| `PRICE_CURRENCY` | no | `INR` (default) or `USD`. |
+| `PRICE_PRO_MONTHLY`, `PRICE_PRO_ANNUAL`, `PRICE_TEAM_MONTHLY` | no | Displayed prices (defaults ₹499 / ₹3,999 / ₹1,499; Team is shown as "Practice"). |
 | `LICENSE_PROVIDER` | for sales | `dodo`, `lemonsqueezy` or `gumroad`. |
 | `CHECKOUT_PRO_MONTHLY`, `CHECKOUT_PRO_ANNUAL`, `CHECKOUT_TEAM_MONTHLY` | for sales | Hosted checkout URLs from the provider. While unset, "Buy" opens a form that records the lead and issues a 14-day manual key. |
 | `DODO_ENV` | Dodo | `test` or `live` (default `live`). |
@@ -28,13 +29,13 @@
 
 ## Turning on payments (needs the owner: KYC and payout account)
 
-The owner must do this step: a merchant of record requires identity verification and a bank account for payouts. Recommended: **Dodo Payments**. It onboards Indian sellers, sells globally in USD, handles VAT/GST as merchant of record, and issues licence keys. Lemon Squeezy or Gumroad work the same way here.
+The owner must do this step: a merchant of record requires identity verification and a bank account for payouts. Recommended: **Dodo Payments**. It onboards Indian sellers, handles tax as merchant of record and issues licence keys. Before committing, check in its dashboard that INR pricing and UPI are offered for Indian buyers. Lemon Squeezy or Gumroad work the same way here. Razorpay suits Indian buyers best but issues no licence keys; it would need a small integration (payment-link webhook → `createLicense`), so ask the operator to build it if you choose Razorpay.
 
 1. Create the account and finish KYC.
 2. Create three subscription products with licence keys enabled:
-   - Pro monthly at $29.
-   - Pro annual at $249.
-   - Team monthly at $99, with an activation limit of 5.
+   - Pro monthly at ₹499.
+   - Pro annual at ₹3,999.
+   - Practice (Team) monthly at ₹1,499, with an activation limit of 5. Put "Team" or "Practice" in the product name so the plan is recognised.
 3. Copy each product's hosted checkout link into `CHECKOUT_PRO_MONTHLY`, `CHECKOUT_PRO_ANNUAL` and `CHECKOUT_TEAM_MONTHLY`. Set `LICENSE_PROVIDER=dodo`.
 4. Add a webhook to `https://<PUBLIC_URL>/api/webhooks/dodo` for payment and subscription events, and put its secret in `DODO_WEBHOOK_SECRET`.
 5. Buy once in test mode (`DODO_ENV=test`), confirm the payment appears on `/admin`, then switch to live.
@@ -47,10 +48,10 @@ Revenue on the dashboard comes **only** from verified webhook events, with refun
 
 ## Daily checks (automated)
 
-A scheduled task fetches `/api/health` and `/api/admin/metrics` once a day and appends a line to `docs/OPS-LOG.md`.
+A scheduled task fetches `/api/health` and `/api/admin/metrics` once a day and writes the figures to the owner's private HQ doc (the repo is public, so running figures stay out of it).
 
 ## Incident basics
 
 - **Site down:** check Railway deployment logs, then redeploy the last good commit.
-- **Database corrupted:** the volume holds only analytics, leads and licence records. Paid licences can be re-validated with the provider, so restart with an empty DB if needed. Do not delete the volume without a backup.
+- **Database corrupted:** the volume holds only analytics, leads and licence records. It never holds GST data. Paid licences can be re-validated with the provider, so restart with an empty DB if needed. Do not delete the volume without a backup.
 - **Leaked admin token:** rotate `ADMIN_TOKEN` and `TOKEN_SECRET` in Railway. Existing Pro tokens re-validate within 3 days.

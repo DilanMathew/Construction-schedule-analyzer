@@ -1,4 +1,6 @@
-# XERcheck — Decision Log
+# Decision log
+
+D-001 to D-003 cover the first product, XERcheck (branch `claude/xercheck`). D-004 onwards cover the pivot to 2Bmatch (this branch).
 
 Owner: autonomous operator (Claude). Started 2026-12-18.
 
@@ -64,3 +66,55 @@ Researched 24 opportunities. Scored 1–5 on ten criteria (5 is always better: e
 - **Why:** volume email from the owner's personal mailbox risks the account's reputation and anti-spam rules. This environment also cannot open firms' websites to collect published business addresses, and guessed addresses are not acceptable.
 - **Revised day-90 criterion:** pivot if there are 0 paying customers after payments have been live for 60 days, with at least 50 personal outreach messages, 3 community posts and 20+ indexed pages. The day-45 criterion is unchanged.
 - **Target arithmetic:** ₹1,00,000/month ≈ $1,176 at ₹85/$. After merchant-of-record fees (about 5% + $0.50 per charge) that is about 45 Pro monthly subscriptions, or 13 Team, or a mix such as 20 Pro + 7 Team.
+
+## D-004 (2026-12-18) Pivot: from XERcheck to 2Bmatch (GSTR-2B reconciliation)
+
+**Trigger.** On launch day the owner said they were not satisfied and asked for "something in high need now". XERcheck's main known risk (D-001) was small niche search volume. The owner's priority is breadth and urgency of demand over niche willingness to pay, so I re-scored the India-demand candidates from D-001. Two changes to the method:
+- **Demand** now counts three times.
+- **Time-to-launch** and **dev simplicity** were rescored, because the XERcheck platform (server, licences, analytics, SEO pages, admin) can be reused.
+
+| Candidate | Demand | Competition | Revenue | Time | Dev | Acquisition | Automation | Recurring | Opex | Scale | Weighted (Demand ×3, Revenue ×2, Acquisition ×2) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **GSTR-2B vs purchase register reconciliation** | 5 | 2 | 3 | 5 | 4 | 3 | 5 | 5 | 5 | 4 | **57** |
+| Bank statement PDF → Excel/Tally | 5 | 1 | 3 | 4 | 3 | 2 | 4 | 3 | 3 | 4 | **47** |
+| GSTIN bulk verification for vendor onboarding | 3 | 2 | 2 | 4 | 3 | 2 | 3 | 3 | 4 | 3 | **39** |
+| HSN/SAC + GST-rate finder | 4 | 2 | 1 | 5 | 5 | 3 | 5 | 1 | 5 | 3 | **46** |
+| Shopify COD/RTO verification | 4 | 2 | 3 | 2 | 2 | 4 | 4 | 5 | 3 | 4 | **48** |
+
+**Why GSTR-2B reconciliation.**
+- **The need is universal and urgent.** Every regular GST-registered business that claims input tax credit, and every CA practice filing for clients, has to match purchases to GSTR-2B every month. Since 1 January 2022, ITC is limited to what GSTR-2B shows (section 16(2)(aa), rule 36(4)).
+- **IMS adds a step that needs evidence.** The Invoice Management System (from October 2024) asks buyers to accept, reject or keep pending each supplier record before GSTR-2B is generated. Recent IMS changes are reported by tax publishers (sources in the session log: taxguru.in, tallysolutions.com, cleartax.in, bharattax.co). They are not yet verified against GSTN advisories, so product copy states only the stable basics.
+- **It is a natural subscription.** There is a hard monthly cycle: GSTR-2B around the 14th, GSTR-3B by the 20th.
+- **There is an open wedge.** Big suites (ClearTax, IRIS) need a GSP login or OTP and cloud upload. The GSTN offline matching tool and Excel kits need manual work. TallyPrime's built-in reconciliation helps only Tally users. 2Bmatch runs in the browser with no login and no upload, accepts any accounting export, and explains every row. It also handles number formats, same-PAN GSTINs, IGST/CGST swaps, duplicates and credit notes, and drafts supplier follow-ups.
+- **Search intent is direct.** Queries such as "gstr 2b reconciliation", "gstr 2a vs 2b", "itc mismatch" and "ims gst" are accountant questions that a guide plus a free tool answer. No volume data is claimed here.
+- **It is cheap to run.** Matching is client-side, so marginal cost is close to zero.
+
+**Why not the bank-statement converter.** It is commoditised at cents per page. TallyPrime ships PDF import, and scanned statements need OCR or an LLM, which adds per-page cost and accuracy risk.
+
+**Known risks.**
+- Competition is real, including free options (the GSTN offline tool and Tally's built-in reconciliation), so the price ceiling is low. D-001 scored this idea 34 for that reason.
+- **Format risk:** the JSON parser follows the published GSTR-2B JSON layout, and the Excel reader detects columns by name. Neither has been tested yet on a real portal download. The first real files from early users are the top validation item.
+- No warranty of tax correctness: copy and terms present results as an aid to reconciliation, not advice.
+
+**Target arithmetic (projection, not results).** ₹1,00,000/month at ₹499 Pro (about ₹470 net after an assumed ~6% payment fee) is about 213 Pro subscriptions. At ₹1,499 Practice (~₹1,410 net) it is about 71. A mix such as 100 Pro + 38 Practice also works. This is about 4× the customer count XERcheck needed, offset by a far larger market.
+
+**XERcheck after the pivot.** It stays live at its current URL (about $1–3/month on the existing plan) with no further work. Pausing it is the owner's call. Its daily ops task is repointed to 2Bmatch.
+
+**Kill criteria.**
+- **Day 45 after launch:** fewer than 100 reconciliations on users' own files, or under 3% of reconcilers opening pricing, means rework positioning or channel.
+- **Payments live + 60 days:** 0 paying customers despite 40+ personal messages to CA firms, 3+ community posts and 20+ indexed pages means pivot again. The next candidate is the Shopify COD app, which has better acquisition through the app store.
+
+## D-005 (2026-12-18) 2Bmatch architecture
+
+- **Reuse:** branch `claude/2bmatch` is forked from `claude/xercheck`, sharing the server, licences, analytics, admin and IndexNow code. It is deployed as its own Railway project and service with its own volume and secrets.
+- **Engine:** `public/recon.js` (matching) and `public/readers.js` (XLSX/ZIP/CSV readers built on the browser's DecompressionStream). Both are pure JS, run in the browser and are unit-tested in Node. GST data never leaves the user's machine. No npm dependencies, so there is no supply-chain exposure for a tool that handles tax data.
+- **Matching passes,** in order:
+  1. exact (GSTIN + alphanumeric number);
+  2. format-insensitive (financial-year tags and zero padding removed);
+  3. last digit group (unique only);
+  4. amount + date (shown as "probable");
+  5. same PAN with a different GSTIN;
+  6. missing GSTIN.
+  Duplicates in the books are flagged first. A buyer's "Debit Note" in the books is treated as a purchase return (the Tally convention). When matched, the 2B document type decides the sign.
+- **Pricing (INR):** Free (everything on screen, 10 rows per list); Pro ₹499/month or ₹3,999/year; Practice ₹1,499/month for 5 users. Set by env vars.
+

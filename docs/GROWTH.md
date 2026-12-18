@@ -1,35 +1,37 @@
-# Growth
+# Growth: 2Bmatch
 
 Contacts and prospect lists stay out of this public repo. They are in the owner's private HQ doc.
 
 ## Channels, in order of expected return per hour
 
-1. **Search: long-tail P6 and DCMA queries.** Pages are server-rendered, in a sitemap, and pushed to IndexNow on every deploy. Google needs Search Console (owner step).
-2. **Communities.** Planning Planet, r/Primavera, LinkedIn. The owner posts; each post discloses that the tool is ours.
-3. **Direct to specialist planning firms.** One personal message per firm through its contact form or LinkedIn, plus at most one follow-up. No bulk email, no bought lists, no scraping of personal addresses.
-4. **Product-led.** The free health check plus the sample report lead to a 7-day trial without a card, then to Pro/Team.
-5. **Paid ads.** Not until checkout converts organically (≥ 3 paying customers). A budget needs the owner's approval.
+1. **Search.** Accountants search the exact problem: "gstr 2b reconciliation", "gstr 2a vs 2b", "itc mismatch", "ims gst", "gstin validator". Pages are server-rendered, in the sitemap, and pushed to IndexNow on each deploy. Google needs Search Console (owner step). One new guide a week.
+2. **Monthly calendar pushes.** Demand peaks between the 11th and 20th (GSTR-2B around the 14th, GSTR-3B by the 20th). Community posts and messages go out on the 12th–14th.
+3. **CA and accountant communities.** CAclubindia forum, LinkedIn (CA network), r/IndiaTax and r/CharteredAccountantsIndia, and WhatsApp/Telegram CA groups the owner already belongs to. The owner posts; each post says the tool is ours.
+4. **CA firms directly.** One personal message per small or mid CA practice through its published contact route, offering a free Practice month for feedback. At most one follow-up. No bulk email, no bought lists.
+5. **Product-led.** The free reconciliation and the sample lead to a 7-day Pro trial without a card. Supplier follow-up messages sent by users carry no branding (deliberately). Word of mouth comes from usefulness, not spam.
+6. **Paid ads.** Not until checkout converts organically (≥ 5 paying customers). A budget needs the owner's approval.
 
 ## Content backlog (one guide a week; tick when live)
 
-- [ ] Open an XER file without P6: free viewer, export to Excel
-- [ ] P6 monthly update checklist: from data date to narrative
-- [ ] P6 constraint types explained: which are hard, which are soft, and why DCMA cares
-- [ ] LOE activities in P6: use them without breaking the critical path
-- [ ] P6 calendars: common errors that move dates (holidays, hours per day, lag calendar)
-- [ ] Relationship types FS, SS, FF and SF with lag: worked examples
-- [ ] Baselines in P6: assign, compare, and what BEI needs
-- [ ] Float erosion: tracking it month to month
-- [ ] Time impact analysis in P6: the steps and the pitfalls
-- [ ] Windows analysis vs TIA vs as-planned vs as-built
+- [ ] GSTR-3B Table 4: filling ITC from GSTR-2B, line by line
+- [ ] Credit notes in IMS: accept, reject or pending, and the effect on both parties
+- [ ] Reverse charge and ITC: what GSTR-2B shows and what it does not
+- [ ] Import ITC (IMPG/IMPGSEZ) in GSTR-2B
+- [ ] GSTR-1A: how suppliers correct invoices in the same period
+- [ ] Rule 37A: reversing ITC when a supplier has not paid tax
+- [ ] GSTR-9 Table 8A vs books: annual ITC reconciliation
+- [ ] QRMP suppliers and IFF: why invoices appear late in GSTR-2B
+- [ ] Vendor GST compliance: holding the GST portion until 2B shows it
+- [ ] TallyPrime GSTR-2B reconciliation vs a standalone tool
 
-Each guide must be accurate, at least 600 words, link 2 to 4 metric pages, end with the free-check call to action, and pass `npm test` plus the link crawl before it is pushed.
+Each guide must be accurate, state law only where well established (pointing to GSTN/CBIC for current rules), end with the tool call-to-action, and pass `npm test` plus a link crawl before it is pushed.
 
 ## Experiments
 
 | ID | Start | Hypothesis | Metric | Result |
 | --- | --- | --- | --- | --- |
-| E1 | 2026-12-18 | Launch posts in 3 communities bring 150+ visitors in 14 days | Visitors by utm_source | Waiting for owner to post |
-| E2 | 2026-12-18 | 11 specialist firms contacted produce 2+ feedback calls | Replies, keys issued | Waiting for owner |
-| E3 | 2026-12-18 | IndexNow plus 33 pages produce first organic visits within 30 days | Visitors with search referrer | Running |
-| E4 | after payments | 7-day trial converts ≥ 5% to paid | trial → payment webhook | Blocked: payments not set up |
+| G1 | launch | 3 community posts timed for the 12th–14th bring 200+ visitors in 14 days | Visitors by utm_source | Waiting for owner to post |
+| G2 | launch | 15 personal messages to CA practices produce 3+ real-file feedback sessions | Replies, Practice keys issued | Waiting for owner |
+| G3 | launch | 20 pages plus IndexNow produce first organic visits within 30 days | Visitors with search referrer | Running from deploy |
+| G4 | after payments | The 7-day trial converts ≥ 5% to paid | trial → payment webhook | Blocked: payments not set up |
+| G5 | launch | The free "ITC at risk" figure drives upgrades | upgrade_open after recon_run | Running |

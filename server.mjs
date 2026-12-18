@@ -1,12 +1,12 @@
-// XERcheck web server — Node 22, no dependencies.
+// 2Bmatch web server — Node 22, no dependencies.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { q, now } from './src/db.mjs';
 import { activate, createLicense, verifyWebhook, recordWebhook } from './src/license.mjs';
-import { home, appPage, pricing, pillar, metricPage, guidesIndex, guidePage, calculator, simplePage, notFound, sitemap } from './src/pages.mjs';
-import { METRICS, GUIDES } from './src/content.mjs';
+import { home, appPage, pricing, pillar, guidesIndex, guidePage, gstinTool, itcLimitTool, simplePage, notFound, sitemap } from './src/pages.mjs';
+import { GUIDES } from './src/content.mjs';
 import { SITE } from './src/layout.mjs';
 import { adminPage, metrics } from './src/admin.mjs';
 import { INDEXNOW_KEY, submitIfChanged } from './src/indexnow.mjs';
@@ -15,7 +15,8 @@ const PORT = +process.env.PORT || 3000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const PUBLIC = join(process.cwd(), 'public');
 const STARTED = now();
-const MIME = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.xer': 'application/octet-stream', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
+const MIME = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.csv': 'text/csv; charset=utf-8', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+const DOWNLOAD = new Set(['.csv', '.xlsx']);
 const SEC_HEADERS = {
   'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'DENY',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
@@ -63,16 +64,17 @@ function logEvent(req, type, { path = null, ref = null, sid = null, meta = null,
     .run(now(), type, visitorId(req), sid, path, ref, utm.source || null, utm.medium || null, utm.campaign || null, meta ? JSON.stringify(meta).slice(0, 2000) : null);
 }
 
-async function serveStatic(res, pathname) {
+async function serveStatic(res, pathname, url) {
   const p = normalize(join(PUBLIC, decodeURIComponent(pathname)));
   if (!p.startsWith(PUBLIC)) return false;
   try {
     const s = await stat(p); if (!s.isFile()) return false;
     const body = await readFile(p);
     const ext = extname(p);
+    const dl = DOWNLOAD.has(ext) || (ext === '.json' && p.includes('/samples/'));
     send(res, 200, body, MIME[ext] || 'application/octet-stream', {
-      'cache-control': ext === '.xer' ? 'public, max-age=86400' : 'public, max-age=3600',
-      ...(ext === '.xer' ? { 'content-disposition': `attachment; filename="${p.split('/').pop()}"` } : {}),
+      'cache-control': 'public, max-age=3600',
+      ...(dl && url.searchParams.has('download') ? { 'content-disposition': `attachment; filename="${p.split('/').pop()}"` } : {}),
     });
     return true;
   } catch { return false; }
@@ -80,10 +82,9 @@ async function serveStatic(res, pathname) {
 
 // ---------------------------------------------------------------- routes
 const PAGES = new Map([
-  ['/', home], ['/app', appPage], ['/pricing', pricing], ['/dcma-14-point-assessment', pillar], ['/guides', guidesIndex],
-  ['/tools/cpli-calculator', () => calculator('cpli')], ['/tools/bei-calculator', () => calculator('bei')],
+  ['/', home], ['/app', appPage], ['/pricing', pricing], ['/gstr-2b-reconciliation', pillar], ['/guides', guidesIndex],
+  ['/tools/gstin-validator', gstinTool], ['/tools/itc-time-limit-calculator', itcLimitTool],
 ]);
-for (const m of METRICS) PAGES.set(`/dcma/${m.slug}`, () => metricPage(m));
 for (const g of GUIDES) PAGES.set(`/guides/${g.slug}`, () => guidePage(g));
 for (const s of ['security', 'privacy', 'terms', 'contact']) PAGES.set(`/${s}`, () => simplePage(s));
 const pageCache = new Map();
@@ -108,7 +109,7 @@ async function handle(req, res) {
   }
 
   if (path === '/api/config') {
-    return json(res, 200, { prices: SITE.prices, checkout: Object.fromEntries(Object.entries(SITE.checkout).map(([k, v]) => [k, !!v])) });
+    return json(res, 200, { currency: SITE.currency, prices: SITE.prices, checkout: Object.fromEntries(Object.entries(SITE.checkout).map(([k, v]) => [k, !!v])) });
   }
 
   if (path === '/api/checkout' && method === 'GET') {
@@ -180,7 +181,7 @@ async function handle(req, res) {
 
   // ---- Admin
   if (path === '/admin' || path.startsWith('/api/admin/')) {
-    if (!authed(req, url)) { res.writeHead(401, { 'www-authenticate': 'Basic realm="XERcheck admin"', ...SEC_HEADERS }); return res.end('Unauthorized'); }
+    if (!authed(req, url)) { res.writeHead(401, { 'www-authenticate': 'Basic realm="2Bmatch admin"', ...SEC_HEADERS }); return res.end('Unauthorized'); }
     if (path === '/admin') return send(res, 200, adminPage(), 'text/html; charset=utf-8', { 'cache-control': 'no-store' });
     if (path === '/api/admin/metrics') return json(res, 200, metrics(+(url.searchParams.get('days') || 30)));
     if (path === '/api/admin/license' && method === 'POST') {
@@ -215,7 +216,7 @@ async function handle(req, res) {
     return html(res, page);
   }
 
-  if (await serveStatic(res, path)) return;
+  if (await serveStatic(res, path, url)) return;
   return html(res, notFound(), 404);
 }
 
@@ -225,7 +226,7 @@ createServer((req, res) => {
     if (!res.headersSent) json(res, e.status || 500, { ok: false, error: e.status === 413 ? 'Request too large' : 'Server error' });
   });
 }).listen(PORT, () => {
-  console.log(`XERcheck listening on :${PORT}`);
+  console.log(`2Bmatch listening on :${PORT}`);
   // Ping IndexNow once the new deployment is serving, only if pages changed.
   setTimeout(async () => {
     try {

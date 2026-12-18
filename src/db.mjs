@@ -1,12 +1,12 @@
 // SQLite storage (node:sqlite, no dependencies). Holds analytics events, leads,
-// licences, payments and contact messages. Never holds schedule files.
+// licences, payments and contact messages. Never holds GST data or uploaded files.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIR = process.env.DATA_DIR || './.data';
 mkdirSync(DIR, { recursive: true });
-export const db = new DatabaseSync(join(DIR, 'xercheck.db'));
+export const db = new DatabaseSync(join(DIR, process.env.DB_FILE || 'app.db'));
 db.exec(`
 PRAGMA journal_mode = WAL;
 CREATE TABLE IF NOT EXISTS events (

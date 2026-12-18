@@ -1,10 +1,12 @@
 {
-  "name": "xercheck",
+  "name": "2bmatch",
   "version": "1.0.0",
   "private": true,
-  "description": "XERcheck — free DCMA 14-point check, update comparison and narrative drafting for Primavera P6 XER schedules.",
+  "description": "2Bmatch: GSTR-2B vs purchase register reconciliation in the browser, for Indian businesses and CA practices.",
   "type": "module",
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.mjs",
     "dev": "DATA_DIR=./.data ADMIN_TOKEN=dev node --disable-warning=ExperimentalWarning --watch server.mjs",

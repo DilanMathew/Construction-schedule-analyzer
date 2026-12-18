@@ -1,284 +1,344 @@
-import * as E from '/engine.js';
-import { track } from '/track.js';
+// 2Bmatch app: load GSTR-2B and purchase register files, map columns, reconcile, review, export.
+// All file processing happens in this tab. Analytics send counts only, never file contents or names.
+import { readAny } from '/readers.js';
+import * as R from '/recon.js';
 import { buildXlsx } from '/xlsx.js';
-import { isPro, openUpgrade, planBadge, onLicenseChange } from '/pro.js';
+import { track } from '/track.js';
+import { isPro, planBadge, openUpgrade, onLicenseChange } from '/pro.js';
 
-const $ = (s, r = document) => r.querySelector(s);
+const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const FREE_ROWS = 10, FREE_CMP_ROWS = 5;
-const DCMA_SLUGS = ['missing-logic', 'leads', 'lags', 'relationship-types', 'hard-constraints', 'high-float', 'negative-float', 'high-duration', 'invalid-dates', 'resources', 'missed-tasks', 'critical-path-test', 'cpli', 'bei'];
-const S = { health: null, cmp: { A: null, B: null, result: null, nar: null }, baseline: null };
+const inr = (n, d = 0) => R.fmtINR(n, d);
+const FREE_ROWS = 10;
+const BOOK_FIELDS = R.FIELDS.filter(([f]) => !['pos', 'rc', 'itcavl', 'reason', 'period'].includes(f));
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const periodLabel = (p) => (/^\d{6}$/.test(p) ? `${MONTHS[+p.slice(0, 2) - 1]} ${p.slice(2)}` : p);
 
-// ---------------------------------------------------------------- tabs
-function showTab(name) {
-  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
-  for (const t of ['health', 'compare', 'activities']) $(`#tab-${t}`).classList.toggle('hidden', t !== name);
-  if (location.hash !== `#${name}` && name !== 'health') history.replaceState(null, '', `#${name}`);
-  if (name === 'health' && location.hash) history.replaceState(null, '', location.pathname + location.search);
-  if (name === 'activities') renderActivities();
-}
-document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { showTab(b.dataset.tab); track('tab_view', { tab: b.dataset.tab }); }));
-const refreshBadge = () => { $('#planBadge').innerHTML = planBadge(); };
-refreshBadge();
-onLicenseChange(() => { refreshBadge(); if (S.health) renderHealth(); if (S.cmp.result) renderCompare(); });
+const state = { g2b: [], books: [], result: null, filter: 'all', search: '', tab: 'docs', shown: 200, sample: false };
 
 // ---------------------------------------------------------------- file loading
-async function readFile(file) {
-  if (!file) return null;
-  if (file.size > 200 * 1024 * 1024) throw new Error('File is larger than 200 MB.');
-  const buf = await file.arrayBuffer();
-  return { name: file.name, size: file.size, text: E.decodeXER(buf) };
-}
-async function fetchSample(name) {
-  const r = await fetch(`/samples/${name}`);
-  const buf = await r.arrayBuffer();
-  return { name, size: buf.byteLength, text: E.decodeXER(buf), sample: true };
-}
-function wireDrop(zone, input, onFile) {
-  zone.addEventListener('click', () => input.click());
-  zone.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
-  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
-  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
-  zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); onFile(e.dataTransfer.files[0]); });
-  input.addEventListener('change', () => onFile(input.files[0]));
-}
-const fail = (el, err) => {
-  el.innerHTML = `<div class="err"><b>Could not read this file.</b> ${esc(err.message || err)}<br><span class="small">Make sure it is a Primavera P6 .xer export (File › Export › Primavera PM XER). XML and .mpp files are not supported yet.</span></div>`;
-  track('file_error', { msg: String(err.message || err).slice(0, 80) });
-};
-
-// ---------------------------------------------------------------- health check
-async function runHealth(fileObj, projId) {
-  const out = $('#health');
-  out.innerHTML = '<p class="muted">Analysing…</p>';
-  const t0 = performance.now();
-  try {
-    const parsed = E.parseXER(fileObj.text);
-    const model = E.buildModel(parsed, projId);
-    const opts = S.baseline ? { baseline: S.baseline } : {};
-    S.health = { file: fileObj, parsed, model, summary: E.summarize(model), dcma: E.dcma14(model, opts), extra: E.extraChecks(model), activities: null };
-    renderHealth();
-    track(fileObj.sample ? 'sample_run' : 'health_run', { acts: S.health.summary.activities, rels: S.health.summary.relationships, v: parsed.header.version, projects: S.health.summary.projects.length, ms: Math.round(performance.now() - t0), score: S.health.dcma.score });
-  } catch (e) { fail(out, e); }
+function errCode(e) {
+  const m = String(e.message || e);
+  return /Save As/.test(m) ? 'xls' : /password/.test(m) ? 'password' : /ZIP/.test(m) ? 'zip' : /JSON/.test(m) ? 'json' : /unsupported/i.test(m) ? 'unsupported' : 'other';
 }
 
-const fmtVal = (m) => (m.value == null ? 'n/a' : m.unit === '%' ? `${m.value < 1 && m.value > 0 ? m.value.toFixed(2) : m.value.toFixed(1)}%` : m.unit === 'ratio' ? m.value.toFixed(2) : m.pass ? 'Pass' : 'Fail');
-const statusPill = (m) => (m.info ? '<span class="pill info">Info</span>' : m.pass ? '<span class="pill pass">Pass</span>' : '<span class="pill fail">Fail</span>');
-const ring = (pct) => {
-  const c = pct >= 80 ? '#15803d' : pct >= 50 ? '#b45309' : '#b91c1c';
-  return `<svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#e2e8f0" stroke-width="3.5"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="${c}" stroke-width="3.5" stroke-dasharray="${pct} 100" transform="rotate(-90 18 18)"/><text x="18" y="21" text-anchor="middle" font-size="9" font-weight="700">${pct}%</text></svg>`;
-};
-
-const ACT_COLS = [['code', 'Activity ID'], ['name', 'Name'], ['wbs', 'WBS'], ['status', 'Status'], ['start', 'Start'], ['finish', 'Finish'], ['tf', 'TF (d)'], ['rd', 'RD (d)']];
-const REL_COLS = [['pred', 'Predecessor'], ['predName', 'Predecessor name'], ['succ', 'Successor'], ['succName', 'Successor name'], ['type', 'Type'], ['lag', 'Lag (d)']];
-function colsFor(items, kind) {
-  const base = kind === 'rel' ? REL_COLS : ACT_COLS;
-  const extra = []; const first = items[0] || {};
-  for (const k of ['missing', 'issue', 'constraint', 'constraintDate', 'baselineFinish', 'from', 'to', 'delta', 'slip', 'prevFinish', 'tfFrom', 'tfTo', 'plannedStart', 'nowStart', 'plannedFinish', 'nowFinish', 'actualStart', 'actualFinish', 'field'])
-    if (k in first && !base.some(([b]) => b === k)) extra.push([k, k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())]);
-  return [...base.filter(([k]) => k in first || items.length === 0), ...extra];
-}
-function table(items, kind, limit) {
-  if (!items.length) return '<p class="muted small">Nothing found.</p>';
-  const cols = colsFor(items, kind);
-  const rows = (arr) => arr.map((r) => `<tr>${cols.map(([k]) => `<td>${esc(r[k] ?? '')}</td>`).join('')}</tr>`).join('');
-  const head = `<thead><tr>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead>`;
-  if (items.length <= limit) return `<div class="tbl-wrap"><table>${head}<tbody>${rows(items)}</tbody></table></div>`;
-  return `<div class="tbl-wrap" style="max-height:none"><table>${head}<tbody>${rows(items.slice(0, limit))}</tbody></table></div>
-    <div class="locked"><div class="blur"><div class="tbl-wrap"><table>${head}<tbody>${rows(items.slice(limit, limit + 6))}</tbody></table></div></div>
-    <div class="unlock"><div class="card center"><strong>${items.length - limit} more ${kind === 'rel' ? 'relationships' : 'activities'}</strong><p class="small muted">See every finding and export them to Excel with Pro.</p><button class="btn btn-sm" data-upgrade data-reason="See all ${items.length} findings and export them to Excel.">Unlock all findings</button></div></div></div>`;
-}
-
-function renderHealth() {
-  const H = S.health; if (!H) return;
-  const pro = isPro(); const lim = pro ? Infinity : FREE_ROWS;
-  const s = H.summary, d = H.dcma;
-  const projSel = s.projects.length > 1 ? `<label for="projSel">Project in this file</label><select id="projSel">${s.projects.map((p) => `<option value="${esc(p.id)}"${p.id === H.model.projId ? ' selected' : ''}>${esc(p.code)} — ${esc(p.name)} (${p.taskCount} activities)</option>`).join('')}</select>` : '';
-  const fd = H.extra.floatDistribution; const fmax = Math.max(1, ...fd.map((b) => b.count));
-  $('#health').innerHTML = `
-  <div class="card" style="margin-top:16px">
-    <div class="score">${ring(d.score)}<div><h2 style="margin:0">${esc(s.project)} <span class="small muted">${esc(s.code)}</span></h2>
-      <div class="muted">${esc(H.file.name)} · P6 ${esc(s.p6Version)} · data date <b>${esc(s.dataDate)}</b> · forecast finish <b>${esc(s.finish)}</b></div>
-      <div><b>${d.passed} of ${d.scored}</b> applicable DCMA checks met</div></div>
-      <div class="right toolbar no-print"><button class="btn btn-sm btn-ghost" id="xlsHealth">Export Excel</button><button class="btn btn-sm btn-ghost" id="printHealth">Print / PDF</button><button class="btn btn-sm btn-ghost" id="blBtn">${S.baseline ? 'Baseline loaded ✓' : 'Use baseline XER'}</button><input type="file" id="blFile" accept=".xer" hidden></div>
-    </div>
-    ${projSel}
-    <div class="grid4" style="margin-top:14px">
-      <div class="kpi"><div class="l">Activities</div><div class="v">${s.activities}</div><div class="small muted">${s.notStarted} not started · ${s.inProgress} in progress · ${s.completed} complete</div></div>
-      <div class="kpi"><div class="l">Relationships</div><div class="v">${s.relationships}</div></div>
-      <div class="kpi"><div class="l">Critical (TF ≤ 0)</div><div class="v">${s.critical}</div></div>
-      <div class="kpi"><div class="l">Calendars used</div><div class="v">${s.calendars}</div></div>
-    </div>
-  </div>
-  <h2>DCMA 14-point assessment</h2>
-  <div class="tbl-wrap" style="max-height:none"><table><thead><tr><th>#</th><th>Check</th><th>Threshold</th><th>Result</th><th>Count</th><th>Status</th></tr></thead><tbody>
-  ${d.metrics.map((m) => `<tr class="metric-row" data-m="${m.id}"><td>${m.id}</td><td><b>${esc(m.name)}</b><div class="small muted">${esc(m.desc)}</div></td><td>${esc(m.threshold)}</td><td><b>${fmtVal(m)}</b></td><td>${m.of ? `${m.count} / ${m.of}` : ''}</td><td>${statusPill(m)}</td></tr>
-    <tr class="hidden" id="mrow-${m.id}"><td></td><td colspan="5">${table(m.items, m.kind, lim)}<p class="small"><a href="/dcma/${DCMA_SLUGS[m.id - 1]}" target="_blank">How to fix this in P6 →</a></p></td></tr>`).join('')}
-  </tbody></table></div>
-  <p class="small muted">Click a check to see the activities behind it. ${pro ? '' : `Free plan shows the first ${FREE_ROWS} findings per check.`}</p>
-  <h2>More logic checks</h2>
-  ${H.extra.checks.map((c) => `<details class="findings"${c.total && c.severity === 'warn' ? '' : ''}><summary>${esc(c.name)}: <b>${c.total}</b> ${c.total ? `<span class="pill ${c.severity === 'warn' ? 'warn' : 'info'}">${c.severity === 'warn' ? 'Review' : 'Info'}</span>` : '<span class="pill pass">OK</span>'}</summary><p class="small muted">${esc(c.desc)}</p>${table(c.items, c.kind, lim)}</details>`).join('')}
-  <h2>Total float distribution (incomplete activities, days)</h2>
-  <div class="card">${fd.map((b) => `<div class="bar"><span style="width:60px">${b.label}</span><span class="b" style="width:${Math.round(320 * b.count / fmax)}px;${b.label === '< 0' ? 'background:#b91c1c' : b.label === '> 44' ? 'background:#b45309' : ''}"></span><span>${b.count}</span></div>`).join('')}</div>
-  <div class="callout no-print"><b>Have last month’s update too?</b> <a href="#compare" id="goCompare">Compare the two files</a> to see what changed and get a draft narrative.</div>`;
-  for (const r of document.querySelectorAll('.metric-row')) r.addEventListener('click', () => $(`#mrow-${r.dataset.m}`).classList.toggle('hidden'));
-  $('#projSel')?.addEventListener('change', (e) => runHealth(H.file, e.target.value));
-  $('#goCompare').addEventListener('click', (e) => { e.preventDefault(); if (!S.cmp.B) { S.cmp.B = H.file; $('#nameB').textContent = H.file.name; } showTab('compare'); });
-  $('#xlsHealth').addEventListener('click', () => (isPro() ? exportHealth() : openUpgrade('Export every finding to Excel with Pro.')));
-  $('#printHealth').addEventListener('click', () => (isPro() ? (track('export', { kind: 'print_health' }), openAllAndPrint()) : openUpgrade('Print a full PDF report with Pro.')));
-  $('#blBtn').addEventListener('click', () => (isPro() ? $('#blFile').click() : openUpgrade('Use a separate baseline XER for BEI and missed tasks with Pro.')));
-  $('#blFile').addEventListener('change', async (e) => {
-    try { const f = await readFile(e.target.files[0]); S.baseline = E.baselineFromModel(E.buildModel(E.parseXER(f.text))); runHealth(H.file, H.model.projId); track('baseline_loaded'); } catch (err) { alert(`Baseline file could not be read: ${err.message}`); }
-  });
-  H.activities = null;
-}
-function openAllAndPrint() {
-  document.querySelectorAll('[id^="mrow-"]').forEach((r) => r.classList.remove('hidden'));
-  document.querySelectorAll('details.findings').forEach((d) => { d.open = true; });
-  setTimeout(() => window.print(), 100);
-}
-
-function download(blob, name) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-}
-const rowsOf = (items, kind) => { const cols = colsFor(items, kind); return [cols.map(([, l]) => l), ...items.map((r) => cols.map(([k]) => r[k] ?? ''))]; };
-const safeName = (s) => String(s).replace(/[^\w.-]+/g, '_').slice(0, 60);
-
-function exportHealth() {
-  const H = S.health;
-  const d = E.dcma14(H.model, S.baseline ? { baseline: S.baseline } : {});
-  const x = E.extraChecks(H.model);
-  const sheets = [
-    { name: 'Summary', rows: [['Item', 'Value'], ['Project', H.summary.project], ['Project ID', H.summary.code], ['File', H.file.name], ['Data date', H.summary.dataDate], ['Forecast finish', H.summary.finish], ['Activities', H.summary.activities], ['Relationships', H.summary.relationships], ['DCMA checks met', `${d.passed} of ${d.scored}`], ['Generated by', 'XERcheck'], ['Generated at', new Date().toISOString()]] },
-    { name: 'DCMA 14', rows: [['#', 'Check', 'Threshold', 'Result', 'Count', 'Of', 'Status', 'Description'], ...d.metrics.map((m) => [m.id, m.name, m.threshold, fmtVal(m), m.count, m.of, m.info ? 'Info' : m.pass ? 'Pass' : 'Fail', m.desc])] },
-    ...d.metrics.filter((m) => m.items.length).map((m) => ({ name: `${m.id} ${m.name}`, rows: rowsOf(m.items, m.kind) })),
-    ...x.checks.filter((c) => c.items.length).map((c) => ({ name: c.name, rows: rowsOf(c.items, c.kind) })),
-    { name: 'Activities', rows: rowsOf(E.activityTable(H.model), 'act') },
-  ];
-  download(buildXlsx(sheets), `XERcheck_${safeName(H.summary.code)}_${H.summary.dataDate}.xlsx`);
-  track('export', { kind: 'xlsx_health' });
-}
-
-// ---------------------------------------------------------------- activities viewer
-let actState = { q: '', status: '', page: 0 };
-function renderActivities() {
-  const H = S.health; const el = $('#activities');
-  if (!H) { el.innerHTML = '<p class="muted">Load a file in the Health check tab to browse its activities.</p>'; return; }
-  if (!H.activities) H.activities = E.activityTable(H.model);
-  const ql = actState.q.toLowerCase();
-  const rows = H.activities.filter((a) => (!actState.status || a.status === actState.status) && (!ql || `${a.code} ${a.name} ${a.wbs}`.toLowerCase().includes(ql)));
-  const per = 100, pages = Math.max(1, Math.ceil(rows.length / per)); actState.page = Math.min(actState.page, pages - 1);
-  const cols = [['code', 'Activity ID'], ['name', 'Name'], ['wbs', 'WBS'], ['type', 'Type'], ['status', 'Status'], ['od', 'OD'], ['rd', 'RD'], ['start', 'Start'], ['finish', 'Finish'], ['ps', 'Planned start'], ['pf', 'Planned finish'], ['tf', 'TF'], ['preds', 'Preds'], ['succs', 'Succs'], ['constraint', 'Constraint'], ['cal', 'Calendar']];
-  el.innerHTML = `<div class="toolbar"><input type="text" id="actQ" placeholder="Search ID, name or WBS" value="${esc(actState.q)}" style="max-width:320px"><select id="actS" style="max-width:180px"><option value="">All statuses</option>${['Not Started', 'In Progress', 'Completed'].map((s) => `<option${actState.status === s ? ' selected' : ''}>${s}</option>`).join('')}</select><span class="muted small">${rows.length} activities · page ${actState.page + 1}/${pages}</span><span class="right"><button class="btn btn-sm btn-ghost" id="prevP"${actState.page ? '' : ' disabled'}>‹ Prev</button> <button class="btn btn-sm btn-ghost" id="nextP"${actState.page < pages - 1 ? '' : ' disabled'}>Next ›</button></span></div>
-  <div class="tbl-wrap" style="max-height:70vh"><table><thead><tr>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows.slice(actState.page * per, actState.page * per + per).map((r) => `<tr>${cols.map(([k]) => `<td>${esc(r[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  const q = $('#actQ'); q.addEventListener('input', () => { actState.q = q.value; actState.page = 0; renderActivities(); $('#actQ').focus(); $('#actQ').setSelectionRange(q.value.length, q.value.length); });
-  $('#actS').addEventListener('change', (e) => { actState.status = e.target.value; actState.page = 0; renderActivities(); });
-  $('#prevP').addEventListener('click', () => { actState.page--; renderActivities(); });
-  $('#nextP').addEventListener('click', () => { actState.page++; renderActivities(); });
-}
-
-// ---------------------------------------------------------------- compare
-async function setCmp(side, fileObj) {
-  if (!fileObj) return;
-  S.cmp[side] = fileObj; $(`#name${side}`).textContent = `${fileObj.name} (${Math.round(fileObj.size / 1024)} KB)`;
-  if (S.cmp.A && S.cmp.B) runCompare();
-}
-function runCompare() {
-  const out = $('#compare');
-  out.innerHTML = '<p class="muted">Comparing…</p>';
-  try {
-    const pa = E.parseXER(S.cmp.A.text), pb = E.parseXER(S.cmp.B.text);
-    const mb = E.buildModel(pb);
-    const pa1 = E.listProjects(pa).find((p) => p.code === mb.project.code);
-    const ma = E.buildModel(pa, pa1 ? pa1.id : undefined);
-    if (ma.project.dataDate && mb.project.dataDate && ma.project.dataDate > mb.project.dataDate) {
-      [S.cmp.A, S.cmp.B] = [S.cmp.B, S.cmp.A]; $('#nameA').textContent = S.cmp.A.name; $('#nameB').textContent = S.cmp.B.name;
-      return runCompare();
+async function load2b(files) {
+  for (const f of files) {
+    const entry = { file: f.name, records: [], meta: {}, notes: [], error: null };
+    try {
+      const items = await readAny(f.name, await f.arrayBuffer());
+      for (const it of items) {
+        if (it.kind === 'json') {
+          const { records, meta } = R.parseGstrJson(it.json, it.file);
+          entry.records.push(...records);
+          entry.meta = { ...meta, ...entry.meta };
+          if (!records.length) entry.notes.push(`${it.file}: no B2B or credit/debit note documents found`);
+        } else {
+          let sheets = R.gstrSheets(it.sheets);
+          if (!sheets.length) sheets = it.sheets;
+          for (const sh of sheets) {
+            const det = R.detectColumns(sh.rows);
+            if (!det.ok) { if (R.gstrSheets(it.sheets).length) entry.notes.push(`Sheet "${sh.name}": columns not recognised, skipped`); continue; }
+            const recs = R.tableToRecords(sh.rows, det, { src: '2b', file: it.file, sheet: sh.name });
+            entry.records.push(...recs);
+          }
+        }
+      }
+      if (!entry.records.length) throw new Error(`${f.name}: no GSTR-2B documents found. Use the JSON download, or the Excel download with its B2B sheets.`);
+      track('file_loaded', { side: '2b', kind: items[0].kind, n: entry.records.length });
+    } catch (e) {
+      entry.error = String(e.message || e);
+      track('file_error', { side: '2b', code: errCode(e) });
     }
-    S.cmp.result = E.compareModels(ma, mb);
-    S.cmp.nar = E.narrative(S.cmp.result);
-    S.cmp.models = { ma, mb };
-    renderCompare();
-    track('compare_run', { acts: S.cmp.result.b.activities, sample: !!(S.cmp.A.sample && S.cmp.B.sample), slip: S.cmp.result.finishSlipWd });
-  } catch (e) { fail(out, e); }
+    state.g2b.push(entry);
+  }
+  render2bList(); refreshRun();
 }
 
-const CMP_SECTIONS = [
-  ['slips', 'Activities that moved later', 'act'], ['gains', 'Activities that moved earlier', 'act'], ['started', 'Started this period', 'act'], ['completed', 'Completed this period', 'act'],
-  ['missedStarts', 'Missed forecast starts', 'act'], ['missedFinishes', 'Missed forecast finishes', 'act'], ['added', 'Activities added', 'act'], ['deleted', 'Activities deleted', 'act'],
-  ['durChanged', 'Original duration changes', 'act'], ['relAdded', 'Relationships added', 'rel'], ['relDeleted', 'Relationships deleted', 'rel'], ['relChanged', 'Relationships changed', 'rel'],
-  ['cstrChanged', 'Constraint changes', 'act'], ['calChanged', 'Calendar changes', 'act'], ['typeChanged', 'Activity type changes', 'act'], ['renamed', 'Renamed activities', 'act'],
-  ['retroActuals', 'Changed actual dates (retroactive)', 'act'], ['erosion', 'Float erosion', 'act'], ['critIn', 'Joined the critical path', 'act'], ['critOut', 'Left the critical path', 'act'], ['criticalPath', 'Current critical/driving path', 'act'],
-];
-function renderCompare() {
-  const c = S.cmp.result; if (!c) return;
-  const pro = isPro(); const lim = pro ? Infinity : FREE_CMP_ROWS;
-  const slip = c.finishSlipWd || 0;
-  const k = (l, v, sub = '', color = '') => `<div class="kpi"><div class="l">${l}</div><div class="v"${color ? ` style="color:${color}"` : ''}>${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
-  const narLines = S.cmp.nar.split('\n');
-  const cut = narLines.findIndex((l) => l.startsWith('## 2.'));
-  $('#compare').innerHTML = `
-  <div class="card" style="margin-top:16px"><h2 style="margin-top:0">${esc(c.b.project)}</h2><div class="muted">Data date ${esc(c.a.dataDate)} → <b>${esc(c.b.dataDate)}</b> (${c.periodDays ?? '?'} days)</div>
-  <div class="grid4" style="margin-top:12px">
-    ${k('Forecast finish', esc(c.b.finish), `was ${esc(c.a.finish)}`)}
-    ${k('Finish movement', `${slip > 0 ? '+' : ''}${slip} wd`, `${c.finishSlipCd ?? 0} calendar days`, slip > 0 ? '#b91c1c' : slip < 0 ? '#15803d' : '')}
-    ${k('Progress', `${c.started.length} / ${c.completed.length}`, 'started / completed')}
-    ${k('DCMA checks met', `${c.b.score}%`, `was ${c.a.score}%`)}
-    ${k('Added / deleted', `${c.added.length} / ${c.deleted.length}`, 'activities')}
-    ${k('Logic changes', c.relAdded.length + c.relDeleted.length + c.relChanged.length, `${c.relAdded.length} added · ${c.relDeleted.length} deleted · ${c.relChanged.length} changed`)}
-    ${k('Duration / constraint changes', `${c.durChanged.length} / ${c.cstrChanged.length}`)}
-    ${k('Changed actual dates', c.retroActuals.length, 'should be 0', c.retroActuals.length ? '#b91c1c' : '')}
-  </div>
-  <div class="toolbar no-print" style="margin-top:12px"><button class="btn btn-sm" id="xlsCmp">Export Excel</button><button class="btn btn-sm btn-ghost" id="docCmp">Narrative to Word</button><button class="btn btn-sm btn-ghost" id="printCmp">Print / PDF</button></div></div>
-  <h2>Draft narrative</h2>
-  ${pro ? `<textarea class="narr" id="narr">${esc(S.cmp.nar)}</textarea><div class="toolbar"><button class="btn btn-sm btn-ghost" id="copyNar">Copy</button><span class="small muted">Edit freely. This is a starting draft built from the two files.</span></div>`
-    : `<div class="card"><pre style="white-space:pre-wrap;margin:0;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace">${esc(narLines.slice(0, cut > 0 ? cut : 8).join('\n'))}</pre></div>
-       <div class="locked"><div class="blur card"><pre style="white-space:pre-wrap;margin:0">${esc(narLines.slice(cut > 0 ? cut : 8, (cut > 0 ? cut : 8) + 14).join('\n'))}</pre></div>
-       <div class="unlock"><div class="card center"><strong>The full narrative is ready</strong><p class="small muted">Progress, schedule movement, revisions, quality and recommended actions. Editable, with Word and Excel export.</p><button class="btn btn-sm" data-upgrade data-reason="Get the full narrative draft, every change table and Word/Excel export.">Unlock with Pro, or try 7 days free</button></div></div></div>`}
-  <h2>What changed</h2>
-  ${CMP_SECTIONS.map(([key, label, kind]) => { const items = c[key] || []; return `<details class="findings"${items.length && ['slips', 'retroActuals', 'missedStarts', 'added', 'deleted'].includes(key) ? ' open' : ''}><summary>${label}: <b>${items.length}</b></summary>${table(items, kind, lim)}</details>`; }).join('')}`;
-  if (pro) {
-    $('#copyNar').addEventListener('click', async () => { await navigator.clipboard.writeText($('#narr').value); $('#copyNar').textContent = 'Copied ✓'; track('export', { kind: 'copy_narrative' }); });
-    track('narrative_view', { pro: true });
+function bestSheet(sheets) {
+  let best = 0, bestScore = -1;
+  sheets.forEach((s, i) => { const d = R.detectColumns(s.rows); const sc = d.score + (d.ok ? 100 : 0); if (sc > bestScore) { best = i; bestScore = sc; } });
+  return best;
+}
+
+async function loadBooks(files) {
+  for (const f of files) {
+    const entry = { file: f.name, sheets: [], sheet: 0, det: null, records: [], error: null };
+    try {
+      const items = await readAny(f.name, await f.arrayBuffer());
+      for (const it of items) if (it.kind === 'table') entry.sheets.push(...it.sheets.map((s) => ({ ...s, file: it.file })));
+      if (!entry.sheets.length) throw new Error(`${f.name}: no spreadsheet found. Export the purchase register to Excel (.xlsx) or CSV.`);
+      entry.sheet = bestSheet(entry.sheets);
+      applyDetection(entry);
+      track('file_loaded', { side: 'books', kind: 'table', n: entry.records.length, ok: entry.det.ok ? 1 : 0 });
+    } catch (e) {
+      entry.error = String(e.message || e);
+      track('file_error', { side: 'books', code: errCode(e) });
+    }
+    state.books.push(entry);
   }
-  $('#xlsCmp').addEventListener('click', () => (isPro() ? exportCompare() : openUpgrade('Export the full comparison to Excel with Pro.')));
-  $('#docCmp').addEventListener('click', () => (isPro() ? exportWord() : openUpgrade('Export the narrative to Word with Pro.')));
-  $('#printCmp').addEventListener('click', () => (isPro() ? (document.querySelectorAll('#compare details').forEach((d) => { d.open = true; }), track('export', { kind: 'print_compare' }), setTimeout(() => window.print(), 100)) : openUpgrade('Print the full comparison with Pro.')));
+  renderBooksList(); renderMonths(); refreshRun();
+  const bad = state.books.find((b) => b.det && !b.det.ok);
+  if (bad) openMapping(state.books.indexOf(bad));
 }
-function exportCompare() {
-  const c = S.cmp.result;
-  const sheets = [
-    { name: 'Summary', rows: [['Item', 'Previous', 'Current'], ['Project', c.a.project, c.b.project], ['Data date', c.a.dataDate, c.b.dataDate], ['Forecast finish', c.a.finish, c.b.finish], ['Finish movement (wd)', '', c.finishSlipWd], ['Activities', c.a.activities, c.b.activities], ['DCMA checks met %', c.a.score, c.b.score]] },
-    { name: 'Narrative', rows: [['Narrative'], ...(($('#narr')?.value) || S.cmp.nar).split('\n').map((l) => [l])] },
-    ...CMP_SECTIONS.filter(([k]) => (c[k] || []).length).map(([k, label, kind]) => ({ name: label, rows: rowsOf(c[k], kind) })),
-    { name: 'DCMA trend', rows: [['#', 'Check', 'Previous', 'Current'], ...c.dcmaB.map((m, i) => [m.id, m.name, fmtVal(c.dcmaA[i]), fmtVal(m)])] },
-  ];
-  download(buildXlsx(sheets), `XERcheck_compare_${safeName(c.b.project)}_${c.b.dataDate}.xlsx`);
-  track('export', { kind: 'xlsx_compare' });
+
+function applyDetection(entry) {
+  const sh = entry.sheets[entry.sheet];
+  entry.det = R.detectColumns(sh.rows);
+  parseBooks(entry);
 }
-function exportWord() {
-  const text = ($('#narr')?.value) || S.cmp.nar;
-  const htmlBody = text.split('\n').map((l) => (l.startsWith('# ') ? `<h1>${esc(l.slice(2))}</h1>` : l.startsWith('## ') ? `<h2>${esc(l.slice(3))}</h2>` : l.startsWith('- ') ? `<li>${esc(l.slice(2))}</li>` : l.trim() ? `<p>${esc(l).replace(/^_(.*)_$/, '<i>$1</i>')}</p>` : '')).join('\n');
-  const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial;font-size:11pt}h1{font-size:16pt}h2{font-size:13pt;color:#0f766e}</style></head><body>${htmlBody}</body></html>`;
-  download(new Blob(['\ufeff', doc], { type: 'application/msword' }), `Schedule_narrative_${safeName(S.cmp.result.b.project)}_${S.cmp.result.b.dataDate}.doc`);
-  track('export', { kind: 'doc_narrative' });
+function parseBooks(entry) {
+  const sh = entry.sheets[entry.sheet];
+  entry.records = entry.det.headerRow >= 0 ? R.tableToRecords(sh.rows, entry.det, { src: 'books', file: entry.file, sheet: sh.name }) : [];
+}
+
+// ---------------------------------------------------------------- file lists and mapping
+function render2bList() {
+  $('#list2b').innerHTML = state.g2b.map((e, i) => {
+    if (e.error) return `<div class="fileitem bad"><span>${esc(e.error)}</span><button class="link" data-rm2b="${i}" aria-label="Remove">✕</button></div>`;
+    const inv = e.records.filter((r) => r.kind === 'INV').length, notes = e.records.length - inv;
+    const periods = [...new Set(e.records.map((r) => r.period).filter(Boolean))].map(periodLabel);
+    return `<div class="fileitem"><span><b>${esc(e.file)}</b> · ${inv} invoice${inv === 1 ? '' : 's'}${notes ? `, ${notes} note${notes === 1 ? '' : 's'}` : ''}${periods.length ? ` · ${esc(periods.slice(0, 4).join(', '))}${periods.length > 4 ? '…' : ''}` : ''}${e.meta.gstin ? ` · your GSTIN ${esc(e.meta.gstin)}` : ''}${e.notes.length ? `<br><span class="small muted">${esc(e.notes.join(' · '))}</span>` : ''}</span><button class="link" data-rm2b="${i}" aria-label="Remove">✕</button></div>`;
+  }).join('');
+}
+
+function renderBooksList() {
+  $('#listBooks').innerHTML = state.books.map((e, i) => {
+    if (e.error) return `<div class="fileitem bad"><span>${esc(e.error)}</span><button class="link" data-rmbooks="${i}" aria-label="Remove">✕</button></div>`;
+    const d = e.det;
+    const status = d.ok ? `<span class="pill pass">columns found</span>` : `<span class="pill fail">check columns</span>`;
+    const sheetSel = e.sheets.length > 1 ? ` · sheet <select data-sheet="${i}" class="inline">${e.sheets.map((s, j) => `<option value="${j}"${j === e.sheet ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : '';
+    return `<div class="fileitem"><span><b>${esc(e.file)}</b>${sheetSel} · ${e.records.length} document${e.records.length === 1 ? '' : 's'} ${status} <button class="link" data-map="${i}">${d.ok ? 'review columns' : 'set columns'}</button></span><button class="link" data-rmbooks="${i}" aria-label="Remove">✕</button></div>`;
+  }).join('');
+}
+
+function openMapping(i) {
+  const e = state.books[i];
+  if (!e || e.error) return;
+  const sh = e.sheets[e.sheet];
+  const width = Math.max(...sh.rows.slice(0, 60).map((r) => r.length), 0);
+  const hdr = e.det.headerRow;
+  const opts = (sel) => `<option value="">(none)</option>${Array.from({ length: width }, (_, c) => `<option value="${c}"${sel === c ? ' selected' : ''}>${esc(colLabel(sh, hdr, c))}</option>`).join('')}`;
+  const cur = (f) => (f in e.det.map ? (Array.isArray(e.det.map[f]) ? e.det.map[f][0] : e.det.map[f]) : null);
+  const extra = (f) => (Array.isArray(e.det.map[f]) ? ` <span class="small muted">+ ${e.det.map[f].length - 1} more column${e.det.map[f].length > 2 ? 's' : ''} added together</span>` : '');
+  const prev = e.records.slice(0, 5);
+  $('#mapping').innerHTML = `<div class="card" style="margin-top:14px"><div class="toolbar" style="margin-top:0"><h3 style="margin:0">Columns in ${esc(e.file)}</h3><button class="link right" id="closeMap">Close</button></div>
+  ${e.det.ok ? '' : `<div class="err">We could not find ${e.det.missing.map((f) => R.FIELDS.find((x) => x[0] === f)[1]).join(' and ') || 'the tax columns'}. Pick the right columns below.</div>`}
+  <div class="opts"><label>Header row<input type="number" id="hdrRow" min="1" max="${Math.min(sh.rows.length, 60)}" value="${hdr + 1}"></label></div>
+  <div class="mapgrid">${BOOK_FIELDS.map(([f, label, req]) => `<label>${esc(label)}${req ? ' *' : ''}<select data-field="${f}">${opts(cur(f))}</select>${extra(f)}</label>`).join('')}</div>
+  <h4>Preview</h4>${prev.length ? `<div class="tbl-wrap" style="max-height:220px"><table><thead><tr><th>GSTIN</th><th>Supplier</th><th>Doc no.</th><th>Type</th><th>Date</th><th>Taxable</th><th>IGST</th><th>CGST</th><th>SGST</th></tr></thead><tbody>${prev.map((r) => `<tr><td>${esc(r.gstin)}</td><td>${esc(r.name)}</td><td>${esc(r.inv)}</td><td>${r.kind}</td><td>${R.fmtDate(r.date)}</td><td>${inr(r.taxable, 2)}</td><td>${inr(r.igst, 2)}</td><td>${inr(r.cgst, 2)}</td><td>${inr(r.sgst, 2)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No rows read yet with these columns.</p>'}
+  </div>`;
+  $('#closeMap').onclick = () => { $('#mapping').innerHTML = ''; };
+  $('#hdrRow').onchange = (ev) => {
+    const r = Math.max(1, +ev.target.value) - 1;
+    const d = R.detectColumns([...Array(r).fill([]), ...sh.rows.slice(r)]);
+    e.det = { ...d, headerRow: r };
+    parseBooks(e); renderBooksList(); renderMonths(); refreshRun(); openMapping(i);
+    track('mapping_edit', { what: 'header' });
+  };
+  $('#mapping').querySelectorAll('select[data-field]').forEach((sel) => sel.addEventListener('change', () => {
+    const f = sel.dataset.field;
+    if (sel.value === '') delete e.det.map[f]; else e.det.map[f] = +sel.value;
+    e.det.missing = R.FIELDS.filter(([x, , req]) => req && !(x in e.det.map)).map(([x]) => x);
+    e.det.ok = !e.det.missing.length && ['igst', 'cgst', 'sgst', 'totaltax'].some((x) => x in e.det.map);
+    parseBooks(e); renderBooksList(); renderMonths(); refreshRun(); openMapping(i);
+    track('mapping_edit', { what: f });
+  }));
+}
+const letter = (c) => { let s = ''; c++; while (c) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+function colLabel(sh, hdr, c) {
+  const a = (sh.rows[hdr] || [])[c], b = (sh.rows[hdr - 1] || [])[c];
+  return `${letter(c)}: ${String(a ?? b ?? '').slice(0, 40)}`;
+}
+
+function allBooks() { return state.books.flatMap((e) => (e.error ? [] : e.records)); }
+function all2b() { return state.g2b.flatMap((e) => (e.error ? [] : e.records)); }
+
+function renderMonths() {
+  const sel = $('#optMonth'); const cur = sel.value;
+  const months = [...new Set(allBooks().map((r) => r.date?.slice(0, 7)).filter(Boolean))].sort();
+  sel.innerHTML = `<option value="">All dates${months.length ? ` (${months.length} month${months.length > 1 ? 's' : ''})` : ''}</option>${months.map((m) => `<option value="${m}"${m === cur ? ' selected' : ''}>${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('')}`;
+}
+
+function refreshRun() {
+  const ok = allBooks().length && all2b().length;
+  $('#run').disabled = !ok;
+  $('#runHint').innerHTML = ok ? `${allBooks().length} books documents · ${all2b().length} GSTR-2B documents` : 'Add both files to start. No files? <a href="#" id="trySample">Try the sample data</a>.';
+}
+
+// ---------------------------------------------------------------- reconcile and render
+function run() {
+  const month = $('#optMonth').value;
+  const books = allBooks().filter((r) => !month || (r.date || '').startsWith(month));
+  const g2b = all2b();
+  const t0 = performance.now();
+  state.result = R.reconcile(books, g2b, { tolerance: Math.max(0, +$('#optTol').value || 0), dateDays: Math.max(0, +$('#optDays').value || 0), crossPan: $('#optPan').checked });
+  state.filter = 'all'; state.search = ''; state.shown = 200; state.tab = 'docs';
+  const s = state.result.summary;
+  track(state.sample ? 'sample_run' : 'recon_run', { books: books.length, g2b: g2b.length, rate: s.matchRate, months: new Set(g2b.map((r) => r.period)).size, ms: Math.round(performance.now() - t0) });
+  renderResults();
+  $('#results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function meta() {
+  const m = state.g2b.find((e) => e.meta?.gstin)?.meta || {};
+  const periods = [...new Set(all2b().map((r) => r.period).filter(Boolean))].sort((a, b) => a.slice(2) + a.slice(0, 2) < b.slice(2) + b.slice(0, 2) ? -1 : 1).map(periodLabel);
+  return { gstin: m.gstin || '', periods: periods.join(', '), tolerance: +$('#optTol').value || 0 };
+}
+
+function kpi(label, value, sub = '', cls = '') { return `<div class="kpi ${cls}"><div class="l">${label}</div><div class="v">${value}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`; }
+
+function renderResults() {
+  const res = state.result; if (!res) return;
+  const s = res.summary; const pro = isPro();
+  const chips = [['all', 'All', res.rows.length], ...R.STATUS_ORDER.filter((k) => s.counts[k]).map((k) => [k, R.STATUS[k].label, s.counts[k]])];
+  $('#results').innerHTML = `
+  <div class="toolbar" style="margin-top:26px"><h2 style="margin:0">Results</h2><span class="small muted">${s.books} books documents · ${s.g2b} GSTR-2B documents · ${s.matchRate}% of books matched${meta().periods ? ` · 2B: ${esc(meta().periods)}` : ''}</span>
+    <span class="right toolbar" style="margin:0"><button class="btn btn-sm" id="exportX">Excel report${pro ? '' : ' (Pro)'}</button><button class="btn btn-sm btn-ghost" id="printR">Print</button></span></div>
+  <div class="grid5">
+    ${kpi('ITC as per books', inr(s.itcBooks))}${kpi('ITC as per GSTR-2B', inr(s.itc2b))}
+    ${kpi('ITC claimable', inr(s.claimable), 'lower of books and 2B, matched documents', 'good')}
+    ${kpi('ITC at risk', inr(s.atRisk), `${s.counts.missing2b} not in 2B · ${s.counts.mismatch + s.counts.gstin} mismatched · ${s.counts.dup} duplicate`, 'bad')}
+    ${kpi('In 2B, not in books', inr(s.unclaimed), `${s.counts.missingbooks} document${s.counts.missingbooks === 1 ? '' : 's'}`)}
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-rtab="docs" aria-selected="${state.tab === 'docs'}">Documents</button>
+    <button role="tab" data-rtab="suppliers" aria-selected="${state.tab === 'suppliers'}">Suppliers (${res.suppliers.length})</button>
+    <button role="tab" data-rtab="followups" aria-selected="${state.tab === 'followups'}">Supplier follow-ups</button>
+  </div>
+  <div id="rtab-docs" class="${state.tab === 'docs' ? '' : 'hidden'}">
+    <div class="chips">${chips.map(([k, l, n]) => `<button class="chip${state.filter === k ? ' on' : ''}" data-filter="${k}">${esc(l)} <b>${n}</b></button>`).join('')}
+      <input type="search" id="q" placeholder="Search supplier, GSTIN or document no." value="${esc(state.search)}"></div>
+    <div id="docTable"></div>
+  </div>
+  <div id="rtab-suppliers" class="${state.tab === 'suppliers' ? '' : 'hidden'}"></div>
+  <div id="rtab-followups" class="${state.tab === 'followups' ? '' : 'hidden'}"></div>
+  <p class="small muted">Results are an aid to reconciliation, matched automatically from your files. Check them before claiming, deferring or rejecting ITC.</p>`;
+  renderDocs(); renderSuppliers(); renderFollowups();
+}
+
+function lockBox(n, what) {
+  return `<div class="locked"><div class="blur"><table><tbody>${'<tr><td>██████████</td><td>████████████████</td><td>██████</td><td>████████</td><td>██████</td></tr>'.repeat(4)}</tbody></table></div>
+  <div class="unlock"><div class="card"><strong>${n} more ${what}</strong><p class="small muted">See every row, export the Excel report and send supplier follow-ups with Pro.</p><button class="btn" data-upgrade="rows" data-reason="Full lists, the Excel report and supplier follow-ups for this reconciliation.">Unlock with Pro</button></div></div></div>`;
+}
+
+function filteredRows() {
+  const q = state.search.trim().toUpperCase();
+  return state.result.rows.filter((r) => (state.filter === 'all' || r.status === state.filter)
+    && (!q || `${r.gstin} ${r.name} ${r.b?.inv || ''} ${r.g?.inv || ''}`.toUpperCase().includes(q)));
+}
+
+function renderDocs() {
+  const rows = filteredRows(); const pro = isPro();
+  let visible = rows, hidden = 0;
+  if (!pro) {
+    const per = {}; visible = [];
+    for (const r of rows) { per[r.status] = (per[r.status] || 0) + 1; if (per[r.status] <= FREE_ROWS) visible.push(r); }
+    hidden = rows.length - visible.length;
+  }
+  const page = visible.slice(0, state.shown);
+  const two = (a, b, f = (x) => x) => (a === b || b === undefined || b === null ? esc(f(a)) : `${esc(f(a))}<br><span class="muted">${esc(f(b))}</span>`);
+  $('#docTable').innerHTML = rows.length ? `<div class="tbl-wrap"><table class="docs"><thead><tr><th>Status</th><th>Supplier</th><th>Document<br><span class="muted">books / 2B</span></th><th>Date</th><th class="num">Taxable</th><th class="num">ITC books</th><th class="num">ITC 2B</th><th>Notes and suggested action</th></tr></thead><tbody>
+  ${page.map((r) => `<tr><td><span class="pill ${R.STATUS[r.status].tone}">${R.STATUS[r.status].label}</span>${r.kind !== 'INV' ? `<div class="small muted">${r.kind === 'CN' ? 'Credit note' : 'Debit note'}</div>` : ''}</td>
+    <td>${esc(r.name) || '<span class="muted">(no name)</span>'}<div class="small muted">${esc(r.gstin) || 'no GSTIN'}</div></td>
+    <td>${r.b && r.g ? two(r.b.inv, r.g.inv === r.b.inv ? undefined : r.g.inv) : esc((r.b || r.g).inv)}</td>
+    <td>${r.b && r.g ? two(R.fmtDate(r.b.date), r.g.date === r.b.date ? undefined : R.fmtDate(r.g.date)) : R.fmtDate((r.b || r.g).date)}</td>
+    <td class="num">${r.b && r.g ? two(inr(r.b.taxable), Math.abs(r.b.taxable - r.g.taxable) < 0.5 ? undefined : inr(r.g.taxable)) : inr((r.b || r.g).taxable)}</td>
+    <td class="num">${r.b ? inr(r.itcBooks) : '<span class="muted">–</span>'}</td><td class="num">${r.g ? inr(r.itc2b) : '<span class="muted">–</span>'}</td>
+    <td class="small">${r.note ? `${esc(r.note)}<br>` : ''}<span class="muted">${esc(R.STATUS[r.status].action)}</span></td></tr>`).join('')}
+  </tbody></table></div>${visible.length > state.shown ? `<p><button class="btn btn-ghost btn-sm" id="more">Show ${Math.min(200, visible.length - state.shown)} more</button></p>` : ''}${hidden ? lockBox(hidden, 'rows') : ''}` : '<p class="muted">No documents in this view.</p>';
+}
+
+function renderSuppliers() {
+  const res = state.result; const pro = isPro();
+  const list = pro ? res.suppliers : res.suppliers.slice(0, 5);
+  $('#rtab-suppliers').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Supplier</th><th class="num">Documents</th><th class="num">With issues</th><th class="num">Not in 2B</th><th class="num">Mismatch</th><th class="num">Not in books</th><th class="num">ITC books</th><th class="num">ITC 2B</th><th class="num">ITC at risk</th></tr></thead><tbody>
+  ${list.map((x) => `<tr><td>${esc(x.name) || '<span class="muted">(no name)</span>'}<div class="small muted">${esc(x.gstin)}</div></td><td class="num">${x.docs}</td><td class="num">${x.issues}</td><td class="num">${x.missing2b}</td><td class="num">${x.mismatch}</td><td class="num">${x.missingbooks}</td><td class="num">${inr(x.itcBooks)}</td><td class="num">${inr(x.itc2b)}</td><td class="num"><b>${inr(x.atRisk)}</b></td></tr>`).join('')}
+  </tbody></table></div>${!pro && res.suppliers.length > 5 ? lockBox(res.suppliers.length - 5, 'suppliers') : ''}`;
+}
+
+function renderFollowups() {
+  const pro = isPro();
+  const m = meta();
+  const ourName = localStorage.getItem('bm_ourname') || '';
+  const fu = R.followUps(state.result, { ourGstin: m.gstin, ourName, period: m.periods });
+  state.followups = fu;
+  if (!fu.length) { $('#rtab-followups').innerHTML = '<p class="muted">Nothing to chase: every books document is in GSTR-2B with matching values.</p>'; return; }
+  const visible = pro ? fu : fu.slice(0, 1);
+  $('#rtab-followups').innerHTML = `<div class="opts"><label>Your business name (used in the messages, kept in this browser)<input type="text" id="ourName" value="${esc(ourName)}" placeholder="e.g. Sharma Traders"></label></div>
+  <p class="small muted">${fu.length} supplier${fu.length > 1 ? 's' : ''} to contact, sorted by GST involved. Copy a message, or open it in your email or WhatsApp. Nothing is sent by 2Bmatch.</p>
+  ${visible.map((f, i) => `<div class="card fu"><div class="toolbar" style="margin-top:0"><strong>${esc(f.name || f.gstin)}</strong><span class="small muted">${esc(f.gstin)} · ${f.rows.length} document${f.rows.length > 1 ? 's' : ''} · GST ${inr(f.atRisk)}</span>
+    <span class="right toolbar" style="margin:0"><button class="btn btn-sm btn-ghost" data-copy="${i}">Copy</button><a class="btn btn-sm btn-ghost" data-fuev="email" href="mailto:?subject=${encodeURIComponent(f.subject)}&body=${encodeURIComponent(f.body)}">Email</a><a class="btn btn-sm btn-ghost" data-fuev="whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(f.body)}">WhatsApp</a></span></div>
+    <div class="small"><b>Subject:</b> ${esc(f.subject)}</div><pre class="msg">${esc(f.body)}</pre></div>`).join('')}
+  ${!pro && fu.length > 1 ? lockBox(fu.length - 1, 'supplier messages') : ''}`;
+}
+
+async function exportExcel() {
+  if (!isPro()) { openUpgrade('The Excel report (7 sheets: summary, all documents, not in 2B, mismatches, not in books, suppliers, follow-ups) is a Pro feature.'); return; }
+  const m = meta();
+  const sheets = R.exportSheets(state.result, { followups: state.followups || [], meta: m });
+  const blob = buildXlsx(sheets);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `2Bmatch-reconciliation${m.gstin ? `-${m.gstin}` : ''}${$('#optMonth').value ? `-${$('#optMonth').value}` : ''}.xlsx`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  track('export', { rows: state.result.rows.length });
+}
+
+// ---------------------------------------------------------------- sample
+async function loadSample() {
+  state.sample = true; state.g2b = []; state.books = [];
+  const get = async (u, name) => { const r = await fetch(u); const b = await r.blob(); return new File([b], name); };
+  await load2b([await get('/samples/sample-gstr2b.json', 'sample-gstr2b.json')]);
+  await loadBooks([await get('/samples/sample-purchase-register.xlsx', 'sample-purchase-register.xlsx')]);
+  $('#mapping').innerHTML = '';
+  run();
 }
 
 // ---------------------------------------------------------------- wiring
-wireDrop($('#drop1'), $('#file1'), async (f) => { try { const o = await readFile(f); S.baseline = null; runHealth(o); } catch (e) { fail($('#health'), e); } });
-wireDrop($('#dropA'), $('#fileA'), async (f) => { try { setCmp('A', await readFile(f)); } catch (e) { fail($('#compare'), e); } });
-wireDrop($('#dropB'), $('#fileB'), async (f) => { try { setCmp('B', await readFile(f)); } catch (e) { fail($('#compare'), e); } });
-$('#trySample').addEventListener('click', async (e) => { e.preventDefault(); runHealth(await fetchSample('sample-update-06.xer')); });
-$('#trySampleCmp').addEventListener('click', async (e) => {
-  e.preventDefault();
-  S.cmp.A = await fetchSample('sample-update-05.xer'); $('#nameA').textContent = 'sample-update-05.xer';
-  S.cmp.B = await fetchSample('sample-update-06.xer'); $('#nameB').textContent = 'sample-update-06.xer';
-  runCompare();
+function setupDrop(drop, input, handler) {
+  drop.addEventListener('click', () => input.click());
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) { state.sample = false; handler([...e.dataTransfer.files]); } });
+  input.addEventListener('change', () => { if (input.files.length) { state.sample = false; handler([...input.files]); input.value = ''; } });
+}
+
+setupDrop($('#drop2b'), $('#file2b'), load2b);
+setupDrop($('#dropBooks'), $('#fileBooks'), loadBooks);
+$('#run').addEventListener('click', run);
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('button, a'); if (!t) return;
+  if (t.id === 'trySample') { e.preventDefault(); loadSample(); return; }
+  if (t.dataset.rm2b !== undefined) { state.g2b.splice(+t.dataset.rm2b, 1); render2bList(); refreshRun(); return; }
+  if (t.dataset.rmbooks !== undefined) { state.books.splice(+t.dataset.rmbooks, 1); $('#mapping').innerHTML = ''; renderBooksList(); renderMonths(); refreshRun(); return; }
+  if (t.dataset.map !== undefined) { openMapping(+t.dataset.map); return; }
+  if (t.dataset.filter) { state.filter = t.dataset.filter; state.shown = 200; renderResults(); return; }
+  if (t.dataset.rtab) { state.tab = t.dataset.rtab; renderResults(); if (t.dataset.rtab !== 'docs') track('tab_view', { tab: t.dataset.rtab }); return; }
+  if (t.id === 'more') { state.shown += 200; renderDocs(); return; }
+  if (t.id === 'exportX') { exportExcel(); return; }
+  if (t.id === 'printR') { window.print(); track('print'); return; }
+  if (t.dataset.copy !== undefined) {
+    const f = state.followups[+t.dataset.copy];
+    try { await navigator.clipboard.writeText(`Subject: ${f.subject}\n\n${f.body}`); t.textContent = 'Copied'; } catch { t.textContent = 'Select and copy'; }
+    track('followup_copy', { via: 'copy' }); return;
+  }
+  if (t.dataset.fuev) track('followup_copy', { via: t.dataset.fuev });
 });
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset?.sheet !== undefined) { const en = state.books[+t.dataset.sheet]; en.sheet = +t.value; applyDetection(en); renderBooksList(); renderMonths(); refreshRun(); if (!en.det.ok) openMapping(+t.dataset.sheet); }
+  if (t.id === 'ourName') { localStorage.setItem('bm_ourname', t.value.trim()); renderFollowups(); }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'q') { state.search = e.target.value; state.shown = 200; renderDocs(); }
+});
+
+const badge = () => { $('#planBadge').innerHTML = planBadge(); };
+badge();
+onLicenseChange(() => { badge(); if (state.result) renderResults(); });
 const params = new URLSearchParams(location.search);
-const hash = location.hash.slice(1);
-if (['compare', 'activities'].includes(hash)) showTab(hash);
-if (params.get('sample')) { fetchSample('sample-update-06.xer').then((o) => runHealth(o)); }
-if (params.get('trial')) setTimeout(() => openUpgrade('Try every Pro feature free for 7 days.'), 300);
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['compare', 'activities', 'health'].includes(h)) showTab(h); });
+if (params.has('sample')) loadSample();
+if (params.has('trial')) openUpgrade('Try every Pro feature free for 7 days.');
