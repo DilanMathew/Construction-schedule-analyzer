@@ -240,4 +240,127 @@ export const GUIDES = [
 <li>If the logic was right, the early start is a field issue. Record it and keep retained logic so the remaining work is scheduled realistically.</li>
 <li>Do not change actual dates to hide out-of-sequence progress.</li></ul>`,
   },
+  {
+    slug: 'review-contractor-p6-schedule',
+    title: 'How to review a contractor’s P6 schedule: a 20-point checklist',
+    description: 'A practical checklist for owners, PMCs and consultants reviewing a contractor’s Primavera P6 baseline or update: settings, logic, float, constraints, critical path and what to ask for.',
+    body: `
+<p>If you represent the owner, a PMC or the engineer, you will receive a contractor’s P6 schedule (usually an <code>.xer</code>) for approval every month. The questions are always the same: is it complete, is the logic sound, is the critical path believable, and is anything being hidden? This is the checklist experienced reviewers use.</p>
+<h2>Before you look at activities</h2>
+<ol>
+<li><strong>Data date.</strong> It should match the reporting cut-off. An old data date means stale float.</li>
+<li><strong>Scheduling options.</strong> Retained logic or progress override, how total float is calculated, and the calendar used for lags. A change from last month can move the finish date with no change in progress.</li>
+<li><strong>Calendars.</strong> Working days and hours per day, holidays, and weather or Ramadan calendars where relevant. Durations and float in an XER are stored in hours and only make sense with the right calendar.</li>
+<li><strong>Contract milestones.</strong> Every key date in the contract is a milestone, and any constraint on it reflects the contract date.</li>
+<li><strong>WBS.</strong> It follows the contract scope breakdown (areas, systems, disciplines), so progress and delay can be attributed.</li>
+</ol>
+<h2>Logic and structure (DCMA checks 1–4)</h2>
+<ol start="6">
+<li><strong>Open ends.</strong> Every incomplete activity has at least one predecessor and one successor, apart from the start and finish milestones. Target: ≤ 5% (<a href="/dcma/missing-logic">missing logic</a>).</li>
+<li><strong>Dangling starts and finishes.</strong> An activity can have a predecessor but only an SS link, leaving its finish unconnected. That is still an open end in practice.</li>
+<li><strong>Leads.</strong> Negative lags should be zero (<a href="/dcma/leads">leads</a>).</li>
+<li><strong>Lags.</strong> Few, short and explained. Long lags often stand in for real activities such as curing, approvals or delivery (<a href="/dcma/lags">lags</a>).</li>
+<li><strong>Relationship types.</strong> Mostly finish-to-start, with no unexplained start-to-finish links (<a href="/dcma/relationship-types">relationship types</a>).</li>
+</ol>
+<h2>Float, constraints and durations (checks 5–8)</h2>
+<ol start="11">
+<li><strong>Hard constraints.</strong> Only where the contract requires them. Constraints stop float from flowing and can manufacture or hide delay (<a href="/dcma/hard-constraints">hard constraints</a>).</li>
+<li><strong>High float.</strong> Activities with more than 44 working days of float usually have missing successors (<a href="/dcma/high-float">high float</a>).</li>
+<li><strong>Negative float.</strong> Shows the schedule cannot meet a constraint. The contractor should explain it and give a recovery plan (<a href="/dcma/negative-float">negative float</a>).</li>
+<li><strong>Long durations.</strong> Activities over 44 working days are hard to progress objectively. Ask for them to be broken down (<a href="/dcma/high-duration">high duration</a>).</li>
+</ol>
+<h2>Progress and the critical path (checks 9–14)</h2>
+<ol start="15">
+<li><strong>Invalid dates.</strong> No actual dates after the data date and no forecast dates before it (<a href="/dcma/invalid-dates">invalid dates</a>).</li>
+<li><strong>Retroactive changes.</strong> Actual dates from earlier periods should not change between updates. Compare the two XERs (<a href="/guides/compare-p6-schedule-updates">how</a>).</li>
+<li><strong>Critical path.</strong> It runs continuously from the data date to project completion, through real work rather than LOEs or constraints (<a href="/dcma/critical-path-test">critical path test</a>).</li>
+<li><strong>CPLI and BEI.</strong> Below 0.95 means the remaining path is not achievable as planned, or work is falling behind the baseline (<a href="/tools/cpli-calculator">CPLI</a>, <a href="/tools/bei-calculator">BEI</a>).</li>
+<li><strong>Procurement and owner activities.</strong> Submittals, review periods, fabrication and delivery are scheduled, and the owner’s own review durations match the contract.</li>
+<li><strong>Narrative.</strong> The written narrative explains the changes you can see in the file. If the finish moved, the narrative should say why.</li>
+</ol>
+<h2>Doing it in minutes rather than a day</h2>
+<p>Items 6 to 18 can be measured straight from the XER. <a href="/app">XERcheck</a> runs them in your browser without uploading the file, lists the activities behind each finding, and can compare this month’s update with last month’s. That leaves your time for the judgement calls: whether the logic reflects how the work will really be built.</p>`,
+  },
+  {
+    slug: 'total-float-vs-free-float-p6',
+    title: 'Total float vs free float in Primavera P6 (with examples)',
+    description: 'The difference between total float and free float, how P6 calculates each, why total float can be negative, and which one to use when assessing delay.',
+    body: `
+<p><strong>Total float</strong> is how long an activity can slip before it delays the project finish, or a constrained date. <strong>Free float</strong> is how long it can slip before it delays the early start of any successor. Free float is always less than or equal to total float.</p>
+<h2>How P6 calculates them</h2>
+<ul><li><strong>Total float</strong> = late finish − early finish, or late start − early start. In <em>Project › Settings</em> (or the schedule options) you choose whether P6 reports start float, finish float, or the smaller of the two.</li>
+<li><strong>Free float</strong> = the earliest early start of the successors (adjusted for relationship type and lag) − the activity’s early finish.</li></ul>
+<p>In an XER file both are stored in hours (<code>total_float_hr_cnt</code>, <code>free_float_hr_cnt</code>). Divide by the hours per day of the activity’s calendar to get days.</p>
+<h2>A simple example</h2>
+<p>Activity A (5 days) and activity B (3 days) both lead into C. A and C are on the longest path. B can slip 2 days before it delays C, so B has <em>free float</em> = 2. If C itself has 10 days of total float to the project finish, B has <em>total float</em> = 12.</p>
+<h2>Why total float goes negative</h2>
+<p>Total float becomes negative when a constraint, usually a contract milestone with a “finish on or before” constraint, is earlier than the date the logic can achieve. −10 days means the milestone is forecast 10 working days late. See <a href="/dcma/negative-float">negative float</a>.</p>
+<h2>Why high total float is suspicious</h2>
+<p>Large total float, beyond about two months, usually means an activity has no real successor, so nothing downstream depends on it. DCMA flags this as <a href="/dcma/high-float">high float</a>.</p>
+<h2>Which one to use</h2>
+<ul><li>Use <strong>total float</strong> to judge whether a delay affects completion or a milestone, and to define the critical path when there is a single finish.</li>
+<li>Use <strong>free float</strong> to see whether a delay affects the next trade. It is also the basis of P6’s multiple float paths option.</li>
+<li>When there are several constraints and calendars, use the <a href="/guides/critical-path-in-p6">longest path</a> rather than a total float threshold.</li></ul>
+<p><a href="/app">Check the float distribution of any XER</a>: XERcheck charts it and lists activities with negative or excessive float.</p>`,
+  },
+  {
+    slug: 'critical-path-in-p6',
+    title: 'How to find the critical path in P6: longest path vs total float',
+    description: 'Two ways P6 defines critical activities, when they disagree, how to trace the driving path, and how to test that the critical path is real.',
+    body: `
+<p>P6 can mark activities as critical in two ways, set in <em>Tools › Schedule › Options</em>:</p>
+<ul><li><strong>Total float ≤ a threshold</strong> (often 0). Simple, but it breaks with multiple calendars, constraints or negative float, where many activities can share the same float without being on one path.</li>
+<li><strong>Longest path.</strong> P6 traces back from the project finish through driving relationships. This is the path that actually determines the finish date, and it is the better definition for most projects.</li></ul>
+<h2>When they disagree</h2>
+<p>Typical causes:</p>
+<ul><li>Different calendars, such as a 5-day path feeding a 7-day path. The float on each differs even though both drive.</li>
+<li>Constraints that create negative float on a branch that does not drive the finish.</li>
+<li>Open-ended activities with the option <em>“Make open-ended activities critical”</em> switched on.</li></ul>
+<h2>Tracing the driving path</h2>
+<p>Use the <em>Longest Path</em> filter, or show the <em>Driving</em> column on the Relationships tab and follow driving predecessors back from the finish. For a near-critical view, use <em>Calculate multiple float paths</em> under the advanced schedule options.</p>
+<h2>Testing that it is real (DCMA check 12)</h2>
+<p>The <a href="/dcma/critical-path-test">critical path test</a> adds a large delay to an activity on the critical path and checks that the project finish moves by the same amount. If it does not, the path is broken by a constraint, an open end or a lag. XERcheck runs this test automatically.</p>
+<h2>What a credible critical path looks like</h2>
+<ul><li>It starts at the data date and runs continuously to completion.</li>
+<li>It goes through real work, not LOE, hammock or summary activities.</li>
+<li>It is not driven by a constraint mid-way.</li>
+<li>It makes sense to someone who knows the job: long-lead procurement, key structures, commissioning.</li></ul>
+<p><a href="/app">Run the critical path test on your XER</a>, free, without uploading the file.</p>`,
+  },
+  {
+    slug: 'dcma-14-point-excel-template',
+    title: 'DCMA 14-point assessment in Excel: template vs automated check',
+    description: 'How to run the DCMA 14-point schedule assessment in Excel from a P6 export, the formulas for each metric, where spreadsheets go wrong, and a faster alternative.',
+    body: `
+<p>Many planners run the <a href="/dcma-14-point-assessment">DCMA 14-point assessment</a> in a spreadsheet: export activities and relationships from P6, paste them in, and let formulas count. It works, but it is slow and easy to get subtly wrong.</p>
+<h2>What you need to export</h2>
+<ul><li><strong>Activities:</strong> ID, status, type, remaining and original duration, total float, start, finish, actual dates, constraint type, and baseline start and finish.</li>
+<li><strong>Relationships:</strong> predecessor, successor, type and lag.</li>
+<li><strong>Resources:</strong> assignments per activity (for check 10).</li></ul>
+<h2>The formulas</h2>
+<table><thead><tr><th>Check</th><th>Count</th><th>Divide by</th><th>Pass</th></tr></thead><tbody>
+<tr><td>1 Logic</td><td>Incomplete activities without predecessor or successor</td><td>Incomplete activities</td><td>≤ 5%</td></tr>
+<tr><td>2 Leads</td><td>Relationships with lag &lt; 0</td><td>Relationships</td><td>0%</td></tr>
+<tr><td>3 Lags</td><td>Relationships with lag &gt; 0</td><td>Relationships</td><td>≤ 5%</td></tr>
+<tr><td>4 Relationship types</td><td>FS relationships</td><td>Relationships</td><td>≥ 90%</td></tr>
+<tr><td>5 Hard constraints</td><td>Activities with Start On, Start On or Before, Finish On, Finish On or Before or Mandatory constraints</td><td>Incomplete activities</td><td>≤ 5%</td></tr>
+<tr><td>6 High float</td><td>Total float &gt; 44 working days</td><td>Incomplete activities</td><td>≤ 5%</td></tr>
+<tr><td>7 Negative float</td><td>Total float &lt; 0</td><td>Incomplete activities</td><td>0%</td></tr>
+<tr><td>8 High duration</td><td>Remaining duration &gt; 44 working days</td><td>Incomplete activities</td><td>≤ 5%</td></tr>
+<tr><td>9 Invalid dates</td><td>Actuals after or forecasts before the data date</td><td>Activities</td><td>0%</td></tr>
+<tr><td>10 Resources</td><td>Activities with duration and no resources or cost</td><td>Incomplete activities</td><td>0%</td></tr>
+<tr><td>11 Missed tasks</td><td>Baseline finish ≤ data date and not finished on time</td><td>Activities due</td><td>≤ 5%</td></tr>
+<tr><td>12 CP test</td><td colspan="2">Delay a critical activity; finish moves by the same amount</td><td>Pass</td></tr>
+<tr><td>13 CPLI</td><td colspan="2">(Critical path length + total float) ÷ critical path length</td><td>≥ 0.95</td></tr>
+<tr><td>14 BEI</td><td colspan="2">Completed activities ÷ activities with baseline finish ≤ data date</td><td>≥ 0.95</td></tr>
+</tbody></table>
+<h2>Where spreadsheets go wrong</h2>
+<ul><li><strong>Units.</strong> P6 exports durations and float in hours or in the user’s display units. With mixed calendars, “44 days” differs per calendar.</li>
+<li><strong>Population.</strong> Milestones, LOE and WBS summaries should usually be excluded, and completed activities excluded from most checks.</li>
+<li><strong>Check 12.</strong> The critical path test cannot be done with a formula. It needs a forward pass.</li>
+<li><strong>Baseline.</strong> Checks 11 and 14 need the baseline dates. If the export has none, they are silently wrong.</li>
+<li><strong>Time.</strong> Re-doing it every month for every project takes hours.</li></ul>
+<h2>The faster way</h2>
+<p><a href="/app">XERcheck</a> reads the XER directly and handles calendars, units, populations and the forward pass. It returns all 14 metrics with the activities behind each one. Pro users can export the result to Excel, so you keep the spreadsheet for your report without building it by hand.</p>`,
+  },
 ];
