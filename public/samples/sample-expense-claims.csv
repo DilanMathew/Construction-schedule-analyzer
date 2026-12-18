@@ -1,0 +1,25 @@
+Employee,Grade,Expense Date,Category,Purpose,Amount,Bill No,Vendor,GSTIN,GST Amount,Approved By,Submitted On,City
+Asha Kulkarni,M1,02-06-2026,Hotel,Dealer visit,7450,H-2231,Demo Residency,29ZZZDP1234R1Z7,894,Rohan Mehta,08-06-2026,Bengaluru
+Asha Kulkarni,M1,02-06-2026,Meals,Dealer visit,1650,R-901,Demo Cafe,,,Rohan Mehta,08-06-2026,Bengaluru
+Asha Kulkarni,M1,03-06-2026,Local conveyance,Airport to dealer,1240,,,,,Rohan Mehta,08-06-2026,Bengaluru
+Asha Kulkarni,M1,02-06-2026,Air fare,Mumbai-Bengaluru,8900,AI-55120,Demo Airlines,27ZZZDP1234R1ZB,445,Rohan Mehta,08-06-2026,Mumbai
+Vikram Rao,M2,04-06-2026,Hotel,Plant audit,5200,H-77,Demo Inn,,624,Rohan Mehta,10-06-2026,Chennai
+Vikram Rao,M2,04-06-2026,Meals,Plant audit,950,R-12,Demo Dhaba,,,Rohan Mehta,10-06-2026,Chennai
+Vikram Rao,M2,05-06-2026,Meals,Plant audit,950,R-12,Demo Dhaba,,,Rohan Mehta,10-06-2026,Chennai
+Vikram Rao,M2,07-06-2026,Local conveyance,Site visit,1800,,,,,Rohan Mehta,10-06-2026,Chennai
+Rohan Mehta,M3,09-06-2026,Client entertainment,Dinner with Demo Buildcon,12500,BAR-33,Demo Grill,27ZZZDP1234R1ZB,2250,Rohan Mehta,12-06-2026,Mumbai
+Rohan Mehta,M3,10-06-2026,Mobile,June bill,1499,MOB-6,Demo Telecom,27ZZZDP1234R1ZB,229,Sunita Iyer,02-07-2026,Mumbai
+Neha Joshi,E1,11-06-2026,Local conveyance,Bank visits,600,UB-1,Uber,,,Vikram Rao,15-06-2026,Pune
+Neha Joshi,E1,11-06-2026,Local conveyance,Bank visits,600,UB-1,Uber,,,Vikram Rao,15-06-2026,Pune
+Neha Joshi,E1,12-06-2026,Meals,Overtime dinner,1400,SW-9,Demo Foods,,,Vikram Rao,15-06-2026,Pune
+Karan Shah,M1,14-06-2026,Hotel,Trade fair,6000,H-2231,Demo Residency,29ZZZDP1234R1Z7,720,Rohan Mehta,20-06-2026,Bengaluru
+Karan Shah,M1,14-06-2026,Air fare,Mumbai-Bengaluru,7600,AI-55901,Demo Airlines,,380,Rohan Mehta,20-06-2026,Mumbai
+Karan Shah,M1,21-06-2026,Gifts,Gift for dealer,5000,GF-4,Demo Gifts,27ZZZDP1234R1ZB,900,Rohan Mehta,23-06-2026,Mumbai
+Priya Nair,E2,03-06-2026,Hotel,Training at Delhi,4800,DL-88,Demo Stay Delhi,07ZZZHS1234A1Z5,576,Sunita Iyer,10-09-2026,Delhi
+Priya Nair,E2,03-06-2026,Train,Pune-Delhi,3450,PNR4412,IRCTC,,,Sunita Iyer,10-09-2026,Pune
+Priya Nair,E2,04-06-2026,Meals,Training at Delhi,1100,,,,,Sunita Iyer,10-09-2026,Delhi
+Sunita Iyer,M3,15-06-2026,Hotel,Board meeting,9800,TJ-1,Demo Palace,27ZZZDP1234R1ZB,1764,Managing Director,18-06-2026,Mumbai
+Sunita Iyer,M3,16-06-2026,Fuel,Own car to plant,2500,,,,,Managing Director,18-06-2026,Pune
+Arjun Das,E1,18-06-2026,Local conveyance,Courier pickup,350,,,,,Vikram Rao,22-06-2026,Pune
+Arjun Das,E1,19-06-2026,Stationery,Printer cartridges,2200,ST-72,Demo Office Supplies,27ZZZDP1234R1ZB,336,Vikram Rao,22-06-2026,Pune
+Arjun Das,E1,20-06-2026,Internet,Dongle recharge,699,JIO-3,Demo Telecom,,107,Vikram Rao,22-06-2026,Pune

@@ -1,0 +1,7 @@
+Premises,Start Date,Term (months),Monthly Rent,Frequency,Payable,Escalation %,Escalation every (months),IBR %,Initial Direct Costs
+"Head office, Andheri (Mumbai)",01-04-2025,60,450000,Monthly,In advance,5,12,9.5,300000
+"Warehouse, Bhiwandi",01-10-2024,36,600000,Quarterly,In arrears,0,12,9.5,0
+"Factory land, Chakan",01-04-2022,240,2400000,Yearly,In advance,10,36,8.75,500000
+"Sales office, Bengaluru",01-01-2026,36,180000,Monthly,In advance,5,12,9.5,0
+"Guest house, Pune",01-06-2025,11,60000,Monthly,In advance,0,12,9.5,0
+"Showroom, Delhi",01-07-2026,48,250000,Monthly,In advance,6,12,10,150000

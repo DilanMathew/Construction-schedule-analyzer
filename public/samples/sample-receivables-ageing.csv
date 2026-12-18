@@ -1,0 +1,28 @@
+Customer,Invoice No,Invoice Date,Due Date,Outstanding,Remarks
+Demo Buildcon Pvt Ltd,DP/25-26/300,26-03-2026,10-05-2026,50000,
+Demo Auto Components Ltd,DP/25-26/301,19-03-2026,18-04-2026,100000,
+Demo Gujarat Fabricators,DP/25-26/302,11-03-2026,10-04-2026,150000,
+Demo Tamil Engineering,DP/25-26/303,03-03-2026,17-04-2026,200000,
+Demo Infra Projects,DP/25-26/304,24-02-2026,26-03-2026,250000,
+Demo Rail Systems,DP/25-26/305,18-02-2026,20-03-2026,300000,
+Demo Kitchens,DP/25-26/306,11-02-2026,28-03-2026,350000,
+Demo Pumps Ltd,DP/25-26/307,04-02-2026,06-03-2026,400000,
+Demo Buildcon Pvt Ltd,DP/25-26/308,24-01-2026,23-02-2026,450000,
+Demo Auto Components Ltd,DP/25-26/309,18-01-2026,04-03-2026,75000,
+Demo Gujarat Fabricators,DP/25-26/310,05-01-2026,04-02-2026,125000,
+Demo Tamil Engineering,DP/25-26/311,26-12-2025,25-01-2026,175000,
+Demo Infra Projects,DP/25-26/312,11-12-2025,25-01-2026,225000,
+Demo Rail Systems,DP/25-26/313,21-11-2025,21-12-2025,275000,
+Demo Kitchens,DP/25-26/314,22-10-2025,21-11-2025,325000,
+Demo Pumps Ltd,DP/25-26/315,12-09-2025,27-10-2025,375000,
+Demo Buildcon Pvt Ltd,DP/25-26/316,03-08-2025,02-09-2025,425000,
+Demo Auto Components Ltd,DP/25-26/317,24-06-2025,24-07-2025,50000,
+Demo Gujarat Fabricators,DP/24-25/318,05-05-2025,19-06-2025,100000,
+Demo Tamil Engineering,DP/24-25/319,24-02-2025,26-03-2025,150000,
+Demo Infra Projects,DP/24-25/320,26-12-2024,25-01-2025,200000,
+Demo Rail Systems,DP/24-25/321,01-03-2026,15-04-2026,250000,
+Demo Kitchens,DP/24-25/322,16-03-2026,15-04-2026,300000,
+Demo Pumps Ltd,DP/24-25/323,23-03-2026,22-04-2026,350000,
+Demo Infra Projects,DP/24-25/188,12-09-2024,27-10-2024,450000,"Under dispute - quality claim, legal notice sent"
+Demo Realty Pvt Ltd,DP/24-25/102,03-06-2024,03-07-2024,320000,Customer admitted to insolvency (NCLT)
+Demo Kitchens,ADV/25-26/09,20-03-2026,,-150000,"Advance received, not yet adjusted"
