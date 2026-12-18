@@ -49,7 +49,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <meta name="twitter:card" content="summary_large_image">
 ${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}${process.env.BING_SITE_VERIFICATION ? `<meta name="msvalidate.01" content="${esc(process.env.BING_SITE_VERIFICATION)}">` : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css?v=8">
+<link rel="stylesheet" href="/styles.css?v=9">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body>
@@ -65,8 +65,8 @@ ${body}
 </main>
 <footer class="site-footer">
   <div class="wrap footer-grid">
-    <div><div class="brand-footer">2Bmatch</div><p class="muted">The GST suite for Indian businesses and CA practices: GSTR-2B and GSTR-1 reconciliation, HSN summary and more. Your GST data is processed in your browser and is never uploaded.</p></div>
-    <div><h4>Suite</h4><a href="/app">Purchases vs GSTR-2B</a><a href="/sales">Sales vs GSTR-1</a><a href="/tools/hsn-summary">HSN summary</a><a href="/tools/gstin-validator">Bulk GSTIN check</a><a href="/tools/gst-late-fee-interest-calculator">Late fee and interest</a><a href="/integrations">Integrations</a><a href="/pricing">Pricing</a><a href="/security">Security &amp; privacy</a></div>
+    <div><div class="brand-footer">2Bmatch</div><p class="muted">The GST suite for Indian businesses and CA practices: GSTR-2B and GSTR-1 reconciliation, HSN summary, return comparison, rule 37 ageing and more. Your GST data is processed in your browser and is never uploaded.</p></div>
+    <div><h4>Suite</h4><a href="/app">Purchases vs GSTR-2B</a><a href="/sales">Sales vs GSTR-1</a><a href="/tools/hsn-summary">HSN summary</a><a href="/tools/gstr-1-3b-2b-comparison">GSTR-1 vs 3B vs 2B</a><a href="/tools/payables-ageing">Rule 37 and MSME ageing</a><a href="/tools">All tools</a><a href="/integrations">Integrations</a><a href="/pricing">Pricing</a><a href="/security">Security &amp; privacy</a></div>
     <div><h4>Learn</h4><a href="/gstr-2b-reconciliation">GSTR-2B reconciliation guide</a><a href="/guides">All guides</a><a href="/guides/gstr-2a-vs-gstr-2b">GSTR-2A vs 2B</a><a href="/guides/ims-invoice-management-system">IMS explained</a></div>
     <div><h4>Company</h4><a href="/contact">Contact</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></div>
   </div>

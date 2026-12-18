@@ -1,0 +1,275 @@
+{
+ "_note": "FICTITIOUS sample for 2Bmatch. Every name and GSTIN is invented.",
+ "data": {
+  "gstin": "27ZZZCD0001Z1ZM",
+  "rtnprd": "112026",
+  "version": "1.0",
+  "gendt": "14-12-2026",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "27ZZZFS1001Z1ZZ",
+     "trdnm": "Demo Steel Traders",
+     "supprd": "112026",
+     "supfildt": "10-12-2026",
+     "inv": [
+      {
+       "inum": "SST/1101",
+       "typ": "R",
+       "dt": "06-11-2026",
+       "val": 171100,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 145000,
+       "igst": 0,
+       "cgst": 13050,
+       "sgst": 13050,
+       "cess": 0
+      },
+      {
+       "inum": "SST/1133",
+       "typ": "R",
+       "dt": "24-11-2026",
+       "val": 116820,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 99000,
+       "igst": 0,
+       "cgst": 8910,
+       "sgst": 8910,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "24ZZZCC1004Z1ZO",
+     "trdnm": "Demo Chemicals Ltd",
+     "supprd": "112026",
+     "supfildt": "11-12-2026",
+     "inv": [
+      {
+       "inum": "CH-1990",
+       "typ": "R",
+       "dt": "07-11-2026",
+       "val": 156940,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 133000,
+       "igst": 23940,
+       "cgst": 0,
+       "sgst": 0,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "24ZZZCC1004Z1ZO",
+     "trdnm": "Demo Chemicals Ltd",
+     "supprd": "102026",
+     "supfildt": "18-11-2026",
+     "inv": [
+      {
+       "inum": "CH-1962",
+       "typ": "R",
+       "dt": "28-10-2026",
+       "val": 48380,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 41000,
+       "igst": 7380,
+       "cgst": 0,
+       "sgst": 0,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "27ZZZPO1005Z1ZE",
+     "trdnm": "Demo Office Supplies",
+     "supprd": "112026",
+     "supfildt": "09-12-2026",
+     "inv": [
+      {
+       "inum": "OS/433",
+       "typ": "R",
+       "dt": "14-11-2026",
+       "val": 19470,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 16500,
+       "igst": 0,
+       "cgst": 1485,
+       "sgst": 1485,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "27ZZZFH1007Z1Z4",
+     "trdnm": "Demo Hardware Mart",
+     "supprd": "112026",
+     "supfildt": "10-12-2026",
+     "inv": [
+      {
+       "inum": "DH-4071",
+       "typ": "R",
+       "dt": "18-11-2026",
+       "val": 28910,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 24500,
+       "igst": 0,
+       "cgst": 2205,
+       "sgst": 2205,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "07ZZZFK1008Z1Z2",
+     "trdnm": "Demo Consultants",
+     "supprd": "112026",
+     "supfildt": "11-12-2026",
+     "inv": [
+      {
+       "inum": "DC/2026/121",
+       "typ": "R",
+       "dt": "30-11-2026",
+       "val": 177000,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 150000,
+       "igst": 27000,
+       "cgst": 0,
+       "sgst": 0,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "27ZZZFF1009Z1Z4",
+     "trdnm": "Demo Furniture House",
+     "supprd": "112026",
+     "supfildt": "09-12-2026",
+     "inv": [
+      {
+       "inum": "DF/2101",
+       "typ": "R",
+       "dt": "12-11-2026",
+       "val": 68440,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 58000,
+       "igst": 0,
+       "cgst": 5220,
+       "sgst": 5220,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "29ZZZCP1002Z1Z3",
+     "trdnm": "Demo Packaging Co",
+     "supprd": "102026",
+     "supfildt": "24-11-2026",
+     "inv": [
+      {
+       "inum": "DPC-6402",
+       "typ": "R",
+       "dt": "11-10-2026",
+       "val": 66080,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 56000,
+       "igst": 10080,
+       "cgst": 0,
+       "sgst": 0,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "27ZZZCE1006Z1ZE",
+     "trdnm": "Demo Electricals Pvt Ltd",
+     "supprd": "112026",
+     "supfildt": "11-12-2026",
+     "inv": [
+      {
+       "inum": "DE/66",
+       "typ": "R",
+       "dt": "10-11-2026",
+       "val": 49560,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 42000,
+       "igst": 0,
+       "cgst": 3780,
+       "sgst": 3780,
+       "cess": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

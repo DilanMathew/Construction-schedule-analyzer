@@ -22,11 +22,11 @@ const num = (v) => { const n = parseFloat(String(v).replace(/[^0-9.-]/g, '')); r
 export const isTallyXml = (text) => /<ENVELOPE[\s>]/i.test(text.slice(0, 4000)) && /<(VOUCHER|TALLYMESSAGE)[\s>]/i.test(text);
 
 /**
- * Returns { records, skipped, types } for 'purchase' (purchases, debit notes, GST journals) or
+ * Returns { records, skipped, types, cancelled } for 'purchase' (purchases, debit notes, GST journals) or
  * 'sales' (sales, credit notes). Amounts come from the voucher's own ledger entries.
  */
 export function parseTallyXml(text, { mode = 'purchase', file = 'tally.xml' } = {}) {
-  const records = []; const types = {}; let skipped = 0;
+  const records = []; const types = {}; const cancelled = []; let skipped = 0;
   const want = mode === 'sales' ? /sales|credit ?note/i : /purchase|debit ?note|journal/i;
   const re = /<VOUCHER\b([^>]*)>([\s\S]*?)<\/VOUCHER>/g;
   let m, n = 0;
@@ -36,7 +36,13 @@ export function parseTallyXml(text, { mode = 'purchase', file = 'tally.xml' } = 
     const own = stripLists(body);
     const vtype = tag(own, 'VOUCHERTYPENAME') || (attrs.match(/VCHTYPE="([^"]*)"/) || [])[1] || '';
     types[vtype] = (types[vtype] || 0) + 1;
-    if (!want.test(vtype) || /^yes$/i.test(tag(own, 'ISCANCELLED')) || /^yes$/i.test(tag(own, 'ISOPTIONAL'))) { skipped++; continue; }
+    if (!want.test(vtype) || /^yes$/i.test(tag(own, 'ISCANCELLED')) || /^yes$/i.test(tag(own, 'ISOPTIONAL'))) {
+      // Cancelled sales vouchers still use up a number: the invoice series check reports them as cancelled.
+      if (want.test(vtype) && /^yes$/i.test(tag(own, 'ISCANCELLED'))) {
+        cancelled.push({ inv: tag(own, 'VOUCHERNUMBER'), date: tag(own, 'DATE'), kind: /credit/i.test(vtype) ? 'CN' : /debit/i.test(vtype) ? 'DN' : 'INV' });
+      }
+      skipped++; continue;
+    }
     const party = tag(own, 'PARTYLEDGERNAME') || tag(own, 'PARTYNAME');
     let gstin = cleanGstin(tag(own, 'PARTYGSTIN') || tag(own, 'GSTREGISTRATIONNUMBER'));
     if (!validateGstin(gstin).ok) { const g = own.match(/<[A-Z]*GSTIN[A-Z]*>\s*([0-9A-Z]{15})\s*</); if (g) gstin = g[1]; }
@@ -74,5 +80,5 @@ export function parseTallyXml(text, { mode = 'purchase', file = 'tally.xml' } = 
       pos: tag(own, 'PLACEOFSUPPLY') || tag(own, 'STATENAME'), section: vtype, file, row: n, mode,
     }));
   }
-  return { records, skipped, types };
+  return { records, skipped, types, cancelled };
 }

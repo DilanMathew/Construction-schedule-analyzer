@@ -9,24 +9,32 @@ export const MODULES = [
   ['/app', 'Purchases vs GSTR-2B', 'Match the purchase register with GSTR-2B: missing, mismatched and duplicate invoices, ITC at risk and supplier follow-ups.', 'Monthly, before GSTR-3B', 'Free · full lists and Excel in Pro'],
   ['/sales', 'Sales vs GSTR-1', 'Check that every sale in your books is in GSTR-1 with the right GSTIN and values, so customers get their credit.', 'Before or after filing GSTR-1', 'Free · full lists and Excel in Pro'],
   ['/tools/hsn-summary', 'HSN summary builder', 'Build the GSTR-1 HSN table (B2B and B2C) from an item-wise sales register, with HSN digit, UQC and rate checks.', 'Monthly, for GSTR-1', 'Free (10 rows a table) · full table and Excel in Pro'],
+  ['/tools/invoice-series-check', 'Invoice series and Table 13', 'Check invoice numbers against rule 46, find gaps and numbers out of date order, and build GSTR-1 Table 13 (documents issued).', 'Monthly, for GSTR-1', 'Free (10 checks) · all checks and Excel in Pro'],
+  ['/tools/gstr-1-3b-2b-comparison', 'GSTR-1 vs 3B vs 2B', 'Month-by-month gaps between GSTR-1 and GSTR-3B tax, and GSTR-2B and GSTR-3B ITC: the gaps behind DRC-01B and DRC-01C.', 'Monthly, and for the annual return', 'Free · Excel in Pro'],
+  ['/tools/payables-ageing', 'Payables ageing (rule 37, MSME)', 'Bills unpaid after 180 days with the ITC to reverse and the GSTR-3B month, and MSME bills past the 45-day limit.', 'Monthly, and at year end', 'Free (10 rows a list) · full lists and Excel in Pro'],
+  ['/tools/supplier-scorecard', 'Supplier filing scorecard', 'Grade suppliers by how much of their ITC reached your GSTR-2B on time, from several months of GSTR-2B.', 'Quarterly', 'Free (10 suppliers) · all and Excel in Pro'],
   ['/tools/gstin-validator', 'Bulk GSTIN checker', 'Check a whole vendor or customer master: check digit, state, PAN, holder type, repeats and several GSTINs under one PAN.', 'When onboarding vendors', 'Free up to 100 · Excel in Pro'],
+  ['/tools/e-way-bill-validity-calculator', 'E-way bill validity', 'How long an e-way bill is valid for the distance, with over dimensional cargo and the extension window.', 'For every dispatch', 'Free'],
   ['/tools/gst-late-fee-interest-calculator', 'Late fee and interest calculator', 'Late fee for GSTR-3B and GSTR-1 with the turnover caps, and 18% interest on tax paid late or ITC reversed.', 'Whenever a return is late', 'Free'],
   ['/tools/itc-time-limit-calculator', 'ITC time limit calculator', 'The last date to claim ITC on an invoice under section 16(4).', 'Before 30 November', 'Free'],
 ];
+const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen'];
+export const MODULE_COUNT = WORDS[MODULES.length] || String(MODULES.length);
 
 export function toolsHub() {
   return layout({
-    title: 'GST Tools Suite: Reconciliation, HSN Summary, GSTIN Check, Late Fee', path: '/tools',
-    description: 'One suite for monthly GST work: GSTR-2B and GSTR-1 reconciliation, HSN summary builder, bulk GSTIN checker, late fee and interest calculator. Runs in your browser.',
+    title: 'GST Tools Suite: Reconciliation, HSN Summary, Rule 37, Return Comparison', path: '/tools',
+    description: 'One suite for GST work: GSTR-2B and GSTR-1 reconciliation, HSN summary, invoice series and Table 13, GSTR-1 vs 3B vs 2B comparison, rule 37 and MSME payables ageing, supplier scorecard, GSTIN check and calculators. Runs in your browser.',
     body: `<article class="prose" style="max-width:1000px"><div class="breadcrumb"><a href="/">Home</a> › Tools</div>
 <h1>The 2Bmatch GST suite</h1>
-<p class="lead">Six tools for the monthly GST cycle, under one plan. Each reads the same exports from Tally, Busy, Zoho, Odoo, ERPNext or Excel, and each runs in your browser: no files are uploaded.</p>
+<p class="lead">${MODULE_COUNT} tools for the GST cycle, under one plan. Each reads the same exports from Tally, Busy, Zoho, Odoo, ERPNext or Excel, and each runs in your browser: no files are uploaded.</p>
 <div class="grid2">${MODULES.map(([href, name, what, when, plan]) => `<a class="card tool-card" href="${href}"><h3 style="margin:0 0 6px">${name}</h3><p class="small" style="margin:0 0 8px">${what}</p><div class="small muted">${when} · ${plan}</div></a>`).join('')}</div>
 <h2>How the tools fit together</h2>
-<ol><li><strong>Before GSTR-1 (11th):</strong> reconcile sales with GSTR-1 and build the HSN summary.</li>
+<ol><li><strong>Before GSTR-1 (11th):</strong> reconcile sales with GSTR-1, build the HSN summary and Table 13 from the invoice series check.</li>
 <li><strong>When GSTR-2B arrives (14th):</strong> reconcile purchases, decide IMS actions and send supplier follow-ups.</li>
-<li><strong>Before GSTR-3B (20th):</strong> claim the matched ITC; work out late fee and interest if a return or payment is late.</li>
-<li><strong>Any time:</strong> check new vendors' GSTINs, and the ITC time limit on old invoices.</li></ol>
+<li><strong>Before GSTR-3B (20th):</strong> claim the matched ITC, reverse ITC on bills unpaid after 180 days, and compare GSTR-3B with GSTR-1 and GSTR-2B.</li>
+<li><strong>Every quarter and at year end:</strong> grade suppliers on late filing, clear MSME bills before the 45-day limit, and compare the year's returns.</li>
+<li><strong>Any time:</strong> check new vendors' GSTINs, e-way bill validity, late fee and interest, and the ITC time limit on old invoices.</li></ol>
 <p>Files from your accounting software work in every tool. <a href="/integrations">See supported software and how to export</a>.</p></article>`,
   });
 }

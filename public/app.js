@@ -11,7 +11,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = (n, d = 0) => R.fmtINR(n, d);
 const FREE_ROWS = 10;
-const BOOK_FIELDS = R.FIELDS.filter(([f]) => !['pos', 'rc', 'itcavl', 'reason', 'period', 'uqc'].includes(f));
+const BOOK_FIELDS = R.FIELDS.filter(([f]) => !['pos', 'rc', 'itcavl', 'reason', 'period', 'filed', 'uqc'].includes(f));
 // The same screen reconciles purchases (GSTR-2B) or sales (GSTR-1); the page sets data-mode.
 const MODE = document.querySelector('[data-mode]')?.dataset.mode === 'sales' ? 'sales' : 'purchase';
 const SALES = MODE === 'sales';

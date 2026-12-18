@@ -100,7 +100,7 @@ export const FIELDS = [
   ['gstin', 'Supplier GSTIN', true], ['name', 'Supplier name'], ['inv', 'Invoice / note number', true], ['date', 'Invoice date'],
   ['type', 'Document type'], ['taxable', 'Taxable value'], ['igst', 'IGST'], ['cgst', 'CGST'], ['sgst', 'SGST / UTGST'], ['cess', 'Cess'],
   ['totaltax', 'Total tax (if not split)'], ['total', 'Invoice value'], ['pos', 'Place of supply'], ['rc', 'Reverse charge'],
-  ['itcavl', 'ITC availability'], ['reason', 'Reason'], ['period', 'Filing period'],
+  ['itcavl', 'ITC availability'], ['reason', 'Reason'], ['period', 'Filing period'], ['filed', 'Supplier filing date'],
   // Line-item columns (Zoho, Odoo, ERPNext item exports, GSTR-1 templates): rows are summed per document.
   ['rate', 'GST rate %'], ['hsn', 'HSN / SAC'], ['qty', 'Quantity'], ['uqc', 'Unit (UQC)'], ['desc', 'Item / description'],
 ];
@@ -126,6 +126,7 @@ const PATTERNS = {
   itcavl: [[/itc ?avail/, 9]],
   reason: [[/^reason$/, 7]],
   period: [[/\bperiod\b/, 5]],
+  filed: [[/filing ?date|date of filing|filed ?on/, 9]],
   name: [[/trade.*name|legal ?name|(supplier|party|vendor|customer|buyer|receiver|recipient|partner|bp) ?name|name of (the )?(supplier|party|vendor|customer|buyer|recipient)/, 10],
     [/^(party|vendor|supplier|particulars|ledger|party ledger|account|customer|buyer|partner|business partner)$/, 7], [/\bname\b/, 4]],
   rate: [[/(gst|tax|igst) ?(rate|percentage)|(gst|tax) ?%|rate of tax|^rate ?%$/, 9], [/^rate$/, 4]],
@@ -241,6 +242,7 @@ export function makeRecord(src, o, lines = null) {
     taxable: r2(taxable || 0), igst: r2(igst), cgst: r2(cgst), sgst: r2(sgst), cess: r2(cess), tax: r2(tax), total: total === null ? null : r2(total),
     itc: r2(tax + cess), heads,
     pos: o.pos ?? '', rc: /^(y|yes|true|1)$/i.test(String(o.rc ?? '').trim()), itcavl: o.itcavl ?? '', reason: o.reason ?? '', period: o.period ?? '',
+    ...(o.filed ? { filed: parseDate(o.filed) } : {}),
     section: o.section || '', file: o.file || '', row: o.row ?? null, orig: o.orig || '', mode: o.mode || 'purchase',
     ...(lines ? { lines } : {}),
   };
@@ -282,7 +284,7 @@ export function tableToRecords(rows, { headerRow, map }, { src = 'books', file =
     const itcavl = get(row, 'itcavl');
     const rec = {
       gstin, name: get(row, 'name'), inv: typeof inv === 'number' ? String(inv) : inv, date: get(row, 'date'), kind, ...vals,
-      pos: get(row, 'pos'), rc: get(row, 'rc'), itcavl: itcavl === undefined ? '' : String(itcavl), reason: get(row, 'reason') ?? '', period: get(row, 'period') ?? '',
+      pos: get(row, 'pos'), rc: get(row, 'rc'), itcavl: itcavl === undefined ? '' : String(itcavl), reason: get(row, 'reason') ?? '', period: get(row, 'period') ?? '', filed: get(row, 'filed'),
       section: sheet, file, row: r + 1, mode,
     };
     const line = withLines || lineLevel ? { hsn: String(get(row, 'hsn') ?? '').trim(), qty: parseAmount(get(row, 'qty')), uqc: String(get(row, 'uqc') ?? '').trim(),
@@ -342,7 +344,7 @@ export function parseGstrJson(json, file = '') {
         const kind = isNote ? (typ === 'D' ? 'DN' : 'CN') : 'INV';
         records.push(makeRecord('2b', {
           gstin: s.ctin, name: s.trdnm || s.lglnm || '', inv: isNote ? d.ntnum ?? d.nt_num : d.inum, date: isNote ? d.dt ?? d.nt_dt : d.dt ?? d.idt,
-          kind, ...amounts(d), pos: d.pos ?? '', rc: d.rev ?? d.rchrg ?? '', itcavl: d.itcavl ?? '', reason: d.rsn ?? '', period: s.supprd ?? meta.period,
+          kind, ...amounts(d), pos: d.pos ?? '', rc: d.rev ?? d.rchrg ?? '', itcavl: d.itcavl ?? '', reason: d.rsn ?? '', period: s.supprd ?? meta.period, filed: s.supfildt,
           section: sec, file, orig: d.oinum || d.ontnum || '',
         }));
       }

@@ -1,0 +1,221 @@
+{
+ "_note": "FICTITIOUS sample for 2Bmatch. Every name and GSTIN is invented.",
+ "data": {
+  "gstin": "27ZZZCD0001Z1ZM",
+  "rtnprd": "092026",
+  "version": "1.0",
+  "gendt": "14-10-2026",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "27ZZZFS1001Z1ZZ",
+     "trdnm": "Demo Steel Traders",
+     "supprd": "092026",
+     "supfildt": "10-10-2026",
+     "inv": [
+      {
+       "inum": "SST/0921",
+       "typ": "R",
+       "dt": "04-09-2026",
+       "val": 141600,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 120000,
+       "igst": 0,
+       "cgst": 10800,
+       "sgst": 10800,
+       "cess": 0
+      },
+      {
+       "inum": "SST/0944",
+       "typ": "R",
+       "dt": "19-09-2026",
+       "val": 101480,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 86000,
+       "igst": 0,
+       "cgst": 7740,
+       "sgst": 7740,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "24ZZZCC1004Z1ZO",
+     "trdnm": "Demo Chemicals Ltd",
+     "supprd": "092026",
+     "supfildt": "11-10-2026",
+     "inv": [
+      {
+       "inum": "CH-1880",
+       "typ": "R",
+       "dt": "08-09-2026",
+       "val": 165200,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 140000,
+       "igst": 25200,
+       "cgst": 0,
+       "sgst": 0,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "27ZZZPO1005Z1ZE",
+     "trdnm": "Demo Office Supplies",
+     "supprd": "092026",
+     "supfildt": "09-10-2026",
+     "inv": [
+      {
+       "inum": "OS/402",
+       "typ": "R",
+       "dt": "12-09-2026",
+       "val": 21240,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 18000,
+       "igst": 0,
+       "cgst": 1620,
+       "sgst": 1620,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "27ZZZFH1007Z1Z4",
+     "trdnm": "Demo Hardware Mart",
+     "supprd": "092026",
+     "supfildt": "10-10-2026",
+     "inv": [
+      {
+       "inum": "DH-3902",
+       "typ": "R",
+       "dt": "15-09-2026",
+       "val": 25960,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 22000,
+       "igst": 0,
+       "cgst": 1980,
+       "sgst": 1980,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "07ZZZFK1008Z1Z2",
+     "trdnm": "Demo Consultants",
+     "supprd": "092026",
+     "supfildt": "11-10-2026",
+     "inv": [
+      {
+       "inum": "DC/2026/96",
+       "typ": "R",
+       "dt": "30-09-2026",
+       "val": 177000,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 150000,
+       "igst": 27000,
+       "cgst": 0,
+       "sgst": 0,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "27ZZZFF1009Z1Z4",
+     "trdnm": "Demo Furniture House",
+     "supprd": "092026",
+     "supfildt": "07-10-2026",
+     "inv": [
+      {
+       "inum": "DF/1980",
+       "typ": "R",
+       "dt": "21-09-2026",
+       "val": 75520,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 64000,
+       "igst": 0,
+       "cgst": 5760,
+       "sgst": 5760,
+       "cess": 0
+      }
+     ]
+    },
+    {
+     "ctin": "29ZZZCP1002Z1Z3",
+     "trdnm": "Demo Packaging Co",
+     "supprd": "082026",
+     "supfildt": "25-09-2026",
+     "inv": [
+      {
+       "inum": "DPC-6011",
+       "typ": "R",
+       "dt": "28-08-2026",
+       "val": 56640,
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "diffprcnt": 1,
+       "srctyp": "",
+       "irn": "",
+       "irngendate": "",
+       "txval": 48000,
+       "igst": 8640,
+       "cgst": 0,
+       "sgst": 0,
+       "cess": 0
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

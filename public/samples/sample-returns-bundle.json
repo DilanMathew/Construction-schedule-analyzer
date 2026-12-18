@@ -1,0 +1,821 @@
+{
+ "_note": "FICTITIOUS sample for 2Bmatch: GSTR-1, GSTR-2B and GSTR-3B JSON for Jul-Sep 2026. Every name and GSTIN is invented.",
+ "files": [
+  {
+   "name": "GSTR1_072026.json",
+   "json": {
+    "_note": "FICTITIOUS sample for 2Bmatch.",
+    "gstin": "27ZZZCD0001Z1ZM",
+    "fp": "072026",
+    "b2b": [
+     {
+      "ctin": "27ZZZCA1001A1Z2",
+      "inv": [
+       {
+        "inum": "MH/26-27/70",
+        "idt": "10-07-2026",
+        "val": 554600,
+        "pos": "27",
+        "rchrg": "N",
+        "inv_typ": "R",
+        "itms": [
+         {
+          "num": 1,
+          "itm_det": {
+           "rt": 18,
+           "txval": 470000,
+           "iamt": 0,
+           "camt": 42300,
+           "samt": 42300,
+           "csamt": 0
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "ctin": "29ZZZFB1002B1ZO",
+      "inv": [
+       {
+        "inum": "MH/26-27/71",
+        "idt": "11-07-2026",
+        "val": 336300,
+        "pos": "29",
+        "rchrg": "N",
+        "inv_typ": "R",
+        "itms": [
+         {
+          "num": 1,
+          "itm_det": {
+           "rt": 18,
+           "txval": 285000,
+           "iamt": 51300,
+           "camt": 0,
+           "samt": 0,
+           "csamt": 0
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "ctin": "27ZZZPC1003C1Z3",
+      "inv": [
+       {
+        "inum": "MH/26-27/72",
+        "idt": "12-07-2026",
+        "val": 212400,
+        "pos": "27",
+        "rchrg": "N",
+        "inv_typ": "R",
+        "itms": [
+         {
+          "num": 1,
+          "itm_det": {
+           "rt": 18,
+           "txval": 180000,
+           "iamt": 0,
+           "camt": 16200,
+           "samt": 16200,
+           "csamt": 0
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "b2cs": [
+     {
+      "sply_ty": "INTRA",
+      "rt": 18,
+      "typ": "OE",
+      "pos": "27",
+      "txval": 150000,
+      "iamt": 0,
+      "camt": 13500,
+      "samt": 13500,
+      "csamt": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "GSTR2B_072026.json",
+   "json": {
+    "_note": "FICTITIOUS sample for 2Bmatch. Every name and GSTIN is invented.",
+    "data": {
+     "gstin": "27ZZZCD0001Z1ZM",
+     "rtnprd": "072026",
+     "version": "1.0",
+     "gendt": "14-08-2026",
+     "docdata": {
+      "b2b": [
+       {
+        "ctin": "27ZZZFS1001Z1ZZ",
+        "trdnm": "Demo Steel Traders",
+        "supprd": "072026",
+        "supfildt": "10-08-2026",
+        "inv": [
+         {
+          "inum": "STEEL/70",
+          "typ": "R",
+          "dt": "05-07-2026",
+          "val": 292640,
+          "pos": "27",
+          "rev": "N",
+          "itcavl": "Y",
+          "rsn": "",
+          "diffprcnt": 1,
+          "srctyp": "",
+          "irn": "",
+          "irngendate": "",
+          "txval": 248000,
+          "igst": 0,
+          "cgst": 22320,
+          "sgst": 22320,
+          "cess": 0
+         }
+        ]
+       },
+       {
+        "ctin": "24ZZZCC1004Z1ZO",
+        "trdnm": "Demo Chemicals Ltd",
+        "supprd": "072026",
+        "supfildt": "10-08-2026",
+        "inv": [
+         {
+          "inum": "CHEM/71",
+          "typ": "R",
+          "dt": "11-07-2026",
+          "val": 153400,
+          "pos": "27",
+          "rev": "N",
+          "itcavl": "Y",
+          "rsn": "",
+          "diffprcnt": 1,
+          "srctyp": "",
+          "irn": "",
+          "irngendate": "",
+          "txval": 130000,
+          "igst": 23400,
+          "cgst": 0,
+          "sgst": 0,
+          "cess": 0
+         }
+        ]
+       },
+       {
+        "ctin": "27ZZZPO1005Z1ZE",
+        "trdnm": "Demo Office Supplies",
+        "supprd": "072026",
+        "supfildt": "10-08-2026",
+        "inv": [
+         {
+          "inum": "OFFICE/72",
+          "typ": "R",
+          "dt": "17-07-2026",
+          "val": 23600,
+          "pos": "27",
+          "rev": "N",
+          "itcavl": "Y",
+          "rsn": "",
+          "diffprcnt": 1,
+          "srctyp": "",
+          "irn": "",
+          "irngendate": "",
+          "txval": 20000,
+          "igst": 0,
+          "cgst": 1800,
+          "sgst": 1800,
+          "cess": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "GSTR3B_072026.json",
+   "json": {
+    "_note": "FICTITIOUS sample for 2Bmatch.",
+    "gstin": "27ZZZCD0001Z1ZM",
+    "ret_period": "072026",
+    "sup_details": {
+     "osup_det": {
+      "txval": 1085000,
+      "iamt": 78120,
+      "camt": 58590,
+      "samt": 58590,
+      "csamt": 0
+     },
+     "osup_zero": {
+      "txval": 0,
+      "iamt": 0,
+      "csamt": 0
+     },
+     "osup_nil_exmp": {
+      "txval": 0
+     },
+     "isup_rev": {
+      "txval": 0,
+      "iamt": 0,
+      "camt": 0,
+      "samt": 0,
+      "csamt": 0
+     },
+     "osup_nongst": {
+      "txval": 0
+     }
+    },
+    "itc_elg": {
+     "itc_avl": [
+      {
+       "ty": "IMPG",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "IMPS",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "ISRC",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "ISD",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "OTH",
+       "iamt": 35820,
+       "camt": 17910,
+       "samt": 17910,
+       "csamt": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "GSTR1_082026.json",
+   "json": {
+    "_note": "FICTITIOUS sample for 2Bmatch.",
+    "gstin": "27ZZZCD0001Z1ZM",
+    "fp": "082026",
+    "b2b": [
+     {
+      "ctin": "27ZZZCA1001A1Z2",
+      "inv": [
+       {
+        "inum": "MH/26-27/80",
+        "idt": "10-08-2026",
+        "val": 566400,
+        "pos": "27",
+        "rchrg": "N",
+        "inv_typ": "R",
+        "itms": [
+         {
+          "num": 1,
+          "itm_det": {
+           "rt": 18,
+           "txval": 480000,
+           "iamt": 0,
+           "camt": 43200,
+           "samt": 43200,
+           "csamt": 0
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "ctin": "29ZZZFB1002B1ZO",
+      "inv": [
+       {
+        "inum": "MH/26-27/81",
+        "idt": "11-08-2026",
+        "val": 342200,
+        "pos": "29",
+        "rchrg": "N",
+        "inv_typ": "R",
+        "itms": [
+         {
+          "num": 1,
+          "itm_det": {
+           "rt": 18,
+           "txval": 290000,
+           "iamt": 52200,
+           "camt": 0,
+           "samt": 0,
+           "csamt": 0
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "ctin": "27ZZZPC1003C1Z3",
+      "inv": [
+       {
+        "inum": "MH/26-27/82",
+        "idt": "12-08-2026",
+        "val": 212400,
+        "pos": "27",
+        "rchrg": "N",
+        "inv_typ": "R",
+        "itms": [
+         {
+          "num": 1,
+          "itm_det": {
+           "rt": 18,
+           "txval": 180000,
+           "iamt": 0,
+           "camt": 16200,
+           "samt": 16200,
+           "csamt": 0
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "b2cs": [
+     {
+      "sply_ty": "INTRA",
+      "rt": 18,
+      "typ": "OE",
+      "pos": "27",
+      "txval": 150000,
+      "iamt": 0,
+      "camt": 13500,
+      "samt": 13500,
+      "csamt": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "GSTR2B_082026.json",
+   "json": {
+    "_note": "FICTITIOUS sample for 2Bmatch. Every name and GSTIN is invented.",
+    "data": {
+     "gstin": "27ZZZCD0001Z1ZM",
+     "rtnprd": "082026",
+     "version": "1.0",
+     "gendt": "14-09-2026",
+     "docdata": {
+      "b2b": [
+       {
+        "ctin": "27ZZZFS1001Z1ZZ",
+        "trdnm": "Demo Steel Traders",
+        "supprd": "082026",
+        "supfildt": "10-09-2026",
+        "inv": [
+         {
+          "inum": "STEEL/80",
+          "typ": "R",
+          "dt": "05-08-2026",
+          "val": 297360,
+          "pos": "27",
+          "rev": "N",
+          "itcavl": "Y",
+          "rsn": "",
+          "diffprcnt": 1,
+          "srctyp": "",
+          "irn": "",
+          "irngendate": "",
+          "txval": 252000,
+          "igst": 0,
+          "cgst": 22680,
+          "sgst": 22680,
+          "cess": 0
+         }
+        ]
+       },
+       {
+        "ctin": "24ZZZCC1004Z1ZO",
+        "trdnm": "Demo Chemicals Ltd",
+        "supprd": "082026",
+        "supfildt": "10-09-2026",
+        "inv": [
+         {
+          "inum": "CHEM/81",
+          "typ": "R",
+          "dt": "11-08-2026",
+          "val": 153400,
+          "pos": "27",
+          "rev": "N",
+          "itcavl": "Y",
+          "rsn": "",
+          "diffprcnt": 1,
+          "srctyp": "",
+          "irn": "",
+          "irngendate": "",
+          "txval": 130000,
+          "igst": 23400,
+          "cgst": 0,
+          "sgst": 0,
+          "cess": 0
+         }
+        ]
+       },
+       {
+        "ctin": "27ZZZPO1005Z1ZE",
+        "trdnm": "Demo Office Supplies",
+        "supprd": "082026",
+        "supfildt": "10-09-2026",
+        "inv": [
+         {
+          "inum": "OFFICE/82",
+          "typ": "R",
+          "dt": "17-08-2026",
+          "val": 23600,
+          "pos": "27",
+          "rev": "N",
+          "itcavl": "Y",
+          "rsn": "",
+          "diffprcnt": 1,
+          "srctyp": "",
+          "irn": "",
+          "irngendate": "",
+          "txval": 20000,
+          "igst": 0,
+          "cgst": 1800,
+          "sgst": 1800,
+          "cess": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "GSTR3B_082026.json",
+   "json": {
+    "_note": "FICTITIOUS sample for 2Bmatch.",
+    "gstin": "27ZZZCD0001Z1ZM",
+    "ret_period": "082026",
+    "sup_details": {
+     "osup_det": {
+      "txval": 1000000,
+      "iamt": 72000,
+      "camt": 54000,
+      "samt": 54000,
+      "csamt": 0
+     },
+     "osup_zero": {
+      "txval": 0,
+      "iamt": 0,
+      "csamt": 0
+     },
+     "osup_nil_exmp": {
+      "txval": 0
+     },
+     "isup_rev": {
+      "txval": 0,
+      "iamt": 0,
+      "camt": 0,
+      "samt": 0,
+      "csamt": 0
+     },
+     "osup_nongst": {
+      "txval": 0
+     }
+    },
+    "itc_elg": {
+     "itc_avl": [
+      {
+       "ty": "IMPG",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "IMPS",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "ISRC",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "ISD",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "OTH",
+       "iamt": 36180,
+       "camt": 18090,
+       "samt": 18090,
+       "csamt": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "GSTR1_092026.json",
+   "json": {
+    "_note": "FICTITIOUS sample for 2Bmatch.",
+    "gstin": "27ZZZCD0001Z1ZM",
+    "fp": "092026",
+    "b2b": [
+     {
+      "ctin": "27ZZZCA1001A1Z2",
+      "inv": [
+       {
+        "inum": "MH/26-27/90",
+        "idt": "10-09-2026",
+        "val": 578200,
+        "pos": "27",
+        "rchrg": "N",
+        "inv_typ": "R",
+        "itms": [
+         {
+          "num": 1,
+          "itm_det": {
+           "rt": 18,
+           "txval": 490000,
+           "iamt": 0,
+           "camt": 44100,
+           "samt": 44100,
+           "csamt": 0
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "ctin": "29ZZZFB1002B1ZO",
+      "inv": [
+       {
+        "inum": "MH/26-27/91",
+        "idt": "11-09-2026",
+        "val": 348100,
+        "pos": "29",
+        "rchrg": "N",
+        "inv_typ": "R",
+        "itms": [
+         {
+          "num": 1,
+          "itm_det": {
+           "rt": 18,
+           "txval": 295000,
+           "iamt": 53100,
+           "camt": 0,
+           "samt": 0,
+           "csamt": 0
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "ctin": "27ZZZPC1003C1Z3",
+      "inv": [
+       {
+        "inum": "MH/26-27/92",
+        "idt": "12-09-2026",
+        "val": 212400,
+        "pos": "27",
+        "rchrg": "N",
+        "inv_typ": "R",
+        "itms": [
+         {
+          "num": 1,
+          "itm_det": {
+           "rt": 18,
+           "txval": 180000,
+           "iamt": 0,
+           "camt": 16200,
+           "samt": 16200,
+           "csamt": 0
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "b2cs": [
+     {
+      "sply_ty": "INTRA",
+      "rt": 18,
+      "typ": "OE",
+      "pos": "27",
+      "txval": 150000,
+      "iamt": 0,
+      "camt": 13500,
+      "samt": 13500,
+      "csamt": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "GSTR2B_092026.json",
+   "json": {
+    "_note": "FICTITIOUS sample for 2Bmatch. Every name and GSTIN is invented.",
+    "data": {
+     "gstin": "27ZZZCD0001Z1ZM",
+     "rtnprd": "092026",
+     "version": "1.0",
+     "gendt": "14-10-2026",
+     "docdata": {
+      "b2b": [
+       {
+        "ctin": "27ZZZFS1001Z1ZZ",
+        "trdnm": "Demo Steel Traders",
+        "supprd": "092026",
+        "supfildt": "10-10-2026",
+        "inv": [
+         {
+          "inum": "STEEL/90",
+          "typ": "R",
+          "dt": "05-09-2026",
+          "val": 302080,
+          "pos": "27",
+          "rev": "N",
+          "itcavl": "Y",
+          "rsn": "",
+          "diffprcnt": 1,
+          "srctyp": "",
+          "irn": "",
+          "irngendate": "",
+          "txval": 256000,
+          "igst": 0,
+          "cgst": 23040,
+          "sgst": 23040,
+          "cess": 0
+         }
+        ]
+       },
+       {
+        "ctin": "24ZZZCC1004Z1ZO",
+        "trdnm": "Demo Chemicals Ltd",
+        "supprd": "092026",
+        "supfildt": "10-10-2026",
+        "inv": [
+         {
+          "inum": "CHEM/91",
+          "typ": "R",
+          "dt": "11-09-2026",
+          "val": 153400,
+          "pos": "27",
+          "rev": "N",
+          "itcavl": "Y",
+          "rsn": "",
+          "diffprcnt": 1,
+          "srctyp": "",
+          "irn": "",
+          "irngendate": "",
+          "txval": 130000,
+          "igst": 23400,
+          "cgst": 0,
+          "sgst": 0,
+          "cess": 0
+         }
+        ]
+       },
+       {
+        "ctin": "27ZZZPO1005Z1ZE",
+        "trdnm": "Demo Office Supplies",
+        "supprd": "092026",
+        "supfildt": "10-10-2026",
+        "inv": [
+         {
+          "inum": "OFFICE/92",
+          "typ": "R",
+          "dt": "17-09-2026",
+          "val": 23600,
+          "pos": "27",
+          "rev": "N",
+          "itcavl": "Y",
+          "rsn": "",
+          "diffprcnt": 1,
+          "srctyp": "",
+          "irn": "",
+          "irngendate": "",
+          "txval": 20000,
+          "igst": 0,
+          "cgst": 1800,
+          "sgst": 1800,
+          "cess": 0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "GSTR3B_092026.json",
+   "json": {
+    "_note": "FICTITIOUS sample for 2Bmatch.",
+    "gstin": "27ZZZCD0001Z1ZM",
+    "ret_period": "092026",
+    "sup_details": {
+     "osup_det": {
+      "txval": 1115000,
+      "iamt": 80280,
+      "camt": 60210,
+      "samt": 60210,
+      "csamt": 0
+     },
+     "osup_zero": {
+      "txval": 0,
+      "iamt": 0,
+      "csamt": 0
+     },
+     "osup_nil_exmp": {
+      "txval": 0
+     },
+     "isup_rev": {
+      "txval": 0,
+      "iamt": 0,
+      "camt": 0,
+      "samt": 0,
+      "csamt": 0
+     },
+     "osup_nongst": {
+      "txval": 0
+     }
+    },
+    "itc_elg": {
+     "itc_avl": [
+      {
+       "ty": "IMPG",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "IMPS",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "ISRC",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "ISD",
+       "iamt": 0,
+       "camt": 0,
+       "samt": 0,
+       "csamt": 0
+      },
+      {
+       "ty": "OTH",
+       "iamt": 41290,
+       "camt": 20645,
+       "samt": 20645,
+       "csamt": 0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

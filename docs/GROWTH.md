@@ -47,9 +47,16 @@ New indexable pages, each a separate search intent:
 | /tools/gstin-validator | bulk gstin verification, gstin validation excel, vendor gstin check |
 | /tools/gst-late-fee-interest-calculator | gstr 3b late fee calculator, gst interest calculator |
 | /integrations | tally gstr 2b reconciliation, zoho books gstr 2b, odoo gst reconciliation |
+| /tools/payables-ageing (D-007) | rule 37 gst 180 days, itc reversal 180 days excel, msme 45 days payment 43b(h) |
+| /tools/gstr-1-3b-2b-comparison (D-007) | gstr 1 vs 3b reconciliation, drc-01b, drc-01c, gstr 3b vs 2b |
+| /tools/invoice-series-check (D-007) | gstr 1 table 13, documents issued gstr 1, invoice number 16 characters |
+| /tools/supplier-scorecard (D-007) | supplier gst filing status, vendor gst compliance rating |
+| /tools/e-way-bill-validity-calculator (D-007) | e way bill validity calculator, e way bill validity km |
 
 Content backlog additions (one per Monday, after the existing list):
 - [ ] GSTR-1 vs books: why customers lose ITC and how to find the gap
 - [ ] HSN in GSTR-1 Table 12: digits by turnover, B2B/B2C tabs, UQC for services
 - [ ] Tally purchase register to GSTR-2B: Excel vs XML export, step by step
 - [ ] GST late fee and interest: worked examples for GSTR-3B and GSTR-1
+- [ ] Rule 37 and section 43B(h) at year end: which unpaid bills cost ITC and which cost a deduction
+- [ ] DRC-01B and DRC-01C: reading the gap between GSTR-1, GSTR-3B and GSTR-2B

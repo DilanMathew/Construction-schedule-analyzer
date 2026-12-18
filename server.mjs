@@ -7,6 +7,7 @@ import { q, now } from './src/db.mjs';
 import { activate, createLicense, verifyWebhook, recordWebhook } from './src/license.mjs';
 import { home, appPage, salesPage, pricing, pillar, guidesIndex, guidePage, gstinTool, itcLimitTool, simplePage, notFound, sitemap } from './src/pages.mjs';
 import { toolsHub, hsnTool, feeTool, integrationsPage } from './src/suite-pages.mjs';
+import { payablesTool, returnsTool, seriesTool, scorecardTool, ewbTool } from './src/modules-pages.mjs';
 import { GUIDES } from './src/content.mjs';
 import { SITE } from './src/layout.mjs';
 import { adminPage, metrics, opsSummary } from './src/admin.mjs';
@@ -87,6 +88,8 @@ const PAGES = new Map([
   ['/', home], ['/app', () => appPage()], ['/sales', salesPage], ['/tools', toolsHub], ['/integrations', integrationsPage], ['/pricing', pricing], ['/gstr-2b-reconciliation', pillar], ['/guides', guidesIndex],
   ['/tools/gstin-validator', gstinTool], ['/tools/itc-time-limit-calculator', itcLimitTool],
   ['/tools/hsn-summary', hsnTool], ['/tools/gst-late-fee-interest-calculator', feeTool],
+  ['/tools/payables-ageing', payablesTool], ['/tools/gstr-1-3b-2b-comparison', returnsTool], ['/tools/invoice-series-check', seriesTool],
+  ['/tools/supplier-scorecard', scorecardTool], ['/tools/e-way-bill-validity-calculator', ewbTool],
 ]);
 for (const g of GUIDES) PAGES.set(`/guides/${g.slug}`, () => guidePage(g));
 for (const s of ['security', 'privacy', 'terms', 'contact']) PAGES.set(`/${s}`, () => simplePage(s));

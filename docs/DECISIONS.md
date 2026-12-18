@@ -149,3 +149,21 @@ Researched 24 opportunities. Scored 1–5 on ten criteria (5 is always better: e
 - The late-fee caps follow Notifications 19/2021-CT and 20/2021-CT. The page says the portal's figure prevails.
 
 **Effect on targets.** No change to the kill criteria in D-004. Extra modules widen the reasons to pay for Practice, and they add SEO entry points (HSN summary, late fee calculator, GSTR-1 reconciliation, software-specific searches).
+
+## D-007 (2026-12-18) Five more modules: eleven tools
+
+**Decision.** Add five modules that answer recurring month-end and year-end questions with files the user already has:
+1. **Payables ageing** (`/tools/payables-ageing`).
+   - Rule 37: ITC proportionate to the unpaid part of a bill is reversed in GSTR-3B for the period after 180 days from the invoice date, and can be re-availed on payment.
+   - Section 43B(h) of the Income-tax Act 1961 (section 37(2)(g) of the Income-tax Act 2025 from tax year 2026-27), read with MSMED Act s.15: 45 days with an agreement, 15 without; micro and small enterprises only.
+   - Interest under section 50 is not computed, because when it starts is contested; the page says so.
+2. **GSTR-1 vs GSTR-3B vs GSTR-2B** (`/tools/gstr-1-3b-2b-comparison`). Month-by-month liability and ITC gaps, the checks behind DRC-01B (rule 88C) and DRC-01C (rule 88D). The thresholds were not verified from CBIC, so no figure is stated; the page says the limit is set by notification.
+3. **Invoice series check** (`/tools/invoice-series-check`). Rule 46(b): at most 16 characters; letters, digits, hyphen and slash; unique per financial year. Also gaps, duplicates and date order, and GSTR-1 Table 13 (documents issued) per month.
+4. **Supplier scorecard** (`/tools/supplier-scorecard`). From several GSTR-2B months, which suppliers file late and how much ITC arrived late. Grades A–D on the share of ITC filed on time.
+5. **E-way bill validity** (`/tools/e-way-bill-validity-calculator`). Rule 138(10): 200 km a day, 20 km for over-dimensional cargo; each day ends at midnight of the next day; extension 8 hours either side of expiry.
+
+**Why.** Each answers a question accountants ask every month or year, gives another reason to pay for Pro or Practice (Excel output and full lists), and adds a search entry point. They reuse the readers and the Pro gating already built; no new dependency or cost.
+
+**Sources and limits.** CBIC pages could not be reached from the build environment (DNS), so the legal rules came from secondary sources and the pages hedge where the law is contested. The readers were built from documented layouts and typical column names, not from customer files.
+
+**Effect on targets.** No change to the kill criteria in D-004.
