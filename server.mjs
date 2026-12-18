@@ -1,0 +1,225 @@
+// XERcheck web server — Node 22, no dependencies.
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { join, extname, normalize } from 'node:path';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { q, now } from './src/db.mjs';
+import { activate, createLicense, verifyWebhook, recordWebhook } from './src/license.mjs';
+import { home, appPage, pricing, pillar, metricPage, guidesIndex, guidePage, calculator, simplePage, notFound, sitemap } from './src/pages.mjs';
+import { METRICS, GUIDES } from './src/content.mjs';
+import { SITE } from './src/layout.mjs';
+import { adminPage, metrics } from './src/admin.mjs';
+
+const PORT = +process.env.PORT || 3000;
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
+const PUBLIC = join(process.cwd(), 'public');
+const STARTED = now();
+const MIME = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.xer': 'application/octet-stream', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
+const SEC_HEADERS = {
+  'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'DENY',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+};
+if (SITE.url.startsWith('https')) SEC_HEADERS['strict-transport-security'] = 'max-age=31536000';
+
+// ---------------------------------------------------------------- helpers
+const send = (res, status, body, type = 'text/html; charset=utf-8', extra = {}) => {
+  res.writeHead(status, { 'content-type': type, ...SEC_HEADERS, ...extra });
+  res.end(body);
+};
+const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json', { 'cache-control': 'no-store' });
+const html = (res, body, status = 200) => send(res, status, body, 'text/html; charset=utf-8', { 'cache-control': 'public, max-age=300' });
+async function readBody(req, limit = 64 * 1024) {
+  let size = 0; const chunks = [];
+  for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error('too large'), { status: 413 }); chunks.push(c); }
+  return Buffer.concat(chunks).toString('utf8');
+}
+const ipOf = (req) => (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+const daySalt = () => createHash('sha256').update(`${new Date().toISOString().slice(0, 10)}|${process.env.TOKEN_SECRET || ADMIN_TOKEN || 'salt'}`).digest('hex');
+const visitorId = (req) => createHash('sha256').update(`${daySalt()}|${ipOf(req)}|${req.headers['user-agent'] || ''}`).digest('hex').slice(0, 16);
+const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|monitor|curl|wget|python|axios|node-fetch|go-http/i;
+const isEmail = (s) => typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+function authed(req, url) {
+  if (!ADMIN_TOKEN) return false;
+  const h = req.headers.authorization || '';
+  let tok = h.startsWith('Bearer ') ? h.slice(7) : '';
+  if (!tok && h.startsWith('Basic ')) tok = Buffer.from(h.slice(6), 'base64').toString().split(':').slice(1).join(':');
+  const a = Buffer.from(tok), b = Buffer.from(ADMIN_TOKEN);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// Simple fixed-window rate limiter
+const buckets = new Map();
+function limited(key, max, windowMs) {
+  const t = now(); const b = buckets.get(key);
+  if (!b || t - b.start > windowMs) { buckets.set(key, { start: t, n: 1 }); return false; }
+  b.n++; return b.n > max;
+}
+setInterval(() => { const t = now(); for (const [k, b] of buckets) if (t - b.start > 3600000) buckets.delete(k); }, 600000).unref();
+
+function logEvent(req, type, { path = null, ref = null, sid = null, meta = null, utm = {} } = {}) {
+  q(`INSERT INTO events (ts, type, vid, sid, path, ref, utm_source, utm_medium, utm_campaign, meta) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .run(now(), type, visitorId(req), sid, path, ref, utm.source || null, utm.medium || null, utm.campaign || null, meta ? JSON.stringify(meta).slice(0, 2000) : null);
+}
+
+async function serveStatic(res, pathname) {
+  const p = normalize(join(PUBLIC, decodeURIComponent(pathname)));
+  if (!p.startsWith(PUBLIC)) return false;
+  try {
+    const s = await stat(p); if (!s.isFile()) return false;
+    const body = await readFile(p);
+    const ext = extname(p);
+    send(res, 200, body, MIME[ext] || 'application/octet-stream', {
+      'cache-control': ext === '.xer' ? 'public, max-age=86400' : 'public, max-age=3600',
+      ...(ext === '.xer' ? { 'content-disposition': `attachment; filename="${p.split('/').pop()}"` } : {}),
+    });
+    return true;
+  } catch { return false; }
+}
+
+// ---------------------------------------------------------------- routes
+const PAGES = new Map([
+  ['/', home], ['/app', appPage], ['/pricing', pricing], ['/dcma-14-point-assessment', pillar], ['/guides', guidesIndex],
+  ['/tools/cpli-calculator', () => calculator('cpli')], ['/tools/bei-calculator', () => calculator('bei')],
+]);
+for (const m of METRICS) PAGES.set(`/dcma/${m.slug}`, () => metricPage(m));
+for (const g of GUIDES) PAGES.set(`/guides/${g.slug}`, () => guidePage(g));
+for (const s of ['security', 'privacy', 'terms', 'contact']) PAGES.set(`/${s}`, () => simplePage(s));
+const pageCache = new Map();
+
+async function handle(req, res) {
+  const url = new URL(req.url, 'http://x');
+  let path = url.pathname;
+  if (path.length > 1 && path.endsWith('/')) { res.writeHead(301, { location: path.slice(0, -1) + url.search }); return res.end(); }
+  const method = req.method;
+
+  // ---- API
+  if (path === '/api/health') return json(res, 200, { ok: true, uptime_s: Math.round((now() - STARTED) / 1000) });
+
+  if (path === '/api/e' && method === 'POST') {
+    if (limited(`e:${ipOf(req)}`, 120, 60000)) return json(res, 429, { ok: false });
+    if (BOT.test(req.headers['user-agent'] || '')) return json(res, 200, { ok: true });
+    const b = JSON.parse(await readBody(req, 8192) || '{}');
+    const type = String(b.type || '').slice(0, 40);
+    if (!/^[a-z0-9_]+$/.test(type)) return json(res, 400, { ok: false });
+    logEvent(req, type, { path: String(b.path || '').slice(0, 200), ref: String(b.ref || '').slice(0, 300) || null, sid: String(b.sid || '').slice(0, 40) || null, meta: b.meta && typeof b.meta === 'object' ? b.meta : null, utm: b.utm || {} });
+    return json(res, 200, { ok: true });
+  }
+
+  if (path === '/api/config') {
+    return json(res, 200, { prices: SITE.prices, checkout: Object.fromEntries(Object.entries(SITE.checkout).map(([k, v]) => [k, !!v])) });
+  }
+
+  if (path === '/api/checkout' && method === 'GET') {
+    const plan = url.searchParams.get('plan');
+    const target = SITE.checkout[plan];
+    if (!target) return json(res, 404, { ok: false });
+    logEvent(req, 'checkout_redirect', { meta: { plan } });
+    res.writeHead(302, { location: target, ...SEC_HEADERS }); return res.end();
+  }
+
+  if (path === '/api/trial' && method === 'POST') {
+    if (limited(`t:${ipOf(req)}`, 4, 86400000)) return json(res, 429, { ok: false, error: 'Too many trials from this network today. Please contact us.' });
+    const b = JSON.parse(await readBody(req) || '{}');
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!isEmail(email)) return json(res, 400, { ok: false, error: 'Please enter a valid email address.' });
+    const existing = q(`SELECT key, expires_at FROM licenses WHERE email = ? AND source = 'trial'`).get(email);
+    if (existing) {
+      if (existing.expires_at > now()) { const a = await activate(existing.key); return json(res, 200, { ...a, key: existing.key, resumed: true }); }
+      return json(res, 400, { ok: false, error: 'This email has already used its free trial. Upgrade to keep Pro, or contact us if you need more time.' });
+    }
+    q(`INSERT INTO leads (ts, email, source, consent) VALUES (?,?,?,?) ON CONFLICT(email) DO UPDATE SET consent = MAX(consent, excluded.consent)`).run(now(), email, 'trial', b.consent ? 1 : 0);
+    const key = createLicense({ plan: 'pro', email, days: 7, source: 'trial' });
+    logEvent(req, 'trial_started', { sid: b.sid || null });
+    const a = await activate(key);
+    return json(res, 200, { ...a, key });
+  }
+
+  if (path === '/api/buy-intent' && method === 'POST') {
+    if (limited(`b:${ipOf(req)}`, 10, 3600000)) return json(res, 429, { ok: false });
+    const b = JSON.parse(await readBody(req) || '{}');
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!isEmail(email)) return json(res, 400, { ok: false, error: 'Please enter a valid email address.' });
+    const plan = ['proMonthly', 'proAnnual', 'teamMonthly'].includes(b.plan) ? b.plan : 'proMonthly';
+    q(`INSERT INTO leads (ts, email, source, consent, meta) VALUES (?,?,?,1,?) ON CONFLICT(email) DO UPDATE SET source = excluded.source, meta = excluded.meta`).run(now(), email, `buy_intent:${plan}`, JSON.stringify({ plan }));
+    logEvent(req, 'buy_intent', { meta: { plan } });
+    // Give buyers immediate access while checkout is being set up: 14-day Pro key.
+    const existing = q(`SELECT key FROM licenses WHERE email = ? AND source = 'manual' AND note = 'buy-intent'`).get(email);
+    const key = existing ? existing.key : createLicense({ plan: plan.startsWith('team') ? 'team' : 'pro', email, days: 14, source: 'manual', note: 'buy-intent' });
+    const a = await activate(key);
+    return json(res, 200, { ...a, key });
+  }
+
+  if (path === '/api/license/activate' && method === 'POST') {
+    if (limited(`l:${ipOf(req)}`, 20, 3600000)) return json(res, 429, { ok: false, error: 'Too many attempts. Try again later.' });
+    const b = JSON.parse(await readBody(req) || '{}');
+    const r = await activate(b.key);
+    if (r.ok) logEvent(req, r.trial ? 'trial_reactivated' : 'license_activated', { meta: { plan: r.plan } });
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
+  if (path === '/api/contact' && method === 'POST') {
+    if (limited(`c:${ipOf(req)}`, 5, 3600000)) return json(res, 429, { ok: false, error: 'Too many messages. Please try later.' });
+    const b = JSON.parse(await readBody(req) || '{}');
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!isEmail(email) || !b.message || String(b.message).length < 5) return json(res, 400, { ok: false, error: 'Please add your email and a message.' });
+    if (b.website) return json(res, 200, { ok: true }); // honeypot
+    q('INSERT INTO contacts (ts, email, name, company, message) VALUES (?,?,?,?,?)').run(now(), email, String(b.name || '').slice(0, 200), String(b.company || '').slice(0, 200), String(b.message).slice(0, 4000));
+    logEvent(req, 'contact_sent');
+    return json(res, 200, { ok: true });
+  }
+
+  const wh = path.match(/^\/api\/webhooks\/(dodo|lemonsqueezy|gumroad)$/);
+  if (wh && method === 'POST') {
+    const raw = await readBody(req, 512 * 1024);
+    if (!verifyWebhook(wh[1], req.headers, raw, url)) return json(res, 401, { ok: false });
+    const r = recordWebhook(wh[1], raw);
+    return json(res, 200, { ok: true, ...r });
+  }
+
+  // ---- Admin
+  if (path === '/admin' || path.startsWith('/api/admin/')) {
+    if (!authed(req, url)) { res.writeHead(401, { 'www-authenticate': 'Basic realm="XERcheck admin"', ...SEC_HEADERS }); return res.end('Unauthorized'); }
+    if (path === '/admin') return send(res, 200, adminPage(), 'text/html; charset=utf-8', { 'cache-control': 'no-store' });
+    if (path === '/api/admin/metrics') return json(res, 200, metrics(+(url.searchParams.get('days') || 30)));
+    if (path === '/api/admin/license' && method === 'POST') {
+      const b = JSON.parse(await readBody(req) || '{}');
+      const key = createLicense({ plan: b.plan || 'pro', email: b.email || null, days: b.days || null, source: 'manual', note: b.note || null });
+      return json(res, 200, { ok: true, key });
+    }
+    if (path === '/api/admin/contact-handled' && method === 'POST') {
+      const b = JSON.parse(await readBody(req) || '{}');
+      q('UPDATE contacts SET handled = 1 WHERE id = ?').run(+b.id);
+      return json(res, 200, { ok: true });
+    }
+    return json(res, 404, { ok: false });
+  }
+
+  if (method !== 'GET' && method !== 'HEAD') return json(res, 405, { ok: false });
+
+  // ---- SEO files
+  if (path === '/robots.txt') return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${SITE.url}/sitemap.xml\n`, 'text/plain; charset=utf-8');
+  if (path === '/sitemap.xml') return send(res, 200, sitemap(), 'application/xml; charset=utf-8');
+
+  // ---- Pages
+  const render = PAGES.get(path);
+  if (render) {
+    if (!BOT.test(req.headers['user-agent'] || '')) {
+      logEvent(req, 'pageview', { path, ref: req.headers.referer && !req.headers.referer.includes(req.headers.host || '###') ? req.headers.referer.slice(0, 300) : null,
+        utm: { source: url.searchParams.get('utm_source'), medium: url.searchParams.get('utm_medium'), campaign: url.searchParams.get('utm_campaign') } });
+    }
+    let page = pageCache.get(path);
+    if (!page) { page = render(); pageCache.set(path, page); }
+    return html(res, page);
+  }
+
+  if (await serveStatic(res, path)) return;
+  return html(res, notFound(), 404);
+}
+
+createServer((req, res) => {
+  handle(req, res).catch((e) => {
+    console.error(new Date().toISOString(), req.method, req.url, e.stack || e);
+    if (!res.headersSent) json(res, e.status || 500, { ok: false, error: e.status === 413 ? 'Request too large' : 'Server error' });
+  });
+}).listen(PORT, () => console.log(`XERcheck listening on :${PORT}`));

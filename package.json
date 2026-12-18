@@ -1,0 +1,14 @@
+{
+  "name": "xercheck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "XERcheck — free DCMA 14-point check, update comparison and narrative drafting for Primavera P6 XER schedules.",
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.mjs",
+    "dev": "DATA_DIR=./.data ADMIN_TOKEN=dev node --disable-warning=ExperimentalWarning --watch server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "samples": "node tools/make-sample.mjs"
+  }
+}
