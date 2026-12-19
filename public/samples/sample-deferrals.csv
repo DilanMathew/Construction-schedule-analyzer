@@ -1,0 +1,12 @@
+Type,Party,Invoice No,Description,Amount,Period From,Period To
+Revenue,Demo Retail Ltd,S/26/0412,Annual maintenance contract - 40 machines,480000,01-07-2026,30-06-2027
+Revenue,Demo Hospital Trust,S/26/0588,Two-year service plan,900000,01-10-2026,30-09-2028
+Revenue,Demo Schools,S/25/1190,Software subscription,240000,01-01-2026,31-12-2026
+Revenue,Demo Foods Pvt Ltd,S/26/0701,Extended warranty,150000,01-12-2026,30-11-2027
+Revenue,Demo Pharma Ltd,S/27/0015,Calibration services - quarterly,120000,01-01-2027,31-12-2027
+Prepaid,Demo General Insurance,POL/7781,Fire and burglary insurance,365000,01-08-2026,31-07-2027
+Prepaid,Demo Health Insurance,GMC/2026,Group mediclaim,730000,01-02-2026,31-01-2027
+Prepaid,Demo Software Inc,INV-2209,ERP licence - annual,1200000,01-04-2026,31-03-2027
+Prepaid,Demo Estates,RENT/ADV,Advance rent - warehouse,600000,01-11-2026,31-10-2027
+Prepaid,Demo Expo Pvt Ltd,EXP/55,Trade fair stall (event in May 2027),180000,10-05-2027,14-05-2027
+Prepaid,Demo Telecom Ltd,TEL/ANN,Leased line - annual plan,96000,01-10-2025,30-09-2026

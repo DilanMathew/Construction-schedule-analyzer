@@ -242,6 +242,12 @@ export function enterprisePage() {
     ['/tools/forex-revaluation', 'Forex revaluation', 'Foreign currency balances restated at closing rates, by item and currency.'],
     ['/tools/budget-vs-actual', 'Budget vs actual', 'Year-to-date variances by account and department, with a full-year forecast.'],
     ['/tools/expense-claim-audit', 'Expense claim audit', 'Limits by grade, duplicates, self-approval and GST lost on employee claims.'],
+    ['/tools/three-way-match', 'Three-way match', 'Supplier bills against purchase orders and goods receipts, before every payment run.'],
+    ['/tools/journal-entry-testing', 'Journal entry testing', 'SA 240 ledger tests and Benford\'s law for the statutory and internal audit.'],
+    ['/tools/vendor-master-audit', 'Vendor master audit', 'Duplicate vendors, employee bank accounts, PAN, GSTIN, IFSC and Udyam checks.'],
+    ['/tools/payroll-variance', 'Payroll variance', 'Month-on-month salary register: joiners, leavers, pay changes and red flags.'],
+    ['/tools/tds-on-payments-checker', 'TDS on payments', 'Section, threshold and rate for every payment, with short deduction and interest.'],
+    ['/tools/deferred-tax-calculator', 'Deferred tax', 'Ind AS 12 deferred tax from carrying amounts and tax bases.'],
   ];
   return layout({ title: '2Bmatch for Enterprises: GST and Group Reporting Apps for Larger Companies', path: '/enterprise', jsonld: faqLd(faq), wide: true,
     description: 'GST and group reporting apps for multi-GSTIN companies, groups and their CA firms: ISD, GSTR-9C, e-invoice reconciliation, intercompany, consolidation, Ind AS 116, ECL and forex. Files never leave the browser.',

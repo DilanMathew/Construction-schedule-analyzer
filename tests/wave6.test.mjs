@@ -331,3 +331,31 @@ test('Stock count: one sheet with book and counted columns, by location', () => 
   assert.equal(res.useLoc, true); assert.equal(res.lines.length, 3);
   assert.equal(res.counts.shortage, 1); assert.equal(res.counts.notCounted, 1); assert.equal(res.counts.ok, 1);
 });
+
+// ---------- Samples ----------
+import { readFileSync } from 'node:fs';
+import { parseCsv } from '../public/readers.js';
+const sample = (f) => parseCsv(readFileSync(new URL(`../public/samples/${f}`, import.meta.url), 'utf8'));
+test('Wave 6 samples are read and give results', () => {
+  const tds = checkTdsPayments(fromRows(sample('sample-tds-payments.csv'), detectTdsPay, paymentsFromRows), { asOf: '2026-12-19', buyerOver10cr: true });
+  assert.ok(tds.counts.none >= 5 && tds.counts.short >= 2 && tds.counts.ok >= 20);
+  const sal = salaryTds(fromRows(sample('sample-salary.csv'), detectSalary, employeesFromRows), { monthsLeft: 4 });
+  assert.equal(sal.list.length, 12); assert.ok(sal.summary.couldSave >= 2);
+  const dt = deferredTax(fromRows(sample('sample-deferred-tax.csv'), detectDt, dtItemsFromRows));
+  assert.equal(dt.rows.length, 9); assert.ok(dt.dtl > 0 && dt.dta > 0 && dt.unrecognised > 0);
+  const tw = threeWay(fromRows(sample('sample-po.csv'), detectPo, linesFromRows), fromRows(sample('sample-grn.csv'), detectGrn, linesFromRows), fromRows(sample('sample-supplier-invoices.csv'), detectInv, linesFromRows));
+  for (const c of ['noPo', 'overReceived', 'price', 'duplicate', 'grni', 'openPo']) assert.ok(tw.counts[c] >= 1, c);
+  const jet = testJournals(fromRows(sample('sample-gl-entries.csv'), detectJet, glFromRows), { periodEnd: '2026-03-31', closeDays: 7, limit: 100000 });
+  for (const t of ['unbalanced', 'afterClose', 'revenueManual', 'cashManual', 'belowLimit', 'rareUser', 'weekend', 'round', 'noNarration', 'duplicate']) assert.ok(jet.counts[t] >= 1, t);
+  assert.ok(jet.benford.n >= 300); assert.notEqual(jet.benford.verdict, 'nonconformity');
+  const vm = auditVendors(fromRows(sample('sample-vendor-master.csv'), detectVendors, partiesFromRows), { employees: fromRows(sample('sample-employee-master.csv'), detectEmployees, partiesFromRows) });
+  for (const c of ['employeeBank', 'sameBank', 'badGstin', 'panMismatch', 'similarName', 'noPan', 'badIfsc', 'msmeNoUdyam']) assert.ok(vm.counts[c] >= 1, c);
+  assert.equal(vm.counts.samePan, 0); // V1007 and V1008: one PAN, two States
+  const pv = payrollVariance(fromRows(sample('sample-payroll-nov.csv'), detectPayroll, staffFromRows), fromRows(sample('sample-payroll-dec.csv'), detectPayroll, staffFromRows), { pct: 10, monthStart: '2026-12-01' });
+  assert.equal(pv.bridge.check, 0); assert.equal(pv.counts.joiner, 2); assert.equal(pv.counts.leaver, 1); assert.equal(pv.counts.paidAfterExit, 1);
+  const df = deferralSchedule(fromRows(sample('sample-deferrals.csv'), detectDeferrals, deferralsFromRows), { fyStart: 2026 });
+  near(df.revenue.opening + df.revenue.additions - df.revenue.recognised, df.revenue.balance, 0.2);
+  near(df.prepaid.opening + df.prepaid.additions - df.prepaid.recognised, df.prepaid.balance, 0.2);
+  const sc = reconcileCount(fromRows(sample('sample-book-stock.csv'), detectStock, stockFromRows), fromRows(sample('sample-stock-count.csv'), detectStock, stockFromRows), { tolPct: 1 });
+  assert.equal(sc.useLoc, true); assert.equal(sc.counts.notCounted, 1); assert.equal(sc.counts.notInBooks, 1); assert.ok(sc.counts.shortage >= 3);
+});

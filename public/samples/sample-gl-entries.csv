@@ -1,0 +1,599 @@
+Voucher No,Voucher Date,Entered On,Voucher Type,Ledger,Debit,Credit,Narration,Entered By
+JO/0000,15-01-2026,15-01-2026,Journal,Depreciation,4550.36,,Monthly depreciation 1,arun.p
+JO/0000,15-01-2026,15-01-2026,Journal,Accumulated depreciation,,4550.36,Monthly depreciation 1,arun.p
+JO/0001,20-02-2026,20-02-2026,Journal,Rent,855.48,,Rent provision for the month 2,meena.s
+JO/0001,20-02-2026,20-02-2026,Journal,Rent payable,,855.48,Rent provision for the month 2,meena.s
+RE/0002,07-02-2026,07-02-2026,Receipt,HDFC Bank current a/c,34509.87,,Receipt from customer 3,priya.a
+RE/0002,07-02-2026,07-02-2026,Receipt,Debtors - Demo Retail,,34509.87,Receipt from customer 3,priya.a
+SA/0003,18-03-2026,18-03-2026,Sales,Debtors - Demo Retail,53259.58,,Sale invoice 4,arun.p
+SA/0003,18-03-2026,18-03-2026,Sales,Sales - domestic,,53259.58,Sale invoice 4,arun.p
+SA/0004,23-02-2026,23-02-2026,Sales,Debtors - Demo Traders,77263.79,,Sale invoice 5,priya.a
+SA/0004,23-02-2026,23-02-2026,Sales,Sales - domestic,,77263.79,Sale invoice 5,priya.a
+PU/0005,28-01-2026,28-01-2026,Purchase,Raw material purchases,1907.31,,Purchase bill 6,arun.p
+PU/0005,28-01-2026,28-01-2026,Purchase,Creditors - Demo Steel,,1907.31,Purchase bill 6,arun.p
+JO/0006,23-03-2026,23-03-2026,Journal,Depreciation,5341.66,,Monthly depreciation 7,meena.s
+JO/0006,23-03-2026,23-03-2026,Journal,Accumulated depreciation,,5341.66,Monthly depreciation 7,meena.s
+RE/0007,19-02-2026,19-02-2026,Receipt,HDFC Bank current a/c,376073.39,,Receipt from customer 8,arun.p
+RE/0007,19-02-2026,19-02-2026,Receipt,Debtors - Demo Retail,,376073.39,Receipt from customer 8,arun.p
+SA/0008,06-02-2026,06-02-2026,Sales,Debtors - Demo Retail,144559.63,,Sale invoice 9,priya.a
+SA/0008,06-02-2026,06-02-2026,Sales,Sales - domestic,,144559.63,Sale invoice 9,priya.a
+PU/0009,11-03-2026,11-03-2026,Purchase,Consumables,2045.45,,Purchase bill 10,arun.p
+PU/0009,11-03-2026,11-03-2026,Purchase,Creditors - Demo Consumables,,2045.45,Purchase bill 10,arun.p
+PA/0010,27-02-2026,27-02-2026,Payment,Power and fuel,375313.08,,Electricity bill 11,rahul.k
+PA/0010,27-02-2026,27-02-2026,Payment,HDFC Bank current a/c,,375313.08,Electricity bill 11,rahul.k
+RE/0011,14-01-2026,14-01-2026,Receipt,HDFC Bank current a/c,2335.51,,Receipt from customer 12,meena.s
+RE/0011,14-01-2026,14-01-2026,Receipt,Debtors - Demo Retail,,2335.51,Receipt from customer 12,meena.s
+PU/0012,13-01-2026,13-01-2026,Purchase,Consumables,101444.15,,Purchase bill 13,rahul.k
+PU/0012,13-01-2026,13-01-2026,Purchase,Creditors - Demo Consumables,,101444.15,Purchase bill 13,rahul.k
+SA/0013,05-03-2026,05-03-2026,Sales,Debtors - Demo Retail,478.3,,Sale invoice 14,meena.s
+SA/0013,05-03-2026,05-03-2026,Sales,Sales - domestic,,478.3,Sale invoice 14,meena.s
+PA/0014,02-02-2026,02-02-2026,Payment,Travelling expenses,363832.82,,Staff travel reimbursement 15,meena.s
+PA/0014,02-02-2026,02-02-2026,Payment,HDFC Bank current a/c,,363832.82,Staff travel reimbursement 15,meena.s
+PU/0015,10-01-2026,10-01-2026,Purchase,Raw material purchases,926.35,,Purchase bill 16,priya.a
+PU/0015,10-01-2026,10-01-2026,Purchase,Creditors - Demo Steel,,926.35,Purchase bill 16,priya.a
+JO/0016,21-01-2026,21-01-2026,Journal,Depreciation,166151.61,,Monthly depreciation 17,meena.s
+JO/0016,21-01-2026,21-01-2026,Journal,Accumulated depreciation,,166151.61,Monthly depreciation 17,meena.s
+JO/0017,24-03-2026,24-03-2026,Journal,Depreciation,175.64,,Monthly depreciation 18,rahul.k
+JO/0017,24-03-2026,24-03-2026,Journal,Accumulated depreciation,,175.64,Monthly depreciation 18,rahul.k
+PA/0018,20-03-2026,20-03-2026,Payment,Travelling expenses,247.65,,Staff travel reimbursement 19,arun.p
+PA/0018,20-03-2026,20-03-2026,Payment,HDFC Bank current a/c,,247.65,Staff travel reimbursement 19,arun.p
+SA/0019,19-01-2026,19-01-2026,Sales,Debtors - Demo Traders,295243.36,,Sale invoice 20,arun.p
+SA/0019,19-01-2026,19-01-2026,Sales,Sales - domestic,,295243.36,Sale invoice 20,arun.p
+RE/0020,23-03-2026,23-03-2026,Receipt,HDFC Bank current a/c,129.29,,Receipt from customer 21,rahul.k
+RE/0020,23-03-2026,23-03-2026,Receipt,Debtors - Demo Retail,,129.29,Receipt from customer 21,rahul.k
+PA/0021,27-01-2026,27-01-2026,Payment,Travelling expenses,834517.19,,Staff travel reimbursement 22,meena.s
+PA/0021,27-01-2026,27-01-2026,Payment,HDFC Bank current a/c,,834517.19,Staff travel reimbursement 22,meena.s
+SA/0022,19-02-2026,19-02-2026,Sales,Debtors - Demo Retail,136051.61,,Sale invoice 23,meena.s
+SA/0022,19-02-2026,19-02-2026,Sales,Sales - domestic,,136051.61,Sale invoice 23,meena.s
+SA/0023,12-03-2026,12-03-2026,Sales,Debtors - Demo Retail,845.75,,Sale invoice 24,arun.p
+SA/0023,12-03-2026,12-03-2026,Sales,Sales - domestic,,845.75,Sale invoice 24,arun.p
+PU/0024,27-02-2026,27-02-2026,Purchase,Consumables,132.66,,Purchase bill 25,rahul.k
+PU/0024,27-02-2026,27-02-2026,Purchase,Creditors - Demo Consumables,,132.66,Purchase bill 25,rahul.k
+PA/0025,20-02-2026,20-02-2026,Payment,Power and fuel,6413.86,,Electricity bill 26,arun.p
+PA/0025,20-02-2026,20-02-2026,Payment,HDFC Bank current a/c,,6413.86,Electricity bill 26,arun.p
+SA/0026,02-01-2026,02-01-2026,Sales,Debtors - Demo Traders,3112.11,,Sale invoice 27,priya.a
+SA/0026,02-01-2026,02-01-2026,Sales,Sales - domestic,,3112.11,Sale invoice 27,priya.a
+PA/0027,26-02-2026,26-02-2026,Payment,Travelling expenses,764818.1,,Staff travel reimbursement 28,priya.a
+PA/0027,26-02-2026,26-02-2026,Payment,HDFC Bank current a/c,,764818.1,Staff travel reimbursement 28,priya.a
+PU/0028,24-02-2026,24-02-2026,Purchase,Raw material purchases,4997.56,,Purchase bill 29,priya.a
+PU/0028,24-02-2026,24-02-2026,Purchase,Creditors - Demo Steel,,4997.56,Purchase bill 29,priya.a
+PA/0029,13-02-2026,13-02-2026,Payment,Travelling expenses,321263.15,,Staff travel reimbursement 30,arun.p
+PA/0029,13-02-2026,13-02-2026,Payment,HDFC Bank current a/c,,321263.15,Staff travel reimbursement 30,arun.p
+JO/0030,19-01-2026,19-01-2026,Journal,Rent,5473.57,,Rent provision for the month 31,arun.p
+JO/0030,19-01-2026,19-01-2026,Journal,Rent payable,,5473.57,Rent provision for the month 31,arun.p
+RE/0031,13-02-2026,13-02-2026,Receipt,HDFC Bank current a/c,2773.24,,Receipt from customer 32,rahul.k
+RE/0031,13-02-2026,13-02-2026,Receipt,Debtors - Demo Retail,,2773.24,Receipt from customer 32,rahul.k
+PA/0032,17-02-2026,17-02-2026,Payment,Power and fuel,678.14,,Electricity bill 33,meena.s
+PA/0032,17-02-2026,17-02-2026,Payment,HDFC Bank current a/c,,678.14,Electricity bill 33,meena.s
+PA/0033,17-01-2026,17-01-2026,Payment,Creditors - Demo Steel,4990.27,,Payment to supplier 34,rahul.k
+PA/0033,17-01-2026,17-01-2026,Payment,HDFC Bank current a/c,,4990.27,Payment to supplier 34,rahul.k
+PU/0034,10-03-2026,10-03-2026,Purchase,Raw material purchases,118.9,,Purchase bill 35,rahul.k
+PU/0034,10-03-2026,10-03-2026,Purchase,Creditors - Demo Steel,,118.9,Purchase bill 35,rahul.k
+PA/0035,27-03-2026,27-03-2026,Payment,Power and fuel,37665.9,,Electricity bill 36,priya.a
+PA/0035,27-03-2026,27-03-2026,Payment,HDFC Bank current a/c,,37665.9,Electricity bill 36,priya.a
+PA/0036,12-03-2026,12-03-2026,Payment,Travelling expenses,2097.33,,Staff travel reimbursement 37,arun.p
+PA/0036,12-03-2026,12-03-2026,Payment,HDFC Bank current a/c,,2097.33,Staff travel reimbursement 37,arun.p
+PU/0037,21-03-2026,21-03-2026,Purchase,Raw material purchases,12306.07,,Purchase bill 38,arun.p
+PU/0037,21-03-2026,21-03-2026,Purchase,Creditors - Demo Steel,,12306.07,Purchase bill 38,arun.p
+PU/0038,21-01-2026,21-01-2026,Purchase,Consumables,99928.17,,Purchase bill 39,rahul.k
+PU/0038,21-01-2026,21-01-2026,Purchase,Creditors - Demo Consumables,,99928.17,Purchase bill 39,rahul.k
+PU/0039,05-03-2026,05-03-2026,Purchase,Consumables,134,,Purchase bill 40,arun.p
+PU/0039,05-03-2026,05-03-2026,Purchase,Creditors - Demo Consumables,,134,Purchase bill 40,arun.p
+PA/0040,27-01-2026,27-01-2026,Payment,Power and fuel,17400.87,,Electricity bill 41,priya.a
+PA/0040,27-01-2026,27-01-2026,Payment,HDFC Bank current a/c,,17400.87,Electricity bill 41,priya.a
+PU/0041,23-03-2026,23-03-2026,Purchase,Raw material purchases,72417.33,,Purchase bill 42,meena.s
+PU/0041,23-03-2026,23-03-2026,Purchase,Creditors - Demo Steel,,72417.33,Purchase bill 42,meena.s
+PU/0042,02-03-2026,02-03-2026,Purchase,Raw material purchases,14369.17,,Purchase bill 43,priya.a
+PU/0042,02-03-2026,02-03-2026,Purchase,Creditors - Demo Steel,,14369.17,Purchase bill 43,priya.a
+PA/0043,12-01-2026,12-01-2026,Payment,Creditors - Demo Steel,2238.27,,Payment to supplier 44,rahul.k
+PA/0043,12-01-2026,12-01-2026,Payment,HDFC Bank current a/c,,2238.27,Payment to supplier 44,rahul.k
+PA/0044,19-02-2026,19-02-2026,Payment,Creditors - Demo Steel,146948.64,,Payment to supplier 45,arun.p
+PA/0044,19-02-2026,19-02-2026,Payment,HDFC Bank current a/c,,146948.64,Payment to supplier 45,arun.p
+JO/0045,29-01-2026,29-01-2026,Journal,Rent,127.3,,Rent provision for the month 46,arun.p
+JO/0045,29-01-2026,29-01-2026,Journal,Rent payable,,127.3,Rent provision for the month 46,arun.p
+JO/0046,28-03-2026,28-03-2026,Journal,Rent,109.75,,Rent provision for the month 47,arun.p
+JO/0046,28-03-2026,28-03-2026,Journal,Rent payable,,109.75,Rent provision for the month 47,arun.p
+PA/0047,15-01-2026,15-01-2026,Payment,Power and fuel,271.4,,Electricity bill 48,priya.a
+PA/0047,15-01-2026,15-01-2026,Payment,HDFC Bank current a/c,,271.4,Electricity bill 48,priya.a
+PA/0048,27-01-2026,27-01-2026,Payment,Creditors - Demo Steel,2818.14,,Payment to supplier 49,meena.s
+PA/0048,27-01-2026,27-01-2026,Payment,HDFC Bank current a/c,,2818.14,Payment to supplier 49,meena.s
+PA/0049,14-02-2026,14-02-2026,Payment,Travelling expenses,33716.33,,Staff travel reimbursement 50,arun.p
+PA/0049,14-02-2026,14-02-2026,Payment,HDFC Bank current a/c,,33716.33,Staff travel reimbursement 50,arun.p
+RE/0050,20-03-2026,20-03-2026,Receipt,HDFC Bank current a/c,206.39,,Receipt from customer 51,rahul.k
+RE/0050,20-03-2026,20-03-2026,Receipt,Debtors - Demo Retail,,206.39,Receipt from customer 51,rahul.k
+SA/0051,20-03-2026,20-03-2026,Sales,Debtors - Demo Retail,2103.95,,Sale invoice 52,priya.a
+SA/0051,20-03-2026,20-03-2026,Sales,Sales - domestic,,2103.95,Sale invoice 52,priya.a
+PU/0052,14-02-2026,14-02-2026,Purchase,Raw material purchases,744.88,,Purchase bill 53,arun.p
+PU/0052,14-02-2026,14-02-2026,Purchase,Creditors - Demo Steel,,744.88,Purchase bill 53,arun.p
+SA/0053,07-03-2026,07-03-2026,Sales,Debtors - Demo Retail,617.85,,Sale invoice 54,arun.p
+SA/0053,07-03-2026,07-03-2026,Sales,Sales - domestic,,617.85,Sale invoice 54,arun.p
+JO/0054,14-02-2026,14-02-2026,Journal,Rent,126625.72,,Rent provision for the month 55,rahul.k
+JO/0054,14-02-2026,14-02-2026,Journal,Rent payable,,126625.72,Rent provision for the month 55,rahul.k
+JO/0055,25-03-2026,25-03-2026,Journal,Depreciation,281769.36,,Monthly depreciation 56,arun.p
+JO/0055,25-03-2026,25-03-2026,Journal,Accumulated depreciation,,281769.36,Monthly depreciation 56,arun.p
+SA/0056,18-02-2026,18-02-2026,Sales,Debtors - Demo Retail,13103.99,,Sale invoice 57,priya.a
+SA/0056,18-02-2026,18-02-2026,Sales,Sales - domestic,,13103.99,Sale invoice 57,priya.a
+JO/0057,11-02-2026,11-02-2026,Journal,Depreciation,9633.73,,Monthly depreciation 58,rahul.k
+JO/0057,11-02-2026,11-02-2026,Journal,Accumulated depreciation,,9633.73,Monthly depreciation 58,rahul.k
+PA/0058,19-01-2026,19-01-2026,Payment,Creditors - Demo Steel,16736.34,,Payment to supplier 59,meena.s
+PA/0058,19-01-2026,19-01-2026,Payment,HDFC Bank current a/c,,16736.34,Payment to supplier 59,meena.s
+SA/0059,23-02-2026,23-02-2026,Sales,Debtors - Demo Retail,100626.12,,Sale invoice 60,priya.a
+SA/0059,23-02-2026,23-02-2026,Sales,Sales - domestic,,100626.12,Sale invoice 60,priya.a
+RE/0060,26-03-2026,26-03-2026,Receipt,HDFC Bank current a/c,710054.08,,Receipt from customer 61,priya.a
+RE/0060,26-03-2026,26-03-2026,Receipt,Debtors - Demo Retail,,710054.08,Receipt from customer 61,priya.a
+SA/0061,28-01-2026,28-01-2026,Sales,Debtors - Demo Traders,703.52,,Sale invoice 62,priya.a
+SA/0061,28-01-2026,28-01-2026,Sales,Sales - domestic,,703.52,Sale invoice 62,priya.a
+JO/0062,08-01-2026,08-01-2026,Journal,Rent,674.17,,Rent provision for the month 63,meena.s
+JO/0062,08-01-2026,08-01-2026,Journal,Rent payable,,674.17,Rent provision for the month 63,meena.s
+SA/0063,10-02-2026,10-02-2026,Sales,Debtors - Demo Retail,1342.54,,Sale invoice 64,arun.p
+SA/0063,10-02-2026,10-02-2026,Sales,Sales - domestic,,1342.54,Sale invoice 64,arun.p
+PA/0064,10-03-2026,10-03-2026,Payment,Creditors - Demo Steel,753.72,,Payment to supplier 65,priya.a
+PA/0064,10-03-2026,10-03-2026,Payment,HDFC Bank current a/c,,753.72,Payment to supplier 65,priya.a
+SA/0065,07-01-2026,07-01-2026,Sales,Debtors - Demo Traders,145525.2,,Sale invoice 66,priya.a
+SA/0065,07-01-2026,07-01-2026,Sales,Sales - domestic,,145525.2,Sale invoice 66,priya.a
+SA/0066,15-01-2026,15-01-2026,Sales,Debtors - Demo Retail,812.27,,Sale invoice 67,priya.a
+SA/0066,15-01-2026,15-01-2026,Sales,Sales - domestic,,812.27,Sale invoice 67,priya.a
+SA/0067,23-03-2026,23-03-2026,Sales,Debtors - Demo Traders,469822.37,,Sale invoice 68,rahul.k
+SA/0067,23-03-2026,23-03-2026,Sales,Sales - domestic,,469822.37,Sale invoice 68,rahul.k
+SA/0068,28-02-2026,28-02-2026,Sales,Debtors - Demo Traders,2304.67,,Sale invoice 69,priya.a
+SA/0068,28-02-2026,28-02-2026,Sales,Sales - domestic,,2304.67,Sale invoice 69,priya.a
+PA/0069,14-01-2026,14-01-2026,Payment,Creditors - Demo Steel,662.07,,Payment to supplier 70,rahul.k
+PA/0069,14-01-2026,14-01-2026,Payment,HDFC Bank current a/c,,662.07,Payment to supplier 70,rahul.k
+PA/0070,13-02-2026,13-02-2026,Payment,Travelling expenses,974.56,,Staff travel reimbursement 71,rahul.k
+PA/0070,13-02-2026,13-02-2026,Payment,HDFC Bank current a/c,,974.56,Staff travel reimbursement 71,rahul.k
+PU/0071,09-01-2026,09-01-2026,Purchase,Consumables,10174.35,,Purchase bill 72,priya.a
+PU/0071,09-01-2026,09-01-2026,Purchase,Creditors - Demo Consumables,,10174.35,Purchase bill 72,priya.a
+JO/0072,19-01-2026,19-01-2026,Journal,Rent,2198.79,,Rent provision for the month 73,arun.p
+JO/0072,19-01-2026,19-01-2026,Journal,Rent payable,,2198.79,Rent provision for the month 73,arun.p
+JO/0073,28-02-2026,28-02-2026,Journal,Rent,8585.93,,Rent provision for the month 74,priya.a
+JO/0073,28-02-2026,28-02-2026,Journal,Rent payable,,8585.93,Rent provision for the month 74,priya.a
+RE/0074,19-02-2026,19-02-2026,Receipt,HDFC Bank current a/c,8252.22,,Receipt from customer 75,meena.s
+RE/0074,19-02-2026,19-02-2026,Receipt,Debtors - Demo Retail,,8252.22,Receipt from customer 75,meena.s
+JO/0075,04-03-2026,04-03-2026,Journal,Depreciation,200135.56,,Monthly depreciation 76,priya.a
+JO/0075,04-03-2026,04-03-2026,Journal,Accumulated depreciation,,200135.56,Monthly depreciation 76,priya.a
+SA/0076,09-02-2026,09-02-2026,Sales,Debtors - Demo Traders,102.69,,Sale invoice 77,priya.a
+SA/0076,09-02-2026,09-02-2026,Sales,Sales - domestic,,102.69,Sale invoice 77,priya.a
+RE/0077,06-01-2026,06-01-2026,Receipt,HDFC Bank current a/c,618.64,,Receipt from customer 78,priya.a
+RE/0077,06-01-2026,06-01-2026,Receipt,Debtors - Demo Retail,,618.64,Receipt from customer 78,priya.a
+SA/0078,09-03-2026,09-03-2026,Sales,Debtors - Demo Traders,1577.88,,Sale invoice 79,rahul.k
+SA/0078,09-03-2026,09-03-2026,Sales,Sales - domestic,,1577.88,Sale invoice 79,rahul.k
+JO/0079,12-02-2026,12-02-2026,Journal,Depreciation,86167.09,,Monthly depreciation 80,priya.a
+JO/0079,12-02-2026,12-02-2026,Journal,Accumulated depreciation,,86167.09,Monthly depreciation 80,priya.a
+PA/0080,05-02-2026,05-02-2026,Payment,Travelling expenses,442193.66,,Staff travel reimbursement 81,rahul.k
+PA/0080,05-02-2026,05-02-2026,Payment,HDFC Bank current a/c,,442193.66,Staff travel reimbursement 81,rahul.k
+SA/0081,09-03-2026,09-03-2026,Sales,Debtors - Demo Traders,15344.01,,Sale invoice 82,rahul.k
+SA/0081,09-03-2026,09-03-2026,Sales,Sales - domestic,,15344.01,Sale invoice 82,rahul.k
+PA/0082,19-03-2026,19-03-2026,Payment,Creditors - Demo Steel,12237.61,,Payment to supplier 83,meena.s
+PA/0082,19-03-2026,19-03-2026,Payment,HDFC Bank current a/c,,12237.61,Payment to supplier 83,meena.s
+PA/0083,14-01-2026,14-01-2026,Payment,Travelling expenses,607.06,,Staff travel reimbursement 84,priya.a
+PA/0083,14-01-2026,14-01-2026,Payment,HDFC Bank current a/c,,607.06,Staff travel reimbursement 84,priya.a
+PA/0084,03-03-2026,03-03-2026,Payment,Creditors - Demo Steel,3461.73,,Payment to supplier 85,arun.p
+PA/0084,03-03-2026,03-03-2026,Payment,HDFC Bank current a/c,,3461.73,Payment to supplier 85,arun.p
+JO/0085,24-02-2026,24-02-2026,Journal,Depreciation,517.41,,Monthly depreciation 86,arun.p
+JO/0085,24-02-2026,24-02-2026,Journal,Accumulated depreciation,,517.41,Monthly depreciation 86,arun.p
+PU/0086,16-01-2026,16-01-2026,Purchase,Consumables,1384.36,,Purchase bill 87,arun.p
+PU/0086,16-01-2026,16-01-2026,Purchase,Creditors - Demo Consumables,,1384.36,Purchase bill 87,arun.p
+PU/0087,23-01-2026,23-01-2026,Purchase,Raw material purchases,152984.57,,Purchase bill 88,meena.s
+PU/0087,23-01-2026,23-01-2026,Purchase,Creditors - Demo Steel,,152984.57,Purchase bill 88,meena.s
+PA/0088,21-01-2026,21-01-2026,Payment,Power and fuel,2135.31,,Electricity bill 89,priya.a
+PA/0088,21-01-2026,21-01-2026,Payment,HDFC Bank current a/c,,2135.31,Electricity bill 89,priya.a
+JO/0089,21-02-2026,21-02-2026,Journal,Depreciation,3449.24,,Monthly depreciation 90,arun.p
+JO/0089,21-02-2026,21-02-2026,Journal,Accumulated depreciation,,3449.24,Monthly depreciation 90,arun.p
+JO/0090,19-03-2026,19-03-2026,Journal,Rent,905347.49,,Rent provision for the month 91,arun.p
+JO/0090,19-03-2026,19-03-2026,Journal,Rent payable,,905347.49,Rent provision for the month 91,arun.p
+PA/0091,27-01-2026,27-01-2026,Payment,Power and fuel,29956.89,,Electricity bill 92,rahul.k
+PA/0091,27-01-2026,27-01-2026,Payment,HDFC Bank current a/c,,29956.89,Electricity bill 92,rahul.k
+SA/0092,10-03-2026,10-03-2026,Sales,Debtors - Demo Retail,7507.06,,Sale invoice 93,meena.s
+SA/0092,10-03-2026,10-03-2026,Sales,Sales - domestic,,7507.06,Sale invoice 93,meena.s
+SA/0093,20-03-2026,20-03-2026,Sales,Debtors - Demo Traders,2537.52,,Sale invoice 94,priya.a
+SA/0093,20-03-2026,20-03-2026,Sales,Sales - domestic,,2537.52,Sale invoice 94,priya.a
+PU/0094,19-01-2026,19-01-2026,Purchase,Raw material purchases,105730.11,,Purchase bill 95,priya.a
+PU/0094,19-01-2026,19-01-2026,Purchase,Creditors - Demo Steel,,105730.11,Purchase bill 95,priya.a
+PA/0095,24-03-2026,24-03-2026,Payment,Travelling expenses,37540.42,,Staff travel reimbursement 96,rahul.k
+PA/0095,24-03-2026,24-03-2026,Payment,HDFC Bank current a/c,,37540.42,Staff travel reimbursement 96,rahul.k
+PA/0096,05-01-2026,05-01-2026,Payment,Creditors - Demo Steel,139127.97,,Payment to supplier 97,meena.s
+PA/0096,05-01-2026,05-01-2026,Payment,HDFC Bank current a/c,,139127.97,Payment to supplier 97,meena.s
+PA/0097,08-01-2026,08-01-2026,Payment,Travelling expenses,629.46,,Staff travel reimbursement 98,arun.p
+PA/0097,08-01-2026,08-01-2026,Payment,HDFC Bank current a/c,,629.46,Staff travel reimbursement 98,arun.p
+SA/0098,13-01-2026,13-01-2026,Sales,Debtors - Demo Retail,74212.36,,Sale invoice 99,meena.s
+SA/0098,13-01-2026,13-01-2026,Sales,Sales - domestic,,74212.36,Sale invoice 99,meena.s
+JO/0099,14-02-2026,14-02-2026,Journal,Rent,11665.97,,Rent provision for the month 100,rahul.k
+JO/0099,14-02-2026,14-02-2026,Journal,Rent payable,,11665.97,Rent provision for the month 100,rahul.k
+SA/0100,10-03-2026,10-03-2026,Sales,Debtors - Demo Retail,948.72,,Sale invoice 101,meena.s
+SA/0100,10-03-2026,10-03-2026,Sales,Sales - domestic,,948.72,Sale invoice 101,meena.s
+SA/0101,04-02-2026,04-02-2026,Sales,Debtors - Demo Traders,1580.92,,Sale invoice 102,arun.p
+SA/0101,04-02-2026,04-02-2026,Sales,Sales - domestic,,1580.92,Sale invoice 102,arun.p
+PU/0102,21-02-2026,21-02-2026,Purchase,Raw material purchases,42642.05,,Purchase bill 103,rahul.k
+PU/0102,21-02-2026,21-02-2026,Purchase,Creditors - Demo Steel,,42642.05,Purchase bill 103,rahul.k
+JO/0103,13-03-2026,13-03-2026,Journal,Rent,1387.84,,Rent provision for the month 104,arun.p
+JO/0103,13-03-2026,13-03-2026,Journal,Rent payable,,1387.84,Rent provision for the month 104,arun.p
+PA/0104,26-03-2026,26-03-2026,Payment,Creditors - Demo Steel,467.67,,Payment to supplier 105,meena.s
+PA/0104,26-03-2026,26-03-2026,Payment,HDFC Bank current a/c,,467.67,Payment to supplier 105,meena.s
+SA/0105,12-03-2026,12-03-2026,Sales,Debtors - Demo Traders,107.38,,Sale invoice 106,meena.s
+SA/0105,12-03-2026,12-03-2026,Sales,Sales - domestic,,107.38,Sale invoice 106,meena.s
+PU/0106,28-02-2026,28-02-2026,Purchase,Raw material purchases,1977.18,,Purchase bill 107,rahul.k
+PU/0106,28-02-2026,28-02-2026,Purchase,Creditors - Demo Steel,,1977.18,Purchase bill 107,rahul.k
+SA/0107,25-03-2026,25-03-2026,Sales,Debtors - Demo Retail,1926.05,,Sale invoice 108,meena.s
+SA/0107,25-03-2026,25-03-2026,Sales,Sales - domestic,,1926.05,Sale invoice 108,meena.s
+JO/0108,23-02-2026,23-02-2026,Journal,Rent,106.74,,Rent provision for the month 109,meena.s
+JO/0108,23-02-2026,23-02-2026,Journal,Rent payable,,106.74,Rent provision for the month 109,meena.s
+JO/0109,23-02-2026,23-02-2026,Journal,Depreciation,18737.42,,Monthly depreciation 110,arun.p
+JO/0109,23-02-2026,23-02-2026,Journal,Accumulated depreciation,,18737.42,Monthly depreciation 110,arun.p
+PA/0110,13-03-2026,13-03-2026,Payment,Creditors - Demo Steel,214479.58,,Payment to supplier 111,priya.a
+PA/0110,13-03-2026,13-03-2026,Payment,HDFC Bank current a/c,,214479.58,Payment to supplier 111,priya.a
+PU/0111,09-02-2026,09-02-2026,Purchase,Raw material purchases,1753.43,,Purchase bill 112,arun.p
+PU/0111,09-02-2026,09-02-2026,Purchase,Creditors - Demo Steel,,1753.43,Purchase bill 112,arun.p
+JO/0112,20-03-2026,20-03-2026,Journal,Depreciation,3275.7,,Monthly depreciation 113,priya.a
+JO/0112,20-03-2026,20-03-2026,Journal,Accumulated depreciation,,3275.7,Monthly depreciation 113,priya.a
+RE/0113,09-02-2026,09-02-2026,Receipt,HDFC Bank current a/c,112.82,,Receipt from customer 114,rahul.k
+RE/0113,09-02-2026,09-02-2026,Receipt,Debtors - Demo Retail,,112.82,Receipt from customer 114,rahul.k
+SA/0114,30-01-2026,30-01-2026,Sales,Debtors - Demo Traders,5384.32,,Sale invoice 115,meena.s
+SA/0114,30-01-2026,30-01-2026,Sales,Sales - domestic,,5384.32,Sale invoice 115,meena.s
+JO/0115,26-03-2026,26-03-2026,Journal,Rent,59735.6,,Rent provision for the month 116,meena.s
+JO/0115,26-03-2026,26-03-2026,Journal,Rent payable,,59735.6,Rent provision for the month 116,meena.s
+PA/0116,03-03-2026,03-03-2026,Payment,Power and fuel,450632.77,,Electricity bill 117,rahul.k
+PA/0116,03-03-2026,03-03-2026,Payment,HDFC Bank current a/c,,450632.77,Electricity bill 117,rahul.k
+RE/0117,20-03-2026,20-03-2026,Receipt,HDFC Bank current a/c,2917.69,,Receipt from customer 118,arun.p
+RE/0117,20-03-2026,20-03-2026,Receipt,Debtors - Demo Retail,,2917.69,Receipt from customer 118,arun.p
+PU/0118,12-02-2026,12-02-2026,Purchase,Raw material purchases,350.87,,Purchase bill 119,rahul.k
+PU/0118,12-02-2026,12-02-2026,Purchase,Creditors - Demo Steel,,350.87,Purchase bill 119,rahul.k
+PA/0119,10-02-2026,10-02-2026,Payment,Travelling expenses,160.71,,Staff travel reimbursement 120,arun.p
+PA/0119,10-02-2026,10-02-2026,Payment,HDFC Bank current a/c,,160.71,Staff travel reimbursement 120,arun.p
+JO/0120,23-01-2026,23-01-2026,Journal,Rent,54937.34,,Rent provision for the month 121,meena.s
+JO/0120,23-01-2026,23-01-2026,Journal,Rent payable,,54937.34,Rent provision for the month 121,meena.s
+PU/0121,19-02-2026,19-02-2026,Purchase,Consumables,738537.79,,Purchase bill 122,meena.s
+PU/0121,19-02-2026,19-02-2026,Purchase,Creditors - Demo Consumables,,738537.79,Purchase bill 122,meena.s
+PU/0122,24-02-2026,24-02-2026,Purchase,Consumables,526.01,,Purchase bill 123,rahul.k
+PU/0122,24-02-2026,24-02-2026,Purchase,Creditors - Demo Consumables,,526.01,Purchase bill 123,rahul.k
+PU/0123,11-03-2026,11-03-2026,Purchase,Consumables,1168.29,,Purchase bill 124,meena.s
+PU/0123,11-03-2026,11-03-2026,Purchase,Creditors - Demo Consumables,,1168.29,Purchase bill 124,meena.s
+JO/0124,05-02-2026,05-02-2026,Journal,Depreciation,8913.93,,Monthly depreciation 125,rahul.k
+JO/0124,05-02-2026,05-02-2026,Journal,Accumulated depreciation,,8913.93,Monthly depreciation 125,rahul.k
+SA/0125,11-03-2026,11-03-2026,Sales,Debtors - Demo Retail,328,,Sale invoice 126,arun.p
+SA/0125,11-03-2026,11-03-2026,Sales,Sales - domestic,,328,Sale invoice 126,arun.p
+SA/0126,03-03-2026,03-03-2026,Sales,Debtors - Demo Retail,657.87,,Sale invoice 127,rahul.k
+SA/0126,03-03-2026,03-03-2026,Sales,Sales - domestic,,657.87,Sale invoice 127,rahul.k
+PA/0127,27-02-2026,27-02-2026,Payment,Travelling expenses,357197.24,,Staff travel reimbursement 128,priya.a
+PA/0127,27-02-2026,27-02-2026,Payment,HDFC Bank current a/c,,357197.24,Staff travel reimbursement 128,priya.a
+PA/0128,17-03-2026,17-03-2026,Payment,Power and fuel,104.72,,Electricity bill 129,rahul.k
+PA/0128,17-03-2026,17-03-2026,Payment,HDFC Bank current a/c,,104.72,Electricity bill 129,rahul.k
+SA/0129,20-01-2026,20-01-2026,Sales,Debtors - Demo Traders,713.33,,Sale invoice 130,arun.p
+SA/0129,20-01-2026,20-01-2026,Sales,Sales - domestic,,713.33,Sale invoice 130,arun.p
+PA/0130,16-03-2026,16-03-2026,Payment,Travelling expenses,2009.74,,Staff travel reimbursement 131,arun.p
+PA/0130,16-03-2026,16-03-2026,Payment,HDFC Bank current a/c,,2009.74,Staff travel reimbursement 131,arun.p
+PU/0131,20-01-2026,20-01-2026,Purchase,Raw material purchases,112.01,,Purchase bill 132,rahul.k
+PU/0131,20-01-2026,20-01-2026,Purchase,Creditors - Demo Steel,,112.01,Purchase bill 132,rahul.k
+PA/0132,02-02-2026,02-02-2026,Payment,Power and fuel,124.33,,Electricity bill 133,arun.p
+PA/0132,02-02-2026,02-02-2026,Payment,HDFC Bank current a/c,,124.33,Electricity bill 133,arun.p
+JO/0133,23-02-2026,23-02-2026,Journal,Depreciation,210806.06,,Monthly depreciation 134,priya.a
+JO/0133,23-02-2026,23-02-2026,Journal,Accumulated depreciation,,210806.06,Monthly depreciation 134,priya.a
+SA/0134,24-02-2026,24-02-2026,Sales,Debtors - Demo Retail,240.61,,Sale invoice 135,meena.s
+SA/0134,24-02-2026,24-02-2026,Sales,Sales - domestic,,240.61,Sale invoice 135,meena.s
+PA/0135,24-03-2026,24-03-2026,Payment,Travelling expenses,4196.45,,Staff travel reimbursement 136,arun.p
+PA/0135,24-03-2026,24-03-2026,Payment,HDFC Bank current a/c,,4196.45,Staff travel reimbursement 136,arun.p
+PA/0136,21-03-2026,21-03-2026,Payment,Power and fuel,33932.43,,Electricity bill 137,arun.p
+PA/0136,21-03-2026,21-03-2026,Payment,HDFC Bank current a/c,,33932.43,Electricity bill 137,arun.p
+RE/0137,19-02-2026,19-02-2026,Receipt,HDFC Bank current a/c,2959.39,,Receipt from customer 138,rahul.k
+RE/0137,19-02-2026,19-02-2026,Receipt,Debtors - Demo Retail,,2959.39,Receipt from customer 138,rahul.k
+SA/0138,09-02-2026,09-02-2026,Sales,Debtors - Demo Traders,147.1,,Sale invoice 139,arun.p
+SA/0138,09-02-2026,09-02-2026,Sales,Sales - domestic,,147.1,Sale invoice 139,arun.p
+JO/0139,03-03-2026,03-03-2026,Journal,Rent,541.03,,Rent provision for the month 140,meena.s
+JO/0139,03-03-2026,03-03-2026,Journal,Rent payable,,541.03,Rent provision for the month 140,meena.s
+SA/0140,14-01-2026,14-01-2026,Sales,Debtors - Demo Retail,48485.07,,Sale invoice 141,meena.s
+SA/0140,14-01-2026,14-01-2026,Sales,Sales - domestic,,48485.07,Sale invoice 141,meena.s
+PU/0141,27-02-2026,27-02-2026,Purchase,Consumables,1078.39,,Purchase bill 142,arun.p
+PU/0141,27-02-2026,27-02-2026,Purchase,Creditors - Demo Consumables,,1078.39,Purchase bill 142,arun.p
+RE/0142,18-03-2026,18-03-2026,Receipt,HDFC Bank current a/c,1634.57,,Receipt from customer 143,meena.s
+RE/0142,18-03-2026,18-03-2026,Receipt,Debtors - Demo Retail,,1634.57,Receipt from customer 143,meena.s
+JO/0143,24-03-2026,24-03-2026,Journal,Depreciation,475144.7,,Monthly depreciation 144,rahul.k
+JO/0143,24-03-2026,24-03-2026,Journal,Accumulated depreciation,,475144.7,Monthly depreciation 144,rahul.k
+PA/0144,27-02-2026,27-02-2026,Payment,Creditors - Demo Steel,3513.79,,Payment to supplier 145,arun.p
+PA/0144,27-02-2026,27-02-2026,Payment,HDFC Bank current a/c,,3513.79,Payment to supplier 145,arun.p
+PA/0145,31-01-2026,31-01-2026,Payment,Power and fuel,11039.56,,Electricity bill 146,rahul.k
+PA/0145,31-01-2026,31-01-2026,Payment,HDFC Bank current a/c,,11039.56,Electricity bill 146,rahul.k
+JO/0146,20-03-2026,20-03-2026,Journal,Rent,75461.16,,Rent provision for the month 147,meena.s
+JO/0146,20-03-2026,20-03-2026,Journal,Rent payable,,75461.16,Rent provision for the month 147,meena.s
+PA/0147,09-02-2026,09-02-2026,Payment,Travelling expenses,975389.23,,Staff travel reimbursement 148,arun.p
+PA/0147,09-02-2026,09-02-2026,Payment,HDFC Bank current a/c,,975389.23,Staff travel reimbursement 148,arun.p
+PA/0148,04-02-2026,04-02-2026,Payment,Creditors - Demo Steel,11176.8,,Payment to supplier 149,rahul.k
+PA/0148,04-02-2026,04-02-2026,Payment,HDFC Bank current a/c,,11176.8,Payment to supplier 149,rahul.k
+RE/0149,22-01-2026,22-01-2026,Receipt,HDFC Bank current a/c,397340.68,,Receipt from customer 150,priya.a
+RE/0149,22-01-2026,22-01-2026,Receipt,Debtors - Demo Retail,,397340.68,Receipt from customer 150,priya.a
+JO/0150,03-03-2026,03-03-2026,Journal,Depreciation,9593.37,,Monthly depreciation 151,rahul.k
+JO/0150,03-03-2026,03-03-2026,Journal,Accumulated depreciation,,9593.37,Monthly depreciation 151,rahul.k
+JO/0151,27-01-2026,27-01-2026,Journal,Rent,2592.3,,Rent provision for the month 152,meena.s
+JO/0151,27-01-2026,27-01-2026,Journal,Rent payable,,2592.3,Rent provision for the month 152,meena.s
+PA/0152,17-02-2026,17-02-2026,Payment,Travelling expenses,2369.65,,Staff travel reimbursement 153,rahul.k
+PA/0152,17-02-2026,17-02-2026,Payment,HDFC Bank current a/c,,2369.65,Staff travel reimbursement 153,rahul.k
+RE/0153,14-01-2026,14-01-2026,Receipt,HDFC Bank current a/c,2374.24,,Receipt from customer 154,arun.p
+RE/0153,14-01-2026,14-01-2026,Receipt,Debtors - Demo Retail,,2374.24,Receipt from customer 154,arun.p
+PU/0154,23-02-2026,23-02-2026,Purchase,Consumables,5163.12,,Purchase bill 155,priya.a
+PU/0154,23-02-2026,23-02-2026,Purchase,Creditors - Demo Consumables,,5163.12,Purchase bill 155,priya.a
+JO/0155,11-03-2026,11-03-2026,Journal,Rent,56150.38,,Rent provision for the month 156,rahul.k
+JO/0155,11-03-2026,11-03-2026,Journal,Rent payable,,56150.38,Rent provision for the month 156,rahul.k
+PA/0156,28-01-2026,28-01-2026,Payment,Power and fuel,382567.49,,Electricity bill 157,priya.a
+PA/0156,28-01-2026,28-01-2026,Payment,HDFC Bank current a/c,,382567.49,Electricity bill 157,priya.a
+SA/0157,03-03-2026,03-03-2026,Sales,Debtors - Demo Traders,822185.79,,Sale invoice 158,rahul.k
+SA/0157,03-03-2026,03-03-2026,Sales,Sales - domestic,,822185.79,Sale invoice 158,rahul.k
+PA/0158,31-01-2026,31-01-2026,Payment,Travelling expenses,1364.6,,Staff travel reimbursement 159,meena.s
+PA/0158,31-01-2026,31-01-2026,Payment,HDFC Bank current a/c,,1364.6,Staff travel reimbursement 159,meena.s
+PA/0159,16-01-2026,16-01-2026,Payment,Travelling expenses,496.47,,Staff travel reimbursement 160,rahul.k
+PA/0159,16-01-2026,16-01-2026,Payment,HDFC Bank current a/c,,496.47,Staff travel reimbursement 160,rahul.k
+SA/0160,28-03-2026,28-03-2026,Sales,Debtors - Demo Traders,197977.58,,Sale invoice 161,rahul.k
+SA/0160,28-03-2026,28-03-2026,Sales,Sales - domestic,,197977.58,Sale invoice 161,rahul.k
+PU/0161,15-01-2026,15-01-2026,Purchase,Raw material purchases,9915.42,,Purchase bill 162,arun.p
+PU/0161,15-01-2026,15-01-2026,Purchase,Creditors - Demo Steel,,9915.42,Purchase bill 162,arun.p
+PA/0162,17-03-2026,17-03-2026,Payment,Power and fuel,5750.12,,Electricity bill 163,rahul.k
+PA/0162,17-03-2026,17-03-2026,Payment,HDFC Bank current a/c,,5750.12,Electricity bill 163,rahul.k
+SA/0163,31-03-2026,31-03-2026,Sales,Debtors - Demo Retail,4482.5,,Sale invoice 164,rahul.k
+SA/0163,31-03-2026,31-03-2026,Sales,Sales - domestic,,4482.5,Sale invoice 164,rahul.k
+PU/0164,09-03-2026,09-03-2026,Purchase,Raw material purchases,262.88,,Purchase bill 165,meena.s
+PU/0164,09-03-2026,09-03-2026,Purchase,Creditors - Demo Steel,,262.88,Purchase bill 165,meena.s
+SA/0165,31-03-2026,31-03-2026,Sales,Debtors - Demo Retail,732777.92,,Sale invoice 166,meena.s
+SA/0165,31-03-2026,31-03-2026,Sales,Sales - domestic,,732777.92,Sale invoice 166,meena.s
+PA/0166,03-01-2026,03-01-2026,Payment,Travelling expenses,533.16,,Staff travel reimbursement 167,priya.a
+PA/0166,03-01-2026,03-01-2026,Payment,HDFC Bank current a/c,,533.16,Staff travel reimbursement 167,priya.a
+JO/0167,07-02-2026,07-02-2026,Journal,Depreciation,424544,,Monthly depreciation 168,priya.a
+JO/0167,07-02-2026,07-02-2026,Journal,Accumulated depreciation,,424544,Monthly depreciation 168,priya.a
+RE/0168,18-02-2026,18-02-2026,Receipt,HDFC Bank current a/c,113617.06,,Receipt from customer 169,rahul.k
+RE/0168,18-02-2026,18-02-2026,Receipt,Debtors - Demo Retail,,113617.06,Receipt from customer 169,rahul.k
+RE/0169,12-02-2026,12-02-2026,Receipt,HDFC Bank current a/c,14782.84,,Receipt from customer 170,priya.a
+RE/0169,12-02-2026,12-02-2026,Receipt,Debtors - Demo Retail,,14782.84,Receipt from customer 170,priya.a
+JO/0170,21-02-2026,21-02-2026,Journal,Rent,7032.33,,Rent provision for the month 171,priya.a
+JO/0170,21-02-2026,21-02-2026,Journal,Rent payable,,7032.33,Rent provision for the month 171,priya.a
+PA/0171,05-02-2026,05-02-2026,Payment,Travelling expenses,3664.7,,Staff travel reimbursement 172,rahul.k
+PA/0171,05-02-2026,05-02-2026,Payment,HDFC Bank current a/c,,3664.7,Staff travel reimbursement 172,rahul.k
+SA/0172,15-01-2026,15-01-2026,Sales,Debtors - Demo Retail,898618.66,,Sale invoice 173,rahul.k
+SA/0172,15-01-2026,15-01-2026,Sales,Sales - domestic,,898618.66,Sale invoice 173,rahul.k
+PU/0173,30-01-2026,30-01-2026,Purchase,Consumables,124436.53,,Purchase bill 174,priya.a
+PU/0173,30-01-2026,30-01-2026,Purchase,Creditors - Demo Consumables,,124436.53,Purchase bill 174,priya.a
+PA/0174,19-03-2026,19-03-2026,Payment,Creditors - Demo Steel,419.75,,Payment to supplier 175,priya.a
+PA/0174,19-03-2026,19-03-2026,Payment,HDFC Bank current a/c,,419.75,Payment to supplier 175,priya.a
+PA/0175,20-03-2026,20-03-2026,Payment,Travelling expenses,360296.12,,Staff travel reimbursement 176,rahul.k
+PA/0175,20-03-2026,20-03-2026,Payment,HDFC Bank current a/c,,360296.12,Staff travel reimbursement 176,rahul.k
+PA/0176,21-03-2026,21-03-2026,Payment,Creditors - Demo Steel,19991.14,,Payment to supplier 177,rahul.k
+PA/0176,21-03-2026,21-03-2026,Payment,HDFC Bank current a/c,,19991.14,Payment to supplier 177,rahul.k
+JO/0177,16-03-2026,16-03-2026,Journal,Depreciation,10698.25,,Monthly depreciation 178,rahul.k
+JO/0177,16-03-2026,16-03-2026,Journal,Accumulated depreciation,,10698.25,Monthly depreciation 178,rahul.k
+PA/0178,18-03-2026,18-03-2026,Payment,Creditors - Demo Steel,110922.45,,Payment to supplier 179,arun.p
+PA/0178,18-03-2026,18-03-2026,Payment,HDFC Bank current a/c,,110922.45,Payment to supplier 179,arun.p
+JO/0179,20-02-2026,20-02-2026,Journal,Rent,7431.59,,Rent provision for the month 180,arun.p
+JO/0179,20-02-2026,20-02-2026,Journal,Rent payable,,7431.59,Rent provision for the month 180,arun.p
+PA/0180,19-01-2026,19-01-2026,Payment,Travelling expenses,25438.04,,Staff travel reimbursement 181,rahul.k
+PA/0180,19-01-2026,19-01-2026,Payment,HDFC Bank current a/c,,25438.04,Staff travel reimbursement 181,rahul.k
+JO/0181,11-02-2026,11-02-2026,Journal,Rent,52810.64,,Rent provision for the month 182,priya.a
+JO/0181,11-02-2026,11-02-2026,Journal,Rent payable,,52810.64,Rent provision for the month 182,priya.a
+PU/0182,27-02-2026,27-02-2026,Purchase,Raw material purchases,3523.42,,Purchase bill 183,priya.a
+PU/0182,27-02-2026,27-02-2026,Purchase,Creditors - Demo Steel,,3523.42,Purchase bill 183,priya.a
+SA/0183,17-03-2026,17-03-2026,Sales,Debtors - Demo Traders,277685.82,,Sale invoice 184,arun.p
+SA/0183,17-03-2026,17-03-2026,Sales,Sales - domestic,,277685.82,Sale invoice 184,arun.p
+RE/0184,17-01-2026,17-01-2026,Receipt,HDFC Bank current a/c,1115.56,,Receipt from customer 185,priya.a
+RE/0184,17-01-2026,17-01-2026,Receipt,Debtors - Demo Retail,,1115.56,Receipt from customer 185,priya.a
+SA/0185,02-01-2026,02-01-2026,Sales,Debtors - Demo Retail,1425.47,,Sale invoice 186,priya.a
+SA/0185,02-01-2026,02-01-2026,Sales,Sales - domestic,,1425.47,Sale invoice 186,priya.a
+PU/0186,02-01-2026,02-01-2026,Purchase,Raw material purchases,62281.28,,Purchase bill 187,priya.a
+PU/0186,02-01-2026,02-01-2026,Purchase,Creditors - Demo Steel,,62281.28,Purchase bill 187,priya.a
+JO/0187,15-01-2026,15-01-2026,Journal,Depreciation,183745.42,,Monthly depreciation 188,rahul.k
+JO/0187,15-01-2026,15-01-2026,Journal,Accumulated depreciation,,183745.42,Monthly depreciation 188,rahul.k
+PA/0188,30-03-2026,30-03-2026,Payment,Travelling expenses,22448.47,,Staff travel reimbursement 189,rahul.k
+PA/0188,30-03-2026,30-03-2026,Payment,HDFC Bank current a/c,,22448.47,Staff travel reimbursement 189,rahul.k
+PU/0189,02-01-2026,02-01-2026,Purchase,Consumables,833.97,,Purchase bill 190,priya.a
+PU/0189,02-01-2026,02-01-2026,Purchase,Creditors - Demo Consumables,,833.97,Purchase bill 190,priya.a
+SA/0190,07-01-2026,07-01-2026,Sales,Debtors - Demo Retail,121.1,,Sale invoice 191,rahul.k
+SA/0190,07-01-2026,07-01-2026,Sales,Sales - domestic,,121.1,Sale invoice 191,rahul.k
+PA/0191,25-02-2026,25-02-2026,Payment,Creditors - Demo Steel,1787.53,,Payment to supplier 192,arun.p
+PA/0191,25-02-2026,25-02-2026,Payment,HDFC Bank current a/c,,1787.53,Payment to supplier 192,arun.p
+SA/0192,28-03-2026,28-03-2026,Sales,Debtors - Demo Retail,451323.52,,Sale invoice 193,arun.p
+SA/0192,28-03-2026,28-03-2026,Sales,Sales - domestic,,451323.52,Sale invoice 193,arun.p
+PA/0193,29-01-2026,29-01-2026,Payment,Power and fuel,193.84,,Electricity bill 194,priya.a
+PA/0193,29-01-2026,29-01-2026,Payment,HDFC Bank current a/c,,193.84,Electricity bill 194,priya.a
+PA/0194,04-02-2026,04-02-2026,Payment,Power and fuel,21054.37,,Electricity bill 195,priya.a
+PA/0194,04-02-2026,04-02-2026,Payment,HDFC Bank current a/c,,21054.37,Electricity bill 195,priya.a
+PU/0195,14-03-2026,14-03-2026,Purchase,Consumables,500137.84,,Purchase bill 196,arun.p
+PU/0195,14-03-2026,14-03-2026,Purchase,Creditors - Demo Consumables,,500137.84,Purchase bill 196,arun.p
+JO/0196,10-01-2026,10-01-2026,Journal,Rent,244.92,,Rent provision for the month 197,priya.a
+JO/0196,10-01-2026,10-01-2026,Journal,Rent payable,,244.92,Rent provision for the month 197,priya.a
+SA/0197,17-03-2026,17-03-2026,Sales,Debtors - Demo Traders,396.7,,Sale invoice 198,rahul.k
+SA/0197,17-03-2026,17-03-2026,Sales,Sales - domestic,,396.7,Sale invoice 198,rahul.k
+RE/0198,11-03-2026,11-03-2026,Receipt,HDFC Bank current a/c,1510.52,,Receipt from customer 199,rahul.k
+RE/0198,11-03-2026,11-03-2026,Receipt,Debtors - Demo Retail,,1510.52,Receipt from customer 199,rahul.k
+RE/0199,26-01-2026,26-01-2026,Receipt,HDFC Bank current a/c,213.25,,Receipt from customer 200,meena.s
+RE/0199,26-01-2026,26-01-2026,Receipt,Debtors - Demo Retail,,213.25,Receipt from customer 200,meena.s
+SA/0200,21-02-2026,21-02-2026,Sales,Debtors - Demo Traders,6683.64,,Sale invoice 201,priya.a
+SA/0200,21-02-2026,21-02-2026,Sales,Sales - domestic,,6683.64,Sale invoice 201,priya.a
+JO/0201,02-01-2026,02-01-2026,Journal,Rent,7293.21,,Rent provision for the month 202,meena.s
+JO/0201,02-01-2026,02-01-2026,Journal,Rent payable,,7293.21,Rent provision for the month 202,meena.s
+PA/0202,06-01-2026,06-01-2026,Payment,Creditors - Demo Steel,15398.66,,Payment to supplier 203,meena.s
+PA/0202,06-01-2026,06-01-2026,Payment,HDFC Bank current a/c,,15398.66,Payment to supplier 203,meena.s
+SA/0203,26-01-2026,26-01-2026,Sales,Debtors - Demo Traders,157542.5,,Sale invoice 204,priya.a
+SA/0203,26-01-2026,26-01-2026,Sales,Sales - domestic,,157542.5,Sale invoice 204,priya.a
+PA/0204,12-03-2026,12-03-2026,Payment,Power and fuel,2077.3,,Electricity bill 205,arun.p
+PA/0204,12-03-2026,12-03-2026,Payment,HDFC Bank current a/c,,2077.3,Electricity bill 205,arun.p
+SA/0205,03-03-2026,03-03-2026,Sales,Debtors - Demo Traders,984.45,,Sale invoice 206,meena.s
+SA/0205,03-03-2026,03-03-2026,Sales,Sales - domestic,,984.45,Sale invoice 206,meena.s
+SA/0206,19-03-2026,19-03-2026,Sales,Debtors - Demo Retail,12180.78,,Sale invoice 207,rahul.k
+SA/0206,19-03-2026,19-03-2026,Sales,Sales - domestic,,12180.78,Sale invoice 207,rahul.k
+RE/0207,06-02-2026,06-02-2026,Receipt,HDFC Bank current a/c,1861.5,,Receipt from customer 208,meena.s
+RE/0207,06-02-2026,06-02-2026,Receipt,Debtors - Demo Retail,,1861.5,Receipt from customer 208,meena.s
+PA/0208,30-01-2026,30-01-2026,Payment,Power and fuel,270809.85,,Electricity bill 209,arun.p
+PA/0208,30-01-2026,30-01-2026,Payment,HDFC Bank current a/c,,270809.85,Electricity bill 209,arun.p
+PA/0209,16-01-2026,16-01-2026,Payment,Creditors - Demo Steel,5399.92,,Payment to supplier 210,meena.s
+PA/0209,16-01-2026,16-01-2026,Payment,HDFC Bank current a/c,,5399.92,Payment to supplier 210,meena.s
+JO/0210,17-02-2026,17-02-2026,Journal,Rent,313355.69,,Rent provision for the month 211,arun.p
+JO/0210,17-02-2026,17-02-2026,Journal,Rent payable,,313355.69,Rent provision for the month 211,arun.p
+RE/0211,07-01-2026,07-01-2026,Receipt,HDFC Bank current a/c,2674.76,,Receipt from customer 212,meena.s
+RE/0211,07-01-2026,07-01-2026,Receipt,Debtors - Demo Retail,,2674.76,Receipt from customer 212,meena.s
+PU/0212,23-02-2026,23-02-2026,Purchase,Raw material purchases,6261.35,,Purchase bill 213,priya.a
+PU/0212,23-02-2026,23-02-2026,Purchase,Creditors - Demo Steel,,6261.35,Purchase bill 213,priya.a
+JO/0213,17-02-2026,17-02-2026,Journal,Depreciation,12348.63,,Monthly depreciation 214,arun.p
+JO/0213,17-02-2026,17-02-2026,Journal,Accumulated depreciation,,12348.63,Monthly depreciation 214,arun.p
+PU/0214,17-01-2026,17-01-2026,Purchase,Consumables,640066.8,,Purchase bill 215,priya.a
+PU/0214,17-01-2026,17-01-2026,Purchase,Creditors - Demo Consumables,,640066.8,Purchase bill 215,priya.a
+SA/0215,24-03-2026,24-03-2026,Sales,Debtors - Demo Retail,153238.37,,Sale invoice 216,priya.a
+SA/0215,24-03-2026,24-03-2026,Sales,Sales - domestic,,153238.37,Sale invoice 216,priya.a
+PA/0216,02-02-2026,02-02-2026,Payment,Travelling expenses,91458.29,,Staff travel reimbursement 217,meena.s
+PA/0216,02-02-2026,02-02-2026,Payment,HDFC Bank current a/c,,91458.29,Staff travel reimbursement 217,meena.s
+PA/0217,14-01-2026,14-01-2026,Payment,Travelling expenses,12588.66,,Staff travel reimbursement 218,meena.s
+PA/0217,14-01-2026,14-01-2026,Payment,HDFC Bank current a/c,,12588.66,Staff travel reimbursement 218,meena.s
+SA/0218,05-01-2026,05-01-2026,Sales,Debtors - Demo Retail,782104.54,,Sale invoice 219,priya.a
+SA/0218,05-01-2026,05-01-2026,Sales,Sales - domestic,,782104.54,Sale invoice 219,priya.a
+JO/0219,07-01-2026,07-01-2026,Journal,Depreciation,14435.18,,Monthly depreciation 220,arun.p
+JO/0219,07-01-2026,07-01-2026,Journal,Accumulated depreciation,,14435.18,Monthly depreciation 220,arun.p
+PA/0220,28-01-2026,28-01-2026,Payment,Power and fuel,581224.81,,Electricity bill 221,rahul.k
+PA/0220,28-01-2026,28-01-2026,Payment,HDFC Bank current a/c,,581224.81,Electricity bill 221,rahul.k
+PA/0221,24-01-2026,24-01-2026,Payment,Power and fuel,6759.36,,Electricity bill 222,rahul.k
+PA/0221,24-01-2026,24-01-2026,Payment,HDFC Bank current a/c,,6759.36,Electricity bill 222,rahul.k
+SA/0222,12-03-2026,12-03-2026,Sales,Debtors - Demo Traders,412788.13,,Sale invoice 223,arun.p
+SA/0222,12-03-2026,12-03-2026,Sales,Sales - domestic,,412788.13,Sale invoice 223,arun.p
+PU/0223,02-03-2026,02-03-2026,Purchase,Raw material purchases,956441.73,,Purchase bill 224,rahul.k
+PU/0223,02-03-2026,02-03-2026,Purchase,Creditors - Demo Steel,,956441.73,Purchase bill 224,rahul.k
+JO/0224,30-03-2026,30-03-2026,Journal,Depreciation,4199.16,,Monthly depreciation 225,priya.a
+JO/0224,30-03-2026,30-03-2026,Journal,Accumulated depreciation,,4199.16,Monthly depreciation 225,priya.a
+PU/0225,24-02-2026,24-02-2026,Purchase,Raw material purchases,253799.99,,Purchase bill 226,meena.s
+PU/0225,24-02-2026,24-02-2026,Purchase,Creditors - Demo Steel,,253799.99,Purchase bill 226,meena.s
+PA/0226,23-01-2026,23-01-2026,Payment,Travelling expenses,615.16,,Staff travel reimbursement 227,arun.p
+PA/0226,23-01-2026,23-01-2026,Payment,HDFC Bank current a/c,,615.16,Staff travel reimbursement 227,arun.p
+PU/0227,06-01-2026,06-01-2026,Purchase,Raw material purchases,2206.42,,Purchase bill 228,priya.a
+PU/0227,06-01-2026,06-01-2026,Purchase,Creditors - Demo Steel,,2206.42,Purchase bill 228,priya.a
+PU/0228,17-01-2026,17-01-2026,Purchase,Consumables,1322.13,,Purchase bill 229,rahul.k
+PU/0228,17-01-2026,17-01-2026,Purchase,Creditors - Demo Consumables,,1322.13,Purchase bill 229,rahul.k
+SA/0229,28-01-2026,28-01-2026,Sales,Debtors - Demo Retail,37300.27,,Sale invoice 230,meena.s
+SA/0229,28-01-2026,28-01-2026,Sales,Sales - domestic,,37300.27,Sale invoice 230,meena.s
+PU/0230,23-02-2026,23-02-2026,Purchase,Consumables,1153.44,,Purchase bill 231,meena.s
+PU/0230,23-02-2026,23-02-2026,Purchase,Creditors - Demo Consumables,,1153.44,Purchase bill 231,meena.s
+PA/0231,19-01-2026,19-01-2026,Payment,Creditors - Demo Steel,235084.23,,Payment to supplier 232,rahul.k
+PA/0231,19-01-2026,19-01-2026,Payment,HDFC Bank current a/c,,235084.23,Payment to supplier 232,rahul.k
+PU/0232,24-03-2026,24-03-2026,Purchase,Raw material purchases,55908.98,,Purchase bill 233,meena.s
+PU/0232,24-03-2026,24-03-2026,Purchase,Creditors - Demo Steel,,55908.98,Purchase bill 233,meena.s
+PU/0233,17-01-2026,17-01-2026,Purchase,Raw material purchases,819.24,,Purchase bill 234,priya.a
+PU/0233,17-01-2026,17-01-2026,Purchase,Creditors - Demo Steel,,819.24,Purchase bill 234,priya.a
+JO/0234,11-03-2026,11-03-2026,Journal,Rent,1106.19,,Rent provision for the month 235,arun.p
+JO/0234,11-03-2026,11-03-2026,Journal,Rent payable,,1106.19,Rent provision for the month 235,arun.p
+SA/0235,03-02-2026,03-02-2026,Sales,Debtors - Demo Retail,53660.32,,Sale invoice 236,arun.p
+SA/0235,03-02-2026,03-02-2026,Sales,Sales - domestic,,53660.32,Sale invoice 236,arun.p
+PA/0236,16-02-2026,16-02-2026,Payment,Travelling expenses,13032.77,,Staff travel reimbursement 237,priya.a
+PA/0236,16-02-2026,16-02-2026,Payment,HDFC Bank current a/c,,13032.77,Staff travel reimbursement 237,priya.a
+PU/0237,10-01-2026,10-01-2026,Purchase,Consumables,5417.54,,Purchase bill 238,rahul.k
+PU/0237,10-01-2026,10-01-2026,Purchase,Creditors - Demo Consumables,,5417.54,Purchase bill 238,rahul.k
+PU/0238,10-01-2026,10-01-2026,Purchase,Raw material purchases,1067.84,,Purchase bill 239,arun.p
+PU/0238,10-01-2026,10-01-2026,Purchase,Creditors - Demo Steel,,1067.84,Purchase bill 239,arun.p
+JO/0239,27-02-2026,27-02-2026,Journal,Depreciation,3124.36,,Monthly depreciation 240,meena.s
+JO/0239,27-02-2026,27-02-2026,Journal,Accumulated depreciation,,3124.36,Monthly depreciation 240,meena.s
+PA/0240,21-02-2026,21-02-2026,Payment,Creditors - Demo Steel,513.33,,Payment to supplier 241,meena.s
+PA/0240,21-02-2026,21-02-2026,Payment,HDFC Bank current a/c,,513.33,Payment to supplier 241,meena.s
+JO/0241,02-02-2026,02-02-2026,Journal,Rent,26511.94,,Rent provision for the month 242,rahul.k
+JO/0241,02-02-2026,02-02-2026,Journal,Rent payable,,26511.94,Rent provision for the month 242,rahul.k
+PA/0242,24-01-2026,24-01-2026,Payment,Travelling expenses,3061.56,,Staff travel reimbursement 243,priya.a
+PA/0242,24-01-2026,24-01-2026,Payment,HDFC Bank current a/c,,3061.56,Staff travel reimbursement 243,priya.a
+SA/0243,07-03-2026,07-03-2026,Sales,Debtors - Demo Traders,61025.37,,Sale invoice 244,priya.a
+SA/0243,07-03-2026,07-03-2026,Sales,Sales - domestic,,61025.37,Sale invoice 244,priya.a
+JO/0244,14-01-2026,14-01-2026,Journal,Depreciation,662.55,,Monthly depreciation 245,meena.s
+JO/0244,14-01-2026,14-01-2026,Journal,Accumulated depreciation,,662.55,Monthly depreciation 245,meena.s
+PA/0245,25-03-2026,25-03-2026,Payment,Power and fuel,10045.64,,Electricity bill 246,arun.p
+PA/0245,25-03-2026,25-03-2026,Payment,HDFC Bank current a/c,,10045.64,Electricity bill 246,arun.p
+SA/0246,12-03-2026,12-03-2026,Sales,Debtors - Demo Traders,1440.98,,Sale invoice 247,arun.p
+SA/0246,12-03-2026,12-03-2026,Sales,Sales - domestic,,1440.98,Sale invoice 247,arun.p
+RE/0247,11-02-2026,11-02-2026,Receipt,HDFC Bank current a/c,16854.8,,Receipt from customer 248,meena.s
+RE/0247,11-02-2026,11-02-2026,Receipt,Debtors - Demo Retail,,16854.8,Receipt from customer 248,meena.s
+SA/0248,18-03-2026,18-03-2026,Sales,Debtors - Demo Traders,1085.13,,Sale invoice 249,meena.s
+SA/0248,18-03-2026,18-03-2026,Sales,Sales - domestic,,1085.13,Sale invoice 249,meena.s
+PU/0249,10-01-2026,10-01-2026,Purchase,Consumables,995103.31,,Purchase bill 250,priya.a
+PU/0249,10-01-2026,10-01-2026,Purchase,Creditors - Demo Consumables,,995103.31,Purchase bill 250,priya.a
+PA/0250,30-03-2026,30-03-2026,Payment,Travelling expenses,376592.75,,Staff travel reimbursement 251,arun.p
+PA/0250,30-03-2026,30-03-2026,Payment,HDFC Bank current a/c,,376592.75,Staff travel reimbursement 251,arun.p
+PU/0251,26-01-2026,26-01-2026,Purchase,Consumables,65924.64,,Purchase bill 252,priya.a
+PU/0251,26-01-2026,26-01-2026,Purchase,Creditors - Demo Consumables,,65924.64,Purchase bill 252,priya.a
+RE/0252,02-01-2026,02-01-2026,Receipt,HDFC Bank current a/c,188708.24,,Receipt from customer 253,priya.a
+RE/0252,02-01-2026,02-01-2026,Receipt,Debtors - Demo Retail,,188708.24,Receipt from customer 253,priya.a
+JO/0253,14-02-2026,14-02-2026,Journal,Rent,128006.8,,Rent provision for the month 254,priya.a
+JO/0253,14-02-2026,14-02-2026,Journal,Rent payable,,128006.8,Rent provision for the month 254,priya.a
+SA/0254,30-03-2026,30-03-2026,Sales,Debtors - Demo Retail,2472.18,,Sale invoice 255,rahul.k
+SA/0254,30-03-2026,30-03-2026,Sales,Sales - domestic,,2472.18,Sale invoice 255,rahul.k
+PU/0255,18-03-2026,18-03-2026,Purchase,Consumables,1245.92,,Purchase bill 256,meena.s
+PU/0255,18-03-2026,18-03-2026,Purchase,Creditors - Demo Consumables,,1245.92,Purchase bill 256,meena.s
+JO/0256,03-01-2026,03-01-2026,Journal,Depreciation,55351.1,,Monthly depreciation 257,arun.p
+JO/0256,03-01-2026,03-01-2026,Journal,Accumulated depreciation,,55351.1,Monthly depreciation 257,arun.p
+PA/0257,21-01-2026,21-01-2026,Payment,Travelling expenses,165034.62,,Staff travel reimbursement 258,priya.a
+PA/0257,21-01-2026,21-01-2026,Payment,HDFC Bank current a/c,,165034.62,Staff travel reimbursement 258,priya.a
+PU/0258,29-01-2026,29-01-2026,Purchase,Raw material purchases,6619.01,,Purchase bill 259,rahul.k
+PU/0258,29-01-2026,29-01-2026,Purchase,Creditors - Demo Steel,,6619.01,Purchase bill 259,rahul.k
+PU/0259,07-03-2026,07-03-2026,Purchase,Raw material purchases,5061.63,,Purchase bill 260,meena.s
+PU/0259,07-03-2026,07-03-2026,Purchase,Creditors - Demo Steel,,5061.63,Purchase bill 260,meena.s
+PU/0260,06-01-2026,06-01-2026,Purchase,Raw material purchases,134.99,,Purchase bill 261,priya.a
+PU/0260,06-01-2026,06-01-2026,Purchase,Creditors - Demo Steel,,134.99,Purchase bill 261,priya.a
+SA/0261,13-03-2026,13-03-2026,Sales,Debtors - Demo Retail,200.18,,Sale invoice 262,priya.a
+SA/0261,13-03-2026,13-03-2026,Sales,Sales - domestic,,200.18,Sale invoice 262,priya.a
+PA/0262,02-02-2026,02-02-2026,Payment,Power and fuel,196.9,,Electricity bill 263,rahul.k
+PA/0262,02-02-2026,02-02-2026,Payment,HDFC Bank current a/c,,196.9,Electricity bill 263,rahul.k
+RE/0263,22-01-2026,22-01-2026,Receipt,HDFC Bank current a/c,120401.09,,Receipt from customer 264,priya.a
+RE/0263,22-01-2026,22-01-2026,Receipt,Debtors - Demo Retail,,120401.09,Receipt from customer 264,priya.a
+SA/0264,03-03-2026,03-03-2026,Sales,Debtors - Demo Traders,6684.47,,Sale invoice 265,arun.p
+SA/0264,03-03-2026,03-03-2026,Sales,Sales - domestic,,6684.47,Sale invoice 265,arun.p
+SA/0265,17-01-2026,17-01-2026,Sales,Debtors - Demo Traders,10568.1,,Sale invoice 266,rahul.k
+SA/0265,17-01-2026,17-01-2026,Sales,Sales - domestic,,10568.1,Sale invoice 266,rahul.k
+PA/0266,24-01-2026,24-01-2026,Payment,Travelling expenses,224175.91,,Staff travel reimbursement 267,arun.p
+PA/0266,24-01-2026,24-01-2026,Payment,HDFC Bank current a/c,,224175.91,Staff travel reimbursement 267,arun.p
+JO/0267,26-01-2026,26-01-2026,Journal,Depreciation,84751.53,,Monthly depreciation 268,rahul.k
+JO/0267,26-01-2026,26-01-2026,Journal,Accumulated depreciation,,84751.53,Monthly depreciation 268,rahul.k
+RE/0268,05-02-2026,05-02-2026,Receipt,HDFC Bank current a/c,220.4,,Receipt from customer 269,meena.s
+RE/0268,05-02-2026,05-02-2026,Receipt,Debtors - Demo Retail,,220.4,Receipt from customer 269,meena.s
+PU/0269,18-02-2026,18-02-2026,Purchase,Raw material purchases,259266.68,,Purchase bill 270,priya.a
+PU/0269,18-02-2026,18-02-2026,Purchase,Creditors - Demo Steel,,259266.68,Purchase bill 270,priya.a
+PA/0270,17-02-2026,17-02-2026,Payment,Travelling expenses,262.95,,Staff travel reimbursement 271,arun.p
+PA/0270,17-02-2026,17-02-2026,Payment,HDFC Bank current a/c,,262.95,Staff travel reimbursement 271,arun.p
+PU/0271,06-03-2026,06-03-2026,Purchase,Raw material purchases,533774.36,,Purchase bill 272,rahul.k
+PU/0271,06-03-2026,06-03-2026,Purchase,Creditors - Demo Steel,,533774.36,Purchase bill 272,rahul.k
+JO/0272,29-01-2026,29-01-2026,Journal,Rent,17789.86,,Rent provision for the month 273,arun.p
+JO/0272,29-01-2026,29-01-2026,Journal,Rent payable,,17789.86,Rent provision for the month 273,arun.p
+RE/0273,02-02-2026,02-02-2026,Receipt,HDFC Bank current a/c,411267.18,,Receipt from customer 274,arun.p
+RE/0273,02-02-2026,02-02-2026,Receipt,Debtors - Demo Retail,,411267.18,Receipt from customer 274,arun.p
+PA/0274,02-01-2026,02-01-2026,Payment,Power and fuel,5826.69,,Electricity bill 275,meena.s
+PA/0274,02-01-2026,02-01-2026,Payment,HDFC Bank current a/c,,5826.69,Electricity bill 275,meena.s
+SA/0275,18-02-2026,18-02-2026,Sales,Debtors - Demo Traders,80508.46,,Sale invoice 276,arun.p
+SA/0275,18-02-2026,18-02-2026,Sales,Sales - domestic,,80508.46,Sale invoice 276,arun.p
+SA/0276,29-01-2026,29-01-2026,Sales,Debtors - Demo Retail,3107.87,,Sale invoice 277,arun.p
+SA/0276,29-01-2026,29-01-2026,Sales,Sales - domestic,,3107.87,Sale invoice 277,arun.p
+SA/0277,28-03-2026,28-03-2026,Sales,Debtors - Demo Traders,478.91,,Sale invoice 278,rahul.k
+SA/0277,28-03-2026,28-03-2026,Sales,Sales - domestic,,478.91,Sale invoice 278,rahul.k
+SA/0278,26-01-2026,26-01-2026,Sales,Debtors - Demo Traders,996246.04,,Sale invoice 279,priya.a
+SA/0278,26-01-2026,26-01-2026,Sales,Sales - domestic,,996246.04,Sale invoice 279,priya.a
+JO/0279,21-01-2026,21-01-2026,Journal,Rent,1246.32,,Rent provision for the month 280,meena.s
+JO/0279,21-01-2026,21-01-2026,Journal,Rent payable,,1246.32,Rent provision for the month 280,meena.s
+JO/0280,09-03-2026,09-03-2026,Journal,Depreciation,253.99,,Monthly depreciation 281,priya.a
+JO/0280,09-03-2026,09-03-2026,Journal,Accumulated depreciation,,253.99,Monthly depreciation 281,priya.a
+JO/0281,26-01-2026,26-01-2026,Journal,Depreciation,465.63,,Monthly depreciation 282,rahul.k
+JO/0281,26-01-2026,26-01-2026,Journal,Accumulated depreciation,,465.63,Monthly depreciation 282,rahul.k
+RE/0282,21-02-2026,21-02-2026,Receipt,HDFC Bank current a/c,1818.68,,Receipt from customer 283,rahul.k
+RE/0282,21-02-2026,21-02-2026,Receipt,Debtors - Demo Retail,,1818.68,Receipt from customer 283,rahul.k
+PA/0283,09-03-2026,09-03-2026,Payment,Travelling expenses,5788.98,,Staff travel reimbursement 284,arun.p
+PA/0283,09-03-2026,09-03-2026,Payment,HDFC Bank current a/c,,5788.98,Staff travel reimbursement 284,arun.p
+PA/0284,02-01-2026,02-01-2026,Payment,Creditors - Demo Steel,8957.2,,Payment to supplier 285,rahul.k
+PA/0284,02-01-2026,02-01-2026,Payment,HDFC Bank current a/c,,8957.2,Payment to supplier 285,rahul.k
+PA/0285,06-03-2026,06-03-2026,Payment,Travelling expenses,541.04,,Staff travel reimbursement 286,meena.s
+PA/0285,06-03-2026,06-03-2026,Payment,HDFC Bank current a/c,,541.04,Staff travel reimbursement 286,meena.s
+JO/0286,31-03-2026,31-03-2026,Journal,Rent,114995.23,,Rent provision for the month 287,arun.p
+JO/0286,31-03-2026,31-03-2026,Journal,Rent payable,,114995.23,Rent provision for the month 287,arun.p
+PA/0287,16-02-2026,16-02-2026,Payment,Travelling expenses,855630.08,,Staff travel reimbursement 288,rahul.k
+PA/0287,16-02-2026,16-02-2026,Payment,HDFC Bank current a/c,,855630.08,Staff travel reimbursement 288,rahul.k
+RE/0288,22-01-2026,22-01-2026,Receipt,HDFC Bank current a/c,304211.13,,Receipt from customer 289,arun.p
+RE/0288,22-01-2026,22-01-2026,Receipt,Debtors - Demo Retail,,304211.13,Receipt from customer 289,arun.p
+PA/0289,30-01-2026,30-01-2026,Payment,Creditors - Demo Steel,14830.54,,Payment to supplier 290,rahul.k
+PA/0289,30-01-2026,30-01-2026,Payment,HDFC Bank current a/c,,14830.54,Payment to supplier 290,rahul.k
+JO/0290,31-03-2026,24-04-2026,Journal,Debtors - Demo Retail,1850000,,Year end sales accrual,cfo.office
+JO/0290,31-03-2026,24-04-2026,Journal,Sales - domestic,,1850000,Year end sales accrual,cfo.office
+JO/0291,29-03-2026,29-03-2026,Journal,Cash in hand,45000,,Cash sales booked,meena.s
+JO/0291,29-03-2026,29-03-2026,Journal,Sales - domestic,,45000,Cash sales booked,meena.s
+PA/0292,17-02-2026,17-02-2026,Payment,Professional fees,98500,,Consultancy - market study,rahul.k
+PA/0292,17-02-2026,17-02-2026,Payment,HDFC Bank current a/c,,98500,Consultancy - market study,rahul.k
+PA/0293,09-03-2026,09-03-2026,Payment,Repairs and maintenance,99000,,Factory roof repairs,arun.p
+PA/0293,09-03-2026,09-03-2026,Payment,HDFC Bank current a/c,,99000,Factory roof repairs,arun.p
+JO/0294,16-03-2026,16-03-2026,Journal,Miscellaneous expenses,500000,,,priya.a
+JO/0294,16-03-2026,16-03-2026,Journal,Creditors - Demo Consumables,,500000,,priya.a
+JO/0295,20-03-2026,20-03-2026,Journal,Office expenses,12500,,Office expenses provision,meena.s
+JO/0295,20-03-2026,20-03-2026,Journal,Rent payable,,12000,Office expenses provision,meena.s
+PA/0296,11-02-2026,11-02-2026,Payment,Travelling expenses,23456,,Staff travel - Pune visit,arun.p
+PA/0296,11-02-2026,11-02-2026,Payment,HDFC Bank current a/c,,23456,Staff travel - Pune visit,arun.p
+PA/0297,11-02-2026,12-02-2026,Payment,Travelling expenses,23456,,Staff travel - Pune trip,arun.p
+PA/0297,11-02-2026,12-02-2026,Payment,HDFC Bank current a/c,,23456,Staff travel - Pune trip,arun.p
+JO/0298,31-03-2026,09-04-2026,Journal,Provision for doubtful debts,260000,,ECL provision for the year,priya.a
+JO/0298,31-03-2026,09-04-2026,Journal,Allowance for credit loss,,260000,ECL provision for the year,priya.a

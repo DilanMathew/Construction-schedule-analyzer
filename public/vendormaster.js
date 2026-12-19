@@ -62,6 +62,8 @@ export const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 export const UDYAM_RE = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/;
 
 const groups = (xs, f) => { const m = new Map(); for (const x of xs) { const k = f(x); if (!k) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m.values()].filter((g) => g.length > 1); };
+// Registrations of one legal entity (one valid PAN) may share a bank account, phone or email.
+const oneEntity = (g) => PAN_RE.test(g[0].pan) && g.every((x) => x.pan === g[0].pan);
 const who = (x) => `${x.code ? `${x.code} ` : ''}${x.name}`;
 
 /** opts: { employees: [...], nameMin (0..1) }. */
@@ -69,15 +71,15 @@ export function auditVendors(vendors, { employees = [], nameMin = 0.85 } = {}) {
   const found = [];
   const add = (check, x, note = '') => found.push({ check, ...x, note });
   const others = (g, x) => g.filter((y) => y !== x).map(who).slice(0, 3).join('; ');
-  for (const g of groups(vendors, (x) => (x.account ? `${x.account}|${x.ifsc.slice(0, 4)}` : ''))) for (const x of g) add('sameBank', x, `Also: ${others(g, x)}`);
+  for (const g of groups(vendors, (x) => (x.account ? `${x.account}|${x.ifsc.slice(0, 4)}` : ''))) if (!oneEntity(g)) for (const x of g) add('sameBank', x, `Also: ${others(g, x)}`);
   for (const g of groups(vendors, (x) => x.gstin)) for (const x of g) add('sameGstin', x, `Also: ${others(g, x)}`);
   for (const g of groups(vendors, (x) => (PAN_RE.test(x.pan) ? x.pan : ''))) {
     const gst = new Set(g.map((x) => x.gstin).filter(Boolean));
     if (gst.size === g.length && g.every((x) => x.gstin)) continue; // one PAN, several State registrations: normal
     for (const x of g) add('samePan', x, `Also: ${others(g, x)}`);
   }
-  for (const g of groups(vendors, (x) => x.phone)) for (const x of g) add('sameContact', x, `Phone also on: ${others(g, x)}`);
-  for (const g of groups(vendors, (x) => x.email)) for (const x of g) add('sameContact', x, `Email also on: ${others(g, x)}`);
+  for (const g of groups(vendors, (x) => x.phone)) if (!oneEntity(g)) for (const x of g) add('sameContact', x, `Phone also on: ${others(g, x)}`);
+  for (const g of groups(vendors, (x) => x.email)) if (!oneEntity(g)) for (const x of g) add('sameContact', x, `Email also on: ${others(g, x)}`);
   // Similar names: compare within blocks of the same first three letters of the normalised name.
   const blocks = new Map();
   for (const x of vendors) { const k = normName(x.name).replace(/ /g, '').slice(0, 3); if (!k) continue; if (!blocks.has(k)) blocks.set(k, []); blocks.get(k).push(x); }

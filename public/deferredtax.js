@@ -9,7 +9,11 @@ export const DT_RATES = [['25.168', '25.168% (company, section 115BAA)'], ['17.1
 
 /** kind: 'asset' (carrying amount vs tax base of an asset), 'liability', or 'loss' (tax losses and unabsorbed depreciation). */
 export const kindOf = (v, item = '') => {
-  const s = `${v} ${item}`.toLowerCase();
+  const t = String(v ?? '').trim().toLowerCase();
+  if (/^(loss|tax loss|losses)/.test(t)) return 'loss';
+  if (/^liab/.test(t)) return 'liability';
+  if (/^asset/.test(t)) return 'asset';
+  const s = `${t} ${item}`.toLowerCase();
   if (/\bloss|unabsorbed|carried forward|mat credit/.test(s)) return 'loss';
   if (/liabilit|provision|gratuity|leave|bonus|43b|payable|accrued|deferred income|unearned/.test(s)) return 'liability';
   return 'asset';
