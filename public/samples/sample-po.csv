@@ -1,0 +1,13 @@
+PO No,PO Date,Vendor,Item Code,Description,Ordered Qty,PO Rate
+PO/26/1101,02-11-2026,Demo Steel Traders,RM-101,MS sheet 2 mm,5000,82
+PO/26/1101,03-11-2026,Demo Steel Traders,RM-102,MS sheet 3 mm,3000,84
+PO/26/1102,04-11-2026,Demo Steel Traders,RM-205,Bearing 6205,400,145
+PO/26/1102,05-11-2026,Demo Steel Traders,RM-310,Hex bolt M12,10000,9.5
+PO/26/1102,06-11-2026,Demo Steel Traders,RM-311,Hex nut M12,10000,3.2
+PO/26/1103,02-11-2026,Demo Packaging Co,PK-001,Carton 5-ply,2000,38
+PO/26/1103,03-11-2026,Demo Packaging Co,PK-002,Stretch film,50,420
+PO/26/1104,04-11-2026,Demo Consumables,CS-050,Cutting oil,200,165
+PO/26/1104,05-11-2026,Demo Consumables,CS-051,Welding rod 3.15,300,210
+PO/26/1105,06-11-2026,Demo Motors Pvt Ltd,SP-900,Motor 2 HP,4,11800
+PO/26/1106,02-11-2026,Demo Steel Traders,RM-101,MS sheet 2 mm,2500,82
+PO/26/1106,03-11-2026,Demo Steel Traders,RM-205,Bearing 6205,200,145

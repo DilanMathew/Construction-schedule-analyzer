@@ -1,0 +1,17 @@
+Item Code,Item Name,Location,Unit,Book Qty,Rate,Book Value
+RM-101,MS sheet 2 mm,Main store,kg,6200,82,508400
+RM-102,MS sheet 3 mm,Main store,kg,4100,84,344400
+RM-205,Bearing 6205,Main store,nos,520,145,75400
+RM-310,Hex bolt M12,Main store,nos,18000,9.5,171000
+RM-311,Hex nut M12,Main store,nos,21000,3.2,67200
+PK-001,Carton 5-ply,Main store,nos,3400,38,129200
+PK-002,Stretch film,Main store,roll,64,420,26880
+CS-050,Cutting oil,Main store,litre,380,165,62700
+CS-051,Welding rod 3.15,Main store,kg,240,210,50400
+SP-900,Motor 2 HP,Main store,nos,12,11800,141600
+FG-001,Pump assembly PA-1,FG store,nos,85,6400,544000
+FG-002,Pump assembly PA-2,FG store,nos,42,8900,373800
+FG-010,Control panel CP-3,FG store,nos,16,15200,243200
+WIP-01,Pump casing (machined),Shop floor,nos,130,1450,188500
+SP-905,Impeller 150 mm,Main store,nos,60,980,58800
+RM-101,MS sheet 2 mm,Yard,kg,900,82,73800

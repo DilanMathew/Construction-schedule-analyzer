@@ -1,0 +1,10 @@
+Item,Type,Carrying amount,Tax base,Recognise
+"Property, plant and equipment",Asset,48500000,41200000,
+Intangible assets (software),Asset,3200000,3850000,
+Right-of-use assets,Asset,6400000,0,
+Lease liabilities,Liability,6850000,0,Y
+Provision for gratuity,Liability,1840000,0,Y
+Provision for leave encashment,Liability,960000,0,Y
+"Bonus payable (section 43B, unpaid by the due date)",Liability,620000,0,Y
+Trade receivables (net of expected credit loss),Asset,24000000,25200000,
+Capital loss carried forward,Loss,1500000,,N

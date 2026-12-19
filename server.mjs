@@ -11,6 +11,7 @@ import { payablesTool, returnsTool, seriesTool, scorecardTool, ewbTool } from '.
 import { invoiceTool, gstCalcTool, bankRecTool, ledgerRecTool, receivablesTool, tallyTool, setoffTool, rule42Tool, payrollTool, stockTool, dpTool, practiceTool } from './src/apps-pages.mjs';
 import { gstr9Tool, tdsTool, faTool, finstatTool, cashflowTool, emiTool, auditTool, payslipTool, gratuityTool, abcTool, msmeIntTool } from './src/wave4-pages.mjs';
 import { isdTool, itcCheckTool, gstr9cTool, einvTool, icTool, consolTool, leaseTool, eclTool, fxTool, budgetTool, expenseTool, enterprisePage } from './src/wave5-pages.mjs';
+import { tdsPayTool, salaryTdsTool, advTaxTool, defTaxTool, calendarTool, threeWayTool, jetTool, vendorTool, payVarTool, deferralTool, stockCountTool } from './src/wave6-pages.mjs';
 import { GUIDES } from './src/content.mjs';
 import { SITE } from './src/layout.mjs';
 import { adminPage, metrics, opsSummary } from './src/admin.mjs';
@@ -103,6 +104,9 @@ const PAGES = new Map([
   ['/tools/e-invoice-reconciliation', einvTool], ['/tools/intercompany-reconciliation', icTool], ['/tools/consolidated-financial-statements', consolTool],
   ['/tools/ind-as-116-lease-calculator', leaseTool], ['/tools/expected-credit-loss-provision-matrix', eclTool], ['/tools/forex-revaluation', fxTool],
   ['/tools/budget-vs-actual', budgetTool], ['/tools/expense-claim-audit', expenseTool], ['/enterprise', enterprisePage],
+  ['/tools/tds-on-payments-checker', tdsPayTool], ['/tools/salary-tds-calculator', salaryTdsTool], ['/tools/advance-tax-calculator', advTaxTool], ['/tools/deferred-tax-calculator', defTaxTool],
+  ['/tools/compliance-calendar', calendarTool], ['/tools/three-way-match', threeWayTool], ['/tools/journal-entry-testing', jetTool], ['/tools/vendor-master-audit', vendorTool],
+  ['/tools/payroll-variance', payVarTool], ['/tools/deferred-revenue-prepaid-schedule', deferralTool], ['/tools/stock-count-reconciliation', stockCountTool],
 ]);
 for (const g of GUIDES) PAGES.set(`/guides/${g.slug}`, () => guidePage(g));
 for (const s of ['security', 'privacy', 'terms', 'contact']) PAGES.set(`/${s}`, () => simplePage(s));

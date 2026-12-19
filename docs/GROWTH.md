@@ -87,6 +87,17 @@ New indexable pages, each a separate search intent:
 | /tools/budget-vs-actual (D-010) | budget vs actual excel template, variance analysis by department, mis budget report |
 | /tools/expense-claim-audit (D-010) | expense claim audit checklist, employee reimbursement policy check, duplicate expense claims |
 | /enterprise (D-010) | gst software for large companies, multi gstin reconciliation, offline gst reconciliation for enterprises |
+| /tools/tds-on-payments-checker (D-011) | tds rate chart 194c 194j, tds not deducted check excel, tds deposit due date interest |
+| /tools/salary-tds-calculator (D-011) | salary tds calculation new regime, tds on salary monthly calculator, old vs new regime tax |
+| /tools/advance-tax-calculator (D-011) | advance tax calculator, interest 234b 234c calculator, advance tax due dates |
+| /tools/deferred-tax-calculator (D-011) | deferred tax calculation excel, dta dtl as 22, ind as 12 deferred tax |
+| /tools/compliance-calendar (D-011) | compliance calendar 2026-27, gst tds roc due dates, statutory due date calendar ics |
+| /tools/three-way-match (D-011) | three way match excel, po grn invoice matching, grni report |
+| /tools/journal-entry-testing (D-011) | journal entry testing audit, benford law excel, je testing sa 240 |
+| /tools/vendor-master-audit (D-011) | vendor master audit checklist, duplicate vendor check, vendor employee bank match |
+| /tools/payroll-variance (D-011) | payroll variance report, month on month salary reconciliation, payroll audit checks |
+| /tools/deferred-revenue-prepaid-schedule (D-011) | prepaid expense schedule excel, deferred revenue schedule, amc income recognition |
+| /tools/stock-count-reconciliation (D-011) | physical stock verification report, stock count reconciliation excel, inventory shortage report |
 
 Content backlog additions (one per Monday, after the existing list):
 - [ ] GSTR-1 vs books: why customers lose ITC and how to find the gap
@@ -100,3 +111,6 @@ Content backlog additions (one per Monday, after the existing list):
 - [ ] ISD from 1 April 2025: distributing common credit by turnover under rule 39
 - [ ] Section 17(5) and reverse charge: a monthly check before GSTR-3B
 - [ ] GSTR-9C without a CA certificate: Tables 5, 7, 9 and 12 in practice
+- [ ] TDS on payments under the Income-tax Act, 2025: what changed from 1 April 2026 and what did not
+- [ ] A compliance calendar for 2026-27: GST, TDS, ROC and labour dates in one file
+- [ ] Journal entry testing for small audits: Benford, weekends and round sums

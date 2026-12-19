@@ -238,3 +238,28 @@ Plus **/enterprise**: the apps, where data goes (nowhere: the browser), volumes 
 **Limits.** Selling to a company of Google's size needs things code cannot supply: a legal entity, a signed MSA and DPA, security certifications, vendor onboarding and a payment account. Those are the owner's decisions. None of the eleven apps has been tried on a real company's files. Ind AS figures are working drafts for an accountant to review. Sample data is invented.
 
 **Effect on targets.** No change to the kill criteria in D-004. Revenue is still ₹0, and checkout needs the owner's payment account.
+
+## D-011 (2026-12-19) Eleven tax and audit apps: fifty-six
+
+**Decision.** The owner asked for more modules. The suite had GST, accounting and group reporting but little on income tax, and nothing for auditors beyond the cash book and expense claims. I added eleven apps in two new categories on the hub, "Income tax, TDS and compliance" and "Audit and controls". The "Corporate" category is now "Group reporting".
+
+New apps and their bases:
+1. **TDS on payments.** Sections by expense description: 194C, 194J, 194I, 194H, 194A, 194T, 194Q, with single and yearly thresholds, 20% without a PAN, short and missed deduction, deposit due dates, and interest under section 201(1A) to a chosen date. Rates are editable.
+2. **Salary TDS.** New and old regimes, standard deduction, the 87A rebate, surcharge with marginal relief, 4% cess, and the monthly deduction for the months left.
+3. **Advance tax.** The four instalments (15/45/75/100%) and interest under sections 234B and 234C.
+4. **Deferred tax.** Book base vs tax base per item, DTA and DTL at a chosen rate, losses recognised only as far as the user says, the year's charge from the opening balance.
+5. **Compliance calendar.** GST (monthly, QRMP, composition), TDS and TCS, PF and ESI, advance tax, ITR and audit dates, GSTR-9 and 9C, ROC forms for companies and LLPs, from a short profile; done ticks stay in the browser; an `.ics` file for any calendar app.
+6. **Three-way match.** PO vs GRN vs invoice by line, with tolerances; invoices to hold, GRNI and open POs.
+7. **Journal entry testing** (SA 240, SA 330): unbalanced vouchers, posted after close, manual journals to revenue or cash, just under an approval limit, rare users, Sundays and holidays, round sums, duplicates, Benford's first-digit test with MAD.
+8. **Vendor master audit.** GSTIN check digit and PAN inside it, PAN, IFSC and Udyam formats, duplicate codes, similar names, shared bank accounts or contacts (not flagged when one PAN covers the group), and vendors paid into an employee's bank account.
+9. **Payroll variance.** Two months employee by employee: joiners, leavers, pay changes by component, and a bridge from one total to the other.
+10. **Deferred revenue and prepaid schedules.** Daily recognition per item for the year, the closing balance, and the current part up to the same date next year.
+11. **Stock count reconciliation.** Counts against book stock: shortages, excesses, items not counted, items not in the books, value at cost, a tolerance.
+
+**Law.** The Income-tax Act, 2025 replaced the 1961 Act from 1 April 2026. "Tax year" replaces previous year and assessment year. TDS on payments sits in section 393 and on salary in section 392, and the forms are renumbered (for example 26Q is Form 140 and Form 16 is Form 130). The pages say this and keep the familiar 194-series names, because ledgers and people still use them. Budget 2026 left the slabs unchanged. Rates and thresholds come from secondary sources (rate charts and news reports); the primary texts could not be fetched from here. The pages say to check them before relying on a figure.
+
+**Why.** Every company deducts TDS and pays advance tax; every audit tests journals, vendors, payroll and stock. These are the jobs a CA firm repeats for each client, so they make the Practice plan worth more. The code reuses the same readers and column detection.
+
+**Limits.** None of the eleven apps has been tried on a real company's files. The tax figures follow the law as I read it from secondary sources and are for review by an accountant. The calendar dates are the usual ones; the government extends them often, and the calendar does not know about extensions. Sample data is invented.
+
+**Effect on targets.** No change to the kill criteria in D-004. Revenue is still ₹0, and checkout needs the owner's payment account.
