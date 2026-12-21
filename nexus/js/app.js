@@ -165,7 +165,7 @@ const COLS = [
   { k: 'mh', h: 'MH', w: 70, ed: 'num', leaf: 1, cls: 'r' },
   { k: 'pct', h: '%', w: 52, cls: 'r' }
 ];
-const TAB_ICONS = {"appr": "<circle cx=\"5\" cy=\"12\" r=\"2.5\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/><circle cx=\"19\" cy=\"12\" r=\"2.5\"/><path d=\"M7.5 12h2M14.5 12h2\"/><path d=\"m16.5 5 1.6 1.6L21 3.7\"/>", "org": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"3\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"15\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><path d=\"M12 8v4M6 16v-4h12v4\"/>", "settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "mci": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>", "po": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2Z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>", "mid": "<path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
+const TAB_ICONS = {"manual": "<path d=\"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z\"/><path d=\"M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5\"/><path d=\"M8 7h8M8 11h6\"/>", "appr": "<circle cx=\"5\" cy=\"12\" r=\"2.5\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/><circle cx=\"19\" cy=\"12\" r=\"2.5\"/><path d=\"M7.5 12h2M14.5 12h2\"/><path d=\"m16.5 5 1.6 1.6L21 3.7\"/>", "org": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"3\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><rect x=\"15\" y=\"16\" width=\"6\" height=\"5\" rx=\"1.2\"/><path d=\"M12 8v4M6 16v-4h12v4\"/>", "settings": "<path d=\"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z\"/>", "calendars": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "schedule": "<path d=\"M3 5h8M7 12h10M11 19h10\"/><path d=\"M3 5v0M3 3v18\"/>", "progress": "<path d=\"M3 20h18\"/><path d=\"M6 16v-4M11 16V8M16 16v-6M21 16V4\"/>", "checks": "<path d=\"M9 11l3 3 8-8\"/><path d=\"M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9\"/>", "dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/>", "norms": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z\"/><path d=\"M4 19.5A2 2 0 0 0 6 21h13\"/><path d=\"M9 7h6M9 11h6\"/>", "dci": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h4\"/>", "mci": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5M12 13v8\"/>", "po": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2Z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/>", "mid": "<path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>", "manpower": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5\"/><path d=\"M16 4.5a3 3 0 0 1 0 6M18 14.8c1.8.7 3 2.6 3 5.2\"/>"};
 const ROW = 28;
 const ZOOM = { day: 22, week: 5, month: 1.4 };
 
@@ -276,7 +276,7 @@ const App = window.NXApp = {
 <header class="nx-top">
   <span class="brand">${window.NX_LOGO || ''}<span>Nexus</span></span>
   <nav class="tabs" role="tablist">
-  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['org', 'Org chart'], ['appr', 'Approval workflows'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI'], ['po', 'PO'], ['mid', 'Material ID']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'appr' ? ' title="Who approves what: L1, L2 and L3 approvers"' : k === 'org' ? ' title="Project organogram: who reports to whom"' : k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : k === 'po' ? ' title="Purchase orders"' : k === 'mid' ? ' title="Material identification: tags, drawings and issues to site"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span${k === 'appr' ? ' class="tl" data-short="Approvals"' : ''}>${l}</span></button>`).join('')}
+  ${[['settings', 'Project setup'], ['calendars', 'Project calendar'], ['org', 'Org chart'], ['appr', 'Approval workflows'], ['manpower', 'Resources'], ['schedule', 'Scheduler'], ['progress', 'Progress'], ['checks', 'Schedule check'], ['dash', 'Dashboard'], ['norms', 'Norms'], ['dci', 'DCI'], ['mci', 'MCI'], ['po', 'PO'], ['mid', 'Material ID'], ['manual', 'Manual']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="t-${k}"${k === 'appr' ? ' title="Who approves what: L1, L2 and L3 approvers"' : k === 'org' ? ' title="Project organogram: who reports to whom"' : k === 'dci' ? ' title="Document control index"' : k === 'mci' ? ' title="Material control index"' : k === 'po' ? ' title="Purchase orders"' : k === 'mid' ? ' title="Material identification: tags, drawings and issues to site"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[k]}</svg><span${k === 'appr' ? ' class="tl" data-short="Approvals"' : ''}>${l}</span></button>`).join('')}
   </nav>
   <div class="acct" id="nx-acct"></div>
   <button class="btn ic theme" data-act="theme" id="nx-theme" title="Switch between light and dark mode" aria-label="Switch between light and dark mode"></button>
@@ -323,6 +323,7 @@ const App = window.NXApp = {
 <section class="pane" data-pane="org"></section>
 <section class="pane" data-pane="appr"></section>
 <section class="pane" data-pane="settings"></section>
+<section class="pane" data-pane="manual"></section>
 <p class="foot">${window.NX_INCLAUDE ? 'Your projects are stored in this browser and, when you are signed in to Claude, in your account.' : 'Your projects are stored only in this browser.'} Export a backup to keep your own copy.</p>
 <dialog id="nx-dlg"></dialog>
 <div id="nx-toast" class="toast" role="status"></div>
@@ -867,7 +868,7 @@ const App = window.NXApp = {
     const R = App.root, p = App.p;
     $$('[data-tab]', R).forEach(b => b.setAttribute('aria-selected', b.dataset.tab === App.tab));
     $$('.pane', R).forEach(s => s.hidden = s.dataset.pane !== App.tab);
-    $('.projbar', R).hidden = App.tab === 'settings';
+    $('.projbar', R).hidden = App.tab === 'settings' || App.tab === 'manual';
     { const idx = App.vis(), list = idx.some(x => x.id === p.id) ? idx : [{ id: p.id, name: p.name, n: p.tasks.length }, ...idx];
       $('#nx-psel', R).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${x.no ? esc(x.no) + ' - ' : ''}${esc(x.name)}</option>`).join('') + (p.example ? '' : '<option value="__ex">Open the example project</option>');
       $('#nx-pbt', R).textContent = { settings: 'Create a new project or change this one', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing', org: 'Who is who on this project, from the top down', appr: 'Who approves what on this project, level by level' }[App.tab] || ''; }
@@ -875,7 +876,7 @@ const App = window.NXApp = {
     bn.hidden = !p.example || App.tab !== 'schedule';
     bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
-    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, po: App.renderPo, mid: App.renderMid, org: App.renderOrg, appr: App.renderAppr, settings: App.renderSettings })[App.tab]();
+    ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, po: App.renderPo, mid: App.renderMid, org: App.renderOrg, appr: App.renderAppr, settings: App.renderSettings, manual: App.renderManual })[App.tab]();
   },
 
   renderSchedule() {
@@ -1153,6 +1154,176 @@ const App = window.NXApp = {
     for (const k of ['ip-d', 'ip-v']) { const f = $('#' + k, el); if (f) f.onchange = ev => ev.stopPropagation(); }
     const iv = $('#ip-v', el); if (iv) iv.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); el.querySelector('[data-act=ip-rec]').click(); } };
     if (fk && !el.contains(document.activeElement)) { const sel = fk.k.startsWith('k:') ? `[data-k="${fk.k.slice(2)}"]` : `[data-l="${fk.l}"] [data-lk="${fk.k.slice(3)}"]`; const n = $(sel, el); if (n) n.focus(); }
+  },
+
+  /* ---------- user manual ---------- */
+  renderManual() {
+    const el = $('[data-pane=manual]', App.root);
+    const ol = a => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`, ul = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    const T = (k, l) => `<button type="button" class="mtab" data-goto="${k}">${l}</button>`;
+    const S = [
+      ['start', 'Getting started', `
+        ${ol([
+          'Open the app. It starts on ' + T('settings', 'Project setup') + '.',
+          'Click <b>Sign in</b> (top right). The first account made becomes the <b>Admin</b> with full access. Until then the app is open to anyone.',
+          'An example project (<b>0000 - Example: gas compression station expansion</b>) is there to look around. Changes to it are kept, like any project.',
+          'Choose the project to work on with the <b>Project</b> picker under the tabs.',
+          'Switch between light and dark mode with the moon button (top right).',
+          'Everything is saved automatically in this browser. Use <b>Export</b> buttons to keep copies.'])}`],
+      ['flow', 'Order of work', `
+        ${ol([
+          T('settings', 'Project setup') + ': create the project and send it for approval; set up the Document Numbering Philosophy.',
+          T('calendars', 'Project calendar') + ': working days, shifts, non-productive time and holidays.',
+          T('org', 'Org chart') + ': who reports to whom.',
+          T('appr', 'Approval workflows') + ': who approves what (L1, L2, L3).',
+          T('manpower', 'Resources') + ': people, crews, equipment and indirect costs.',
+          T('norms', 'Norms') + ': man-hour norms; add your own.',
+          T('schedule', 'Scheduler') + ': activities, quantities, norms, crews, logic and Gantt chart.',
+          T('dci', 'DCI') + ', ' + T('mci', 'MCI') + ', ' + T('po', 'PO') + ', ' + T('mid', 'Material ID') + ': documents, materials, purchase orders and tags.',
+          T('progress', 'Progress') + ': record progress each period.',
+          T('checks', 'Schedule check') + ' and ' + T('dash', 'Dashboard') + ': check quality and report performance.'])}`],
+      ['settings', 'Project setup', `
+        <h4>Create a project</h4>${ol([
+          'Fill in <b>Create new project</b>. Fields marked <b class="req">*</b> are required: Project name, Project start, Critical float, Project cost currency, Project Manager (approver) and Project Manager email.',
+          'The Project ID is given automatically (0001, 0002…).',
+          'Click <b>Send for approval</b>. The request appears under <b>Approval requests</b> for the Project Manager.',
+          'The Project Manager (or an Admin) clicks <b>Approve</b> or <b>Reject</b>. Once approved, the project is created.'])}
+        <h4>Change or delete a project</h4>${ol([
+          'In <b>Modify project setup</b>, choose the project from <b>Project name</b>. Use <b>Rename</b> to change its name.',
+          'Change the fields and click <b>Request changes</b>, or click <b>Request deletion</b>.',
+          'The Project Manager approves or rejects. Only one request per project can wait at a time; the requester can withdraw it.'])}
+        <h4>Document Numbering Philosophy</h4>${ol([
+          'Choose the <b>number of parts</b> (for example project code - originator - discipline - type - running number).',
+          'For each part pick the field (or <b>Own field…</b>), and set its code length. Move parts with ↑ ↓. The example number updates as you go.',
+          'Fill in the code cards: each code and its description. Add document statuses (IFR, IFA, IFI, IFD, IFC…) and what each counts as.',
+          'Tick <b>Number new documents automatically</b> to have the DCI fill in document numbers.',
+          'Click <b>Send for approval</b>. It is used once the Project Manager approves. Any later change also needs approval; <b>Discard changes</b> drops an unsent draft.'])}`],
+      ['calendars', 'Project calendar', `${ol([
+          'Pick a calendar on the left, or click <b>New calendar</b> and choose a template (5-day, 6-day, 7-day, 24-hour shifts) or a custom one.',
+          'Set the working days and <b>Shifts, non-productive and indirect time</b>; productive hours per day come from these.',
+          'Add <b>Holidays and non-working days</b>.',
+          'Use <b>Make default</b> for the calendar most activities use. Activities on each calendar are listed below it.'])}`],
+      ['org', 'Org chart', `${ol([
+          'Click <b>Start from a typical EPC structure</b>, or <b>Add the person at the top</b>.',
+          'Use <b>+ Report</b> on a card to add someone who reports to that person. Edit names, roles and departments on the card.',
+          'Bring in a list with <b>List template</b> and <b>Upload list</b>; take it out with <b>Export CSV</b> or <b>Print or PDF</b>.'])}`],
+      ['appr', 'Approval workflows', `${ol([
+          'Click <b>Add standard workflows</b> (schedule baseline, progress update, document issue, purchase order, material issue, inspection release, change order) or <b>+ Workflow</b>.',
+          'Set the L1, L2 and L3 approvers for each workflow. <b>Fill names from org chart</b> takes them from the Org chart.'])}`],
+      ['manpower', 'Resources', `${ol([
+          'Under <b>Labour</b>, click <b>Add person</b>: name, craft, crew and rate.',
+          'People in the same crew make up that crew; the <b>Crew summary</b> shows crew sizes used by the Scheduler.',
+          'Under <b>Equipment, cranes and rentals</b>, click <b>Add equipment</b> with mobilisation and demobilisation dates and costs.',
+          'Export with <b>Export labour CSV</b> and <b>Export equipment CSV</b>.'])}`],
+      ['norms', 'Norms', `${ol([
+          'Search the library (for example <i>weld</i>, <i>cable</i>, <i>m³</i>).',
+          'Open <b>Add a custom norm to this project</b> to add your own (activity, unit, MH per unit). It appears first in the Scheduler norm lists.',
+          'With an activity selected in the Scheduler, click <b>Apply</b> on a norm to use it.'])}`],
+      ['schedule', 'Scheduler', `
+        <h4>Build the schedule</h4>${ol([
+          'Click <b>+ Activity</b> (or press Insert) and fill in the dialog, or <b>+ Milestone</b>. Paste rows straight from Excel into the grid.',
+          'Indent with ⇥ (Tab) to put activities under a WBS summary; outdent with ⇤ (Shift+Tab). Move rows with ↑ ↓.',
+          'Edit a cell by double-clicking it, pressing Enter, or typing over it. Enter saves and moves down.',
+          'Link activities: select two or more (Shift or Ctrl + click), choose the link type and lag, click <b>Link</b>. <b>Unlink</b> removes links.',
+          'Use Day / Week / Month to zoom the Gantt chart, <b>Critical only</b> to see the critical path, and <b>Find activity</b> to filter.'])}
+        <h4>Man-hours, crew and duration</h4>${ol([
+          'Click an activity row or bar: the <b>details panel</b> opens on the right.',
+          'Enter the <b>Unit of measure</b> and <b>Scope quantity</b>.',
+          'Under <b>Man-hours from</b>, choose <b>Entered directly</b> (type the man-hours), <b>Library norm</b> (type to search and pick a norm from the Norms tab) or <b>Own norm</b> (type MH per unit; <b>Save to library</b> adds it to the Norms tab).',
+          'Set the <b>Activity productivity factor</b> if conditions are harder (above 1) or easier (below 1).',
+          'Enter the <b>Crew size</b>, or choose a crew in <b>Resource / crew name</b> to take its size from Resources.',
+          'Tick <b>Calculate duration from man-hours</b>: duration = man-hours ÷ (crew × productive hours per day). Untick it to type the duration yourself.',
+          'In the grid, the <b>Norm</b> and <b>Crew</b> columns are dropdowns that do the same.'])}
+        <h4>Dates and logic</h4>${ol([
+          'Set <b>Start no earlier than</b> if the activity cannot start before a date; other constraints are under <b>Other constraint</b>.',
+          'Add predecessors with <b>+ Add predecessor</b>, then choose the activity, type (FS, SS, FF, SF) and lag in working days.',
+          'Set the <b>Data date</b>, click <b>Set baseline</b> to fix the plan, and <b>Lock</b> the schedule when it is agreed.'])}
+        <h4>Progress from the panel</h4>${ol([
+          'For activities with a quantity: enter the <b>Date</b> and <b>Quantity done</b>, then <b>+ Record</b>. Entries are listed; × deletes one.',
+          'For activities without a quantity: set the <b>% complete</b>.',
+          'The panel shows planned % by the status date, the status (ahead, on plan, behind) and earned man-hours.'])}`],
+      ['progress', 'Progress', `${ol([
+          'Set the <b>Progress date</b>.',
+          'For each activity enter the quantity done this period (or percent points if it has no quantity) and, if known, the actual man-hours.',
+          'Click <b>Save progress</b>. <b>Show finished</b> lists completed activities; the history button lists and removes entries.'])}`],
+      ['checks', 'Schedule check', `${ol([
+          'Open the tab to run the checks: missing logic, leads and lags, hard constraints, high float, negative float, long durations, invalid dates, activities without man-hours, missed activities, baseline execution, critical path test, logic loops, and materials or documents that arrive after the activity needing them starts.',
+          'Click an activity code in a check to go to it in the Scheduler and fix it.'])}`],
+      ['dash', 'Dashboard', `${ol([
+          'Choose the period (week or month).',
+          'Read the S-curve (planned against earned), earned value, progress by WBS and the materials summary.'])}`],
+      ['dci', 'DCI (Document Control Index)', `${ol([
+          'Set up and approve the Document Numbering Philosophy in Project setup first; the <b>Numbering</b> button shows the approved format.',
+          'In the <b>Register</b>, type a Title in the empty bottom row to add a document. Choose the codes for each numbering part from the dropdowns; the document number fills in.',
+          'Fill in Discipline, Type, Originator, Rev, Status, Revision plan, preparation and review days, planned first issue and the activity that needs it. Move with the arrow keys; Enter moves down.',
+          'Changing a code renumbers the document; a flagged number can be renumbered with <b>#</b>.',
+          'For many documents: <b>Download template</b>, fill it in (at least the Title and the code of each numbering part; leave Document no. blank to number it automatically), then <b>Import</b>. <b>Export to Excel</b> takes the register out.',
+          'Upload each issued file against its revision; uploading issues that planned revision and completes its activity.',
+          'See <b>Status summary</b> and <b>Progress by discipline</b> for the overview.'])}`],
+      ['mci', 'MCI (Material Control Index)', `${ol([
+          'Click <b>Upload MTO</b> (use <b>MTO template</b>) or <b>Add material</b>.',
+          'Track MTO revisions with <b>Upload MTO revision</b>; quantity growth is shown against the base MTO.',
+          'Select materials and click <b>Create PO for selected</b>.',
+          'Watch <b>Late materials</b> and <b>Deliveries due in the next 45 days</b>; <b>Update schedule</b> links deliveries to activities.'])}`],
+      ['po', 'PO (Purchase orders)', `${ol([
+          'Click <b>New PO</b>, or <b>Upload POs</b> with the <b>PO template</b>.',
+          'Enter vendor, lines, milestones and delivery dates; expedite from the PO list.',
+          'Export with <b>Export CSV</b>.'])}`],
+      ['mid', 'Material ID', `${ol([
+          'Click <b>Upload drawing MTO</b> (use <b>Drawing MTO template</b>) or <b>Add drawing</b>.',
+          'Tag received materials with <b>Tag</b> and <b>Print labels</b>.',
+          'Record issues to site with <b>Issue</b>. Export with <b>Export tags CSV</b>.'])}`],
+      ['rules', 'Rules', `
+        <h4>Projects</h4>${ul([
+          'The app opens on Project setup.',
+          'Project IDs are numbered automatically (0001, 0002…) and projects are shown as <b>ID - Project name</b>.',
+          'Project names must be unique.',
+          'Required fields are marked with <b class="req">*</b> after the field name.',
+          'Creating, modifying and deleting a project each need the Project Manager’s approval.',
+          'The Project Manager’s email cannot be the signed-in user’s own email.',
+          'Only one request per project can wait for approval at a time.',
+          'Dates are entered and shown as dd/mm/yy.',
+          'Costs use the project’s currency.'])}
+        <h4>Users and access</h4>${ul([
+          'Sign in from the top right. The first account is the Admin and has all access.',
+          '<b>Admin</b>: all projects, all approvals, manages users.',
+          '<b>Portfolio</b>: sees every project and dashboard; edits only the projects assigned to them.',
+          '<b>Normal user</b>: sees and works only on the projects assigned to them.',
+          'The Project Manager named on a project (or an Admin) approves its requests.'])}
+        <h4>Editing</h4>${ul([
+          'Every change is saved in the same project, the example included; no copies are made.',
+          'Undo and redo work in the Scheduler (Ctrl+Z, Ctrl+Y).',
+          'A locked schedule cannot be changed, but progress can still be recorded.',
+          'The example-project banner shows only on the Scheduler.'])}
+        <h4>Scheduler</h4>${ul([
+          'Activities get their codes automatically.',
+          'Norms come from the Norms tab: the project’s own norms first, then the library.',
+          'Man-hours = quantity × norm × productivity factor (or entered directly).',
+          'Duration = man-hours ÷ (crew size × productive hours per day of the activity’s calendar) when “Calculate duration from man-hours” is ticked.',
+          'Crews and crew sizes come from Resources.',
+          'Each activity’s weightage is its share of the project’s total man-hours.',
+          'Activities with total float at or below the project’s critical float are critical.',
+          'Clicking an activity opens its details panel.'])}
+        <h4>Document control</h4>${ul([
+          'The Document Numbering Philosophy is set up in Project setup and needs the Project Manager’s approval; every change to it needs approval too.',
+          'Document statuses (IFR, IFA, IFI, IFD, IFC, AFC…) are part of the numbering philosophy.',
+          'With automatic numbering on, document numbers fill in as documents are added or their codes change.',
+          'The DCI register comes first, with template, import and export.',
+          'Imported rows with a blank Document no. are numbered automatically; the minimum to fill in is the Title and the code of each numbering part.'])}`],
+      ['keys', 'Keyboard shortcuts', `${ul([
+          '<b>Insert</b>: add an activity · <b>Delete</b>: delete the selected rows',
+          '<b>Tab</b> / <b>Shift+Tab</b>: indent / outdent',
+          '<b>Enter</b> or <b>F2</b>: edit the cell · <b>Esc</b>: cancel',
+          '<b>Arrow keys</b>: move between cells (Scheduler grid and DCI register)',
+          '<b>Ctrl+Z</b> / <b>Ctrl+Y</b>: undo / redo'])}`]
+    ];
+    el.innerHTML = `<div class="man"><nav class="mnav" aria-label="Manual contents"><h2>User manual</h2>${S.map(([k, h]) => `<a href="#man-${k}" data-mk="${k}">${esc(h)}</a>`).join('')}<button type="button" class="btn sm" id="man-print">Print or PDF</button></nav>
+      <div class="mbody">${S.map(([k, h, b], n) => `<section class="msec" id="man-${k}"><h3><span>${n + 1}</span>${esc(h)}</h3>${b}</section>`).join('')}</div></div>`;
+    el.onclick = e => {
+      const g = e.target.closest('[data-goto]'); if (g) { App.tab = g.dataset.goto; App.render(); return; }
+      const a = e.target.closest('[data-mk]'); if (a) { e.preventDefault(); const t = $('#man-' + a.dataset.mk, el); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (e.target.id === 'man-print') { const w = window.open('', '_blank'); if (!w) return App.toast('Allow pop-ups to print the manual'); w.document.write(`<!doctype html><title>Nexus user manual</title><style>body{font:14px/1.55 Inter,system-ui,sans-serif;max-width:820px;margin:30px auto;color:#111}h3{margin:26px 0 8px}h3 span{margin-right:8px;color:#666}h4{margin:14px 0 4px}button.mtab{all:unset;font-weight:600}.req{color:#c00}</style>${$('.mbody', el).innerHTML}`); w.document.close(); w.focus(); w.print(); }
+    };
   },
 
   /* ---------- progress entry ---------- */
