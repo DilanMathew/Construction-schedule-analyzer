@@ -405,27 +405,42 @@ NX.dciPlanSchedule = (p, o) => {
   return st;
 };
 /* Register upload: one row per document; matched by number. Revisions and files are never touched. */
-NX.dciTemplateRows = p => [['Document no.', 'Title', 'Discipline', 'Type', 'Originator', 'Revision plan', 'Prep days', 'Review days', 'Planned first issue', 'Needed by activity', 'Remarks'],
-  ...((p.docs || []).length ? p.docs.map(d => { NX.dciNorm(d); const t = p.tasks.find(x => x.id === d.act); return [d.no, d.title, d.disc, d.type, d.orig, NX.dciPlanText(d), d.prep, d.rv, (d.plan[0] || {}).pd || '', t ? t.code : '', d.remarks || '']; })
-    : [['PRJ-PIP-ISO-2001', 'Piping isometrics, area 200', 'Piping', 'Drawing', 'In-house engineering', 'A IFR → B IFA → 0 IFC', 15, 10, '', '', '']])];
+/* With ISO 19650 numbering on, the template has Volume and Level columns and a blank Document no. is numbered on import. */
+NX.dciTemplateRows = p => {
+  const iso = NX.isoOn(p), ex = (no, vl) => iso ? [no, ...vl] : [no];
+  const H = [...ex('Document no.', ['Volume / system', 'Level / location']), 'Title', 'Discipline', 'Type', 'Originator', 'Revision plan', 'Prep days', 'Review days', 'Planned first issue', 'Needed by activity', 'Remarks'];
+  const vl = no => { if (NX.isoCheck(p, no)) return ['', '']; const f = no.split('-'); return [f[2], f[3]]; };
+  return [H, ...((p.docs || []).length ? p.docs.map(d => { NX.dciNorm(d); const t = p.tasks.find(x => x.id === d.act); return [...ex(d.no, iso ? vl(d.no) : []), d.title, d.disc, d.type, d.orig, NX.dciPlanText(d), d.prep, d.rv, (d.plan[0] || {}).pd || '', t ? t.code : '', d.remarks || '']; })
+    : [[...ex(iso ? '' : 'PRJ-PIP-ISO-2001', ['ZZ', 'ZZ']), 'Piping isometrics, area 200', 'Piping', 'Drawing', 'In-house engineering', 'A IFR → B IFA → 0 IFC', 15, 10, '', '', '']])];
+};
 NX.dciFromTable = (p, rows) => {
   const H = (rows[0] || []).map(h => String(h).toLowerCase().replace(/[^a-z]/g, ''));
   const col = (...keys) => H.findIndex(h => keys.some(k => h === k || h.startsWith(k)));
   const c = { no: col('documentno', 'docno', 'documentnumber', 'number', 'no'), title: col('title', 'description'), disc: col('discipline'), type: col('type', 'documenttype'),
     orig: col('originator', 'origin', 'by'), plan: col('revisionplan', 'plan', 'revisions'), prep: col('prepdays', 'prep', 'preparation'), rv: col('reviewdays', 'review'),
-    pd: col('plannedfirstissue', 'planned', 'firstissue', 'date'), act: col('neededbyactivity', 'neededby', 'activity', 'linkedactivity'), rm: col('remarks', 'notes', 'comment') };
+    pd: col('plannedfirstissue', 'planned', 'firstissue', 'date'), act: col('neededbyactivity', 'neededby', 'activity', 'linkedactivity'), rm: col('remarks', 'notes', 'comment'), vol: col('volume', 'system'), lvl: col('level', 'location') };
+  const iso = NX.isoOn(p), cfg = iso ? NX.isoCfg(p) : null, auto = [];
+  const known = (L, v) => L.find(x => x.toLowerCase() === v.toLowerCase()) || v;
   const out = { add: [], upd: [], warn: [], same: 0 };
-  if (c.no < 0) { out.warn.push('No "Document no." column found'); return out; }
+  if (c.no < 0 && !(iso && c.title >= 0)) { out.warn.push('No "Document no." column found'); return out; }
   const seen = new Set();
   rows.slice(1).forEach((r, k) => {
     const g = i => i < 0 ? '' : String(r[i] ?? '').trim();
-    const no = g(c.no); if (!no) return;
+    let no = g(c.no);
+    if (!no) {
+      if (!g(c.title)) return;
+      if (!iso) { out.warn.push(`Row ${k + 2}: "${g(c.title)}" has no document number. Turn on ISO 19650 numbering to number it automatically.`); return; }
+      const f = NX.isoFields(p, { orig: g(c.orig) ? known(NX.DCI_ORIG, g(c.orig)) : 'In-house engineering', type: g(c.type) ? known(NX.DCI_TYPES, g(c.type)) : 'Document', disc: g(c.disc) ? known(NX.DCI_DISC, g(c.disc)) : 'Other' });
+      for (const [key, ci, n] of [['vol', c.vol, 'Volume'], ['lvl', c.lvl, 'Level']]) { const v = g(ci).toUpperCase(); if (!v) continue; if (cfg[key].some(x => x[0] === v)) f[key] = v; else out.warn.push(`Row ${k + 2}: ${n} "${g(ci)}" is not in the project's code list; ${f[key]} used`); }
+      no = NX.isoNext(p, f, auto); auto.push(no);
+    }
     if (seen.has(no.toLowerCase())) { out.warn.push(`Row ${k + 2}: ${no} appears twice; the first row is used`); return; } seen.add(no.toLowerCase());
     const o = { no };
     if (g(c.title)) o.title = g(c.title);
-    if (g(c.disc)) o.disc = g(c.disc);
-    if (g(c.type)) o.type = g(c.type);
-    if (g(c.orig)) o.orig = g(c.orig);
+    if (g(c.disc)) o.disc = known(NX.DCI_DISC, g(c.disc));
+    if (g(c.type)) o.type = known(NX.DCI_TYPES, g(c.type));
+    if (g(c.orig)) o.orig = known(NX.DCI_ORIG, g(c.orig));
+    if (auto.includes(no)) o.auto = 1;
     if (g(c.plan)) { const pl = NX.dciParsePlan(g(c.plan)); if (pl) o.plan = pl; else out.warn.push(`Row ${k + 2}: revision plan "${g(c.plan)}" not understood; write it like "A IFR, B IFA, 0 IFC"`); }
     if (g(c.prep) !== '' && !isNaN(+g(c.prep))) o.prep = Math.max(1, Math.round(+g(c.prep)));
     if (g(c.rv) !== '' && !isNaN(+g(c.rv))) o.rv = Math.max(1, Math.round(+g(c.rv)));
@@ -433,11 +448,11 @@ NX.dciFromTable = (p, rows) => {
     if (g(c.act)) { const t = p.tasks.find(x => x.code.toLowerCase() === g(c.act).toLowerCase()); if (t) o.act = t.id; else out.warn.push(`Row ${k + 2}: activity ${g(c.act)} is not in the schedule`); }
     if (c.rm >= 0) o.remarks = g(c.rm);
     const d = (p.docs || []).find(x => x.no.toLowerCase() === no.toLowerCase());
-    if (NX.isoOn(p)) { const why = NX.isoCheck(p, no); if (why) out.warn.push(`Row ${k + 2}: ${no} does not follow ISO 19650 numbering. ${why}`); }
+    if (iso && !o.auto) { const why = NX.isoCheck(p, no); if (why) out.warn.push(`Row ${k + 2}: ${no} does not follow ISO 19650 numbering. ${why}`); }
     if (!d) { if (!o.title) { out.warn.push(`Row ${k + 2}: ${no} has no title and was skipped`); return; } out.add.push(o); }
     else {
       NX.dciNorm(d);
-      const ch = Object.keys(o).filter(f => f !== 'no' && (f === 'plan' ? NX.dciPlanText({ plan: o.plan }) !== NX.dciPlanText(d) : f === 'pd' ? o.pd !== ((d.plan[0] || {}).pd || '') : String(o[f]) !== String(d[f] ?? '')));
+      const ch = Object.keys(o).filter(f => f !== 'no' && f !== 'auto' && (f === 'plan' ? NX.dciPlanText({ plan: o.plan }) !== NX.dciPlanText(d) : f === 'pd' ? o.pd !== ((d.plan[0] || {}).pd || '') : String(o[f]) !== String(d[f] ?? '')));
       if (ch.length) out.upd.push({ d, o, ch }); else out.same++;
     }
   });
@@ -446,7 +461,7 @@ NX.dciFromTable = (p, rows) => {
 NX.dciApplyTable = (p, res) => {
   for (const o of res.add) {
     const [a, b] = NX.dciDur(o.type || 'Document');
-    const d = NX.addDoc(p, { ...o, disc: o.disc || 'Other', type: o.type || 'Document' });
+    const d = NX.addDoc(p, { ...o, disc: o.disc || 'Other', type: o.type || 'Document' }); delete d.auto;
     Object.assign(d, { orig: o.orig || 'In-house engineering', prep: o.prep ?? a, rv: o.rv ?? b, plan: (o.plan || NX.DCI_PLANS[0][2].map(([rev, status]) => ({ rev, status, pd: '' }))) });
     if (o.pd && d.plan[0]) d.plan[0].pd = o.pd;
   }

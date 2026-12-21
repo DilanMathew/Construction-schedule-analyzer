@@ -1716,7 +1716,7 @@ const App = window.NXApp = {
       <div class="kpis dk"><div class="kpi"><span>New documents</span><b>${res.add.length}</b></div><div class="kpi"><span>Updated</span><b>${res.upd.length}</b></div><div class="kpi"><span>Unchanged</span><b>${res.same}</b></div><div class="kpi"><span>Warnings</span><b>${res.warn.length}</b></div></div>
       ${res.warn.length ? `<ul class="cwarn">${res.warn.slice(0, 12).map(w => `<li>${esc(w)}</li>`).join('')}${res.warn.length > 12 ? `<li>and ${res.warn.length - 12} more</li>` : ''}</ul>` : ''}
       <div class="scroll" style="max-height:340px"><table class="tbl hist"><thead><tr><th>Document no.</th><th></th><th>Title</th><th>Revision plan</th><th>Changes</th></tr></thead><tbody>
-      ${res.add.map(o => `<tr><td class="mono">${esc(o.no)}</td><td><em class="tag">New</em></td><td>${esc(o.title)}</td><td>${esc(o.plan ? NX.dciPlanText({ plan: o.plan }) : NX.DCI_PLANS[0][1])}</td><td></td></tr>`).join('')}
+      ${res.add.map(o => `<tr><td class="mono">${esc(o.no)}</td><td><em class="tag">${o.auto ? 'New, numbered' : 'New'}</em></td><td>${esc(o.title)}</td><td>${esc(o.plan ? NX.dciPlanText({ plan: o.plan }) : NX.DCI_PLANS[0][1])}</td><td></td></tr>`).join('')}
       ${res.upd.map(u => `<tr><td class="mono">${esc(u.o.no)}</td><td><small class="mute">Update</small></td><td>${esc(u.o.title || u.d.title)}</td><td>${esc(u.o.plan ? NX.dciPlanText({ plan: u.o.plan }) : NX.dciPlanText(u.d))}</td><td>${esc(u.ch.map(c => F[c] || c).join(', '))}</td></tr>`).join('')}
       </tbody></table></div>`,
     [['Apply', () => { App.commit(pp => { NX.dciApplyTable(pp, res); }, 'settings'); App.toast(`Register updated: ${res.add.length} added, ${res.upd.length} updated`); }]]);
