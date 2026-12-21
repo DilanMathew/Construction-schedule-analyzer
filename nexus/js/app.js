@@ -1405,7 +1405,7 @@ const App = window.NXApp = {
       <td class="r">${nw ? '' : `<button class="btn sm danger" data-ddel="${esc(d.id)}" title="Delete ${esc(d.no)}" aria-label="Delete ${esc(d.no)}">×</button>`}</td></tr>`;
     };
     const isoBad = iso ? docs.filter(d => NX.isoCheck(p, d.no)).length : 0;
-    const regHTML = () => `<div class="pc dci-tb"><button class="btn" id="dci-num">Numbering${iso ? ` <em class="tag mono">${esc(NX.isoExample(NX.isoCfg(p)))}</em>` : ''}</button><button class="btn" id="dci-tpl">Download template</button><button class="btn" id="dci-up">Import</button><button class="btn" id="dci-xl">Export to Excel</button><span class="hint" style="margin:0">${docs.length} documents${isoBad ? ` · <b class="bad">${isoBad} not to the numbering format</b>` : ''}</span></div>
+    const regHTML = () => `<div class="pc dci-tb"><button class="btn" id="dci-num" title="Document Numbering Philosophy, in Project setup">Numbering ${iso ? `<em class="tag mono">${esc(NX.isoExample(NX.isoCfg(p)))}</em>` : '<em class="tag">Not set up</em>'}</button><button class="btn" id="dci-tpl">Download template</button><button class="btn" id="dci-up">Import</button><button class="btn" id="dci-xl">Export to Excel</button><span class="hint" style="margin:0">${docs.length} documents${isoBad ? ` · <b class="bad">${isoBad} not to the numbering format</b>` : ''}</span></div>
     <div class="scroll"><table class="tbl mp dcig"><thead><tr><th class="rn">#</th><th>Document no.</th><th>Title</th><th>Discipline</th><th>Type</th><th>Originator</th><th>Revision plan</th><th class="r">Prep d</th><th class="r">Review d</th><th>Planned first issue</th><th>Needed by</th><th>Remarks</th><th></th></tr></thead><tbody>
     ${docs.map(d => regRow(d)).join('')}${regRow(null, true)}
     </tbody></table></div>`;
@@ -1556,7 +1556,7 @@ const App = window.NXApp = {
       });
       const xl = (rows, name, sheet, more) => loadXLSX().then(X => { const wb = X.utils.book_new(); for (const [rs, sh] of [[rows, sheet], ...(more || [])]) { const ws = X.utils.aoa_to_sheet(rs); ws['!cols'] = rs[0].map((h, i) => ({ wch: Math.min(48, Math.max(10, ...rs.map(r => String(r[i] ?? '').length))) })); X.utils.book_append_sheet(wb, ws, sh); } saveFile(name + '.xlsx', new Uint8Array(X.write(wb, { bookType: 'xlsx', type: 'array' }))); }).catch(() => { const t = NX.toCSV(rows); saveFile(name + '.csv', t, t); });
       $('#dci-tpl', el).addEventListener('click', () => xl(NX.dciTemplateRows(p), 'nexus-dci-register-template', 'Register', iso ? [[NX.isoCodeRows(p), 'Numbering codes']] : []));
-      $('#dci-num', el).addEventListener('click', () => App.isoDlg());
+      $('#dci-num', el).addEventListener('click', () => { App.tab = 'settings'; App.render(); const c = $('#dn-card', App.root); if (c) c.scrollIntoView({ block: 'start' }); });
       $('#dci-xl', el).addEventListener('click', () => xl(NX.dciRows(p, S), App.fname('xlsx').replace(/\.xlsx$/, '') + '-dci', 'DCI'));
       $('#dci-up', el).addEventListener('click', () => App.dciUpload());
     }
@@ -1679,14 +1679,12 @@ const App = window.NXApp = {
       setTimeout(() => App.dciUploadPreview(res, f.name), 0);
     }]]);
   },
-  /* Document numbering: how many parts, what each part is and its code length; then the codes of each part. */
-  isoDlg() {
-    const p = App.p, w = NX.isoCfg(p), dflt = NX.isoCfg({});
-    w.on = p.dnum ? !!p.dnum.on : true;
+  /* Document numbering philosophy editor: how many parts, each part's field and code length, then the codes of each part. */
+  numEditor(box, w, ro) {
+    const dflt = NX.isoCfg({});
     const nm = k => NX.numName(w, k);
     const MAPS = { orig: ['omap', NX.DCI_ORIG, 'originator'], type: ['tmap', NX.DCI_TYPES, 'document type'], role: ['rmap', NX.DCI_DISC, 'discipline'] };
-    const dlg = App.dialog('Document numbering', '<div class="numd" id="numd"></div>', [['Save', () => save()]]);
-    const box = dlg.querySelector('#numd'), q = x => box.querySelector(x);
+    const q = x => box.querySelector(x);
     const sync = () => {
       if (q('#nm-proj')) w.project = q('#nm-proj').value.trim().toUpperCase();
       w.on = q('#nm-on').checked;
@@ -1745,7 +1743,7 @@ const App = window.NXApp = {
       if (t.dataset.del) { w[t.dataset.del].splice(+t.dataset.j, 1); return draw(); }
       if (t.dataset.addc) { const k = t.dataset.addc; w[k].push(['', '']); draw(); const r = box.querySelectorAll(`[data-ck="${k}"] [data-code]`); r[r.length - 1].focus(); }
     });
-    const save = () => {
+    const check = () => {
       sync();
       for (const [i, k] of w.seg.entries()) {
         const n = nm(k), L = w.len[k];
@@ -1758,11 +1756,13 @@ const App = window.NXApp = {
         if (L) { const wl = w[k].find(x => x[0].length !== L); if (wl) { App.toast(`${n} code ${wl[0]} should be ${L} characters`); return false; } }
         const dup = w[k].find((x, j) => w[k].findIndex(y => y[0] === x[0]) !== j); if (dup) { App.toast(`${n} code ${dup[0]} is listed twice`); return false; }
       }
-      for (const k of Object.keys(w.custom)) if (!w.seg.includes(k)) { delete w.custom[k]; delete w[k]; delete w.len[k]; }
-      App.commit(pp => { pp.dnum = JSON.parse(JSON.stringify(w)); }, 'dci');
-      App.toast(w.on ? `Numbering saved: ${NX.isoExample(w)}` : 'Numbering saved; automatic numbering is off');
+      const out = JSON.parse(JSON.stringify(w));
+      for (const k of Object.keys(out.custom)) if (!out.seg.includes(k)) { delete out.custom[k]; delete out[k]; delete out.len[k]; }
+      return out;
     };
     draw();
+    if (ro) box.querySelectorAll('input,select,button').forEach(x => { x.disabled = true; });
+    return { check };
   },
   /* Pick the fields of one number; cb gets the next free number for them. */
   isoBuild(d, cb) {
@@ -2942,7 +2942,7 @@ const App = window.NXApp = {
   reqs() { return LS.get('nx.reqs', []); },
   reqSave(a) { LS.set('nx.reqs', a); },
   reqNo() { const n = (+LS.get('nx.rseq', 0) || 0) + 1; LS.set('nx.rseq', n); return 'REQ-' + String(n).padStart(4, '0'); },
-  reqPending(pid) { return App.reqs().find(r => r.status === 'pending' && r.pid === pid); },
+  reqPending(pid, dn) { return App.reqs().find(r => r.status === 'pending' && r.pid === pid && (dn ? r.type === 'dnum' : r.type !== 'dnum')); },
   pmOf(p) {
     if (p && p.pm && p.pm.name) return { name: p.pm.name, email: p.pm.email || '' };
     const o = ((p && p.org) || []).find(x => /^project manager$/i.test(x.role || '') && x.name);
@@ -2958,12 +2958,16 @@ const App = window.NXApp = {
     if (r.type === 'create' && r.data.project) { const q = r.data.project; return [`Imported from ${r.data.file || 'a file'}: ${q.tasks.length} activities, ${(q.links || []).length} links`, `Project start: ${App.reqVal('start', q.start)}`, `Project Manager: ${App.reqVal('pm', r.pm)}`]; }
     if (r.type === 'create') return Object.keys(App.REQ_F).map(k => `${App.REQ_F[k]}: ${App.reqVal(k, r.data[k])}`);
     if (r.type === 'modify') return Object.keys(r.data.after).map(k => `${App.REQ_F[k]}: ${App.reqVal(k, r.data.before[k])} → ${App.reqVal(k, r.data.after[k])}`);
+    if (r.type === 'dnum') {
+      const c = NX.isoCfg({ dnum: r.data.after }), b = r.data.before ? NX.isoCfg({ dnum: r.data.before }) : null;
+      return [`Format: ${NX.isoExample(c)}${b ? ` (was ${NX.isoExample(b)})` : ''}`, `Parts: ${c.seg.map(k => NX.numName(c, k)).join(' - ')}`, `Codes: ${c.seg.filter(k => k !== 'project' && k !== 'num').map(k => `${NX.numName(c, k)} ${c[k].length}`).join(', ') || 'none'}`, `Automatic numbering: ${c.on ? 'on' : 'off'}`];
+    }
     return ['Delete the project and everything in it'];
   },
   reqAdd(r) { const a = App.reqs(), u = App.me(); Object.assign(r, { id: App.reqNo(), status: 'pending', at: new Date().toISOString(), reqBy: u ? { id: u.id, name: u.name, email: u.email } : null }); a.unshift(r); App.reqSave(a); return r; },
   reqMail(r) {
     if (!r.pm || !r.pm.email) return '';
-    const what = { create: 'Create project', modify: 'Modify project', delete: 'Delete project' }[r.type];
+    const what = { create: 'Create project', modify: 'Modify project', delete: 'Delete project', dnum: 'Document Numbering Philosophy for' }[r.type];
     const body = `Hello ${r.pm.name},\n\nPlease approve or reject ${r.id}: ${what} ${r.no ? r.no + ' - ' : ''}${r.name}.\n\n${App.reqLines(r).join('\n')}\n\nOpen Nexus, Project setup, Approval requests: ${location.href.split('#')[0]}\n`;
     return `mailto:${encodeURIComponent(r.pm.email)}?subject=${encodeURIComponent(`Approval needed: ${r.id} ${what} ${r.no ? r.no + ' - ' : ''}${r.name}`)}&body=${encodeURIComponent(body)}`;
   },
@@ -2983,6 +2987,11 @@ const App = window.NXApp = {
       q.tasks.push(NX.newTask({ name: 'Project start', type: 'milestone', dur: 0 }));
       NX.fixCodes(q); NX.cals(q); Store.put(q); App.grant(who, q.id); return q;
     }
+    if (r.type === 'dnum') {
+      const set = x => { x.dnum = JSON.parse(JSON.stringify(r.data.after)); };
+      if (App.p.id === r.pid) { App._sys = true; try { App.commit(set, 'settings'); } finally { App._sys = false; } } else { const q = Store.load(r.pid); set(q); Store.put(q); }
+      return;
+    }
     if (r.type === 'modify') {
       const set = x => { Object.assign(x, JSON.parse(JSON.stringify(r.data.after))); NX.cals(x); };
       if (App.p.id === r.pid) { App._sys = true; try { App.commit(set, 'settings'); } finally { App._sys = false; } } else { const q = Store.load(r.pid); set(q); Store.put(q); }
@@ -2999,7 +3008,7 @@ const App = window.NXApp = {
     App.reqSave(a);
     if (ok) { const q = App.reqApply(r); App.reqSave(a); if (q) App.open(q); }
     App.tab = 'settings'; App.render();
-    App.toast(`${r.id} ${ok ? 'approved' : 'rejected'}: ${{ create: 'create', modify: 'modify', delete: 'delete' }[r.type]} ${r.no ? r.no + ' - ' : ''}${r.name}${ok && r.type === 'create' ? '. It is now the open project.' : ''}`);
+    App.toast(`${r.id} ${ok ? 'approved' : 'rejected'}: ${{ create: 'create', modify: 'modify', delete: 'delete', dnum: 'numbering philosophy of' }[r.type]} ${r.no ? r.no + ' - ' : ''}${r.name}${ok && r.type === 'create' ? '. It is now the open project.' : ''}`);
     return true;
   },
   reqWithdraw(id) { const a = App.reqs(), r = a.find(x => x.id === id); if (!r || r.status !== 'pending') return; Object.assign(r, { status: 'withdrawn', decided: new Date().toISOString() }); App.reqSave(a); App.render(); App.toast(r.id + ' withdrawn'); },
@@ -3008,7 +3017,7 @@ const App = window.NXApp = {
     const me = App.me(), all = App.reqs().filter(r => !me || me.role !== 'user' || (r.reqBy && r.reqBy.id === me.id) || App.canApprove(r)); if (!all.length) return '';
     const mayWd = r => !me || me.role === 'admin' || (r.reqBy && r.reqBy.id === me.id);
     const pend = all.filter(r => r.status === 'pending'), done = all.filter(r => r.status !== 'pending');
-    const TY = { create: ['Create', 'c'], modify: ['Modify', 'm'], delete: ['Delete', 'd'] }, ST = { approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn', pending: 'Waiting for approval' };
+    const TY = { create: ['Create', 'c'], modify: ['Modify', 'm'], delete: ['Delete', 'd'], dnum: ['Numbering', 'n'] }, ST = { approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn', pending: 'Waiting for approval' };
     const row = r => `<tr class="rq-${r.status}"><td class="rq-id">${esc(r.id)}</td><td><span class="rqt rqt-${TY[r.type][1]}">${TY[r.type][0]}</span></td><td><b>${esc(r.no || 'New')}</b> - ${esc(r.name)}</td>
       <td class="rq-d">${App.reqLines(r).map(l => `<div>${esc(l)}</div>`).join('')}</td><td class="nowrap">${App.reqWhen(r.at)}${r.reqBy ? `<small class="mute">by ${esc(r.reqBy.name)}</small>` : ''}</td>
       <td>${r.pm && r.pm.name ? `${esc(r.pm.name)}<small class="mute">Project Manager</small>` : '<span class="mute">Project Manager not named</span>'}</td>
@@ -3022,7 +3031,7 @@ const App = window.NXApp = {
   renderSettings() {
     const el = $('[data-pane=settings]', App.root), { p } = App;
     const curOpt = v => `<option value="">Choose a currency</option>${NX.currencies().map(([c, n]) => `<option value="${c}" ${c === v ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('')}`;
-    const pm = App.pmOf(p), pend = App.reqPending(p.id);
+    const pm = App.pmOf(p), pend = App.reqPending(p.id), dnPend = App.reqPending(p.id, true);
     const pms = new Map(); for (const x of Store.index()) { const q = x.id === p.id ? p : Store.load(x.id); const m = App.pmOf(q); if (m.name) pms.set(m.name, m.email); }
     const req = '<b class="req" title="Required">*</b>';
     el.innerHTML = `<div class="set"><div class="setg">
@@ -3055,7 +3064,31 @@ const App = window.NXApp = {
           <label class="s2">Project Manager email <input data-s="pme" type="email" value="${esc(pm.email)}"></label>
         </div>
         <div class="pc"><button class="btn pri" id="nx-sset" ${pend || !App.canEdit(p) ? 'disabled' : ''}>Request changes</button><button class="btn danger" id="nx-sdel" ${pend || !App.canEdit(p) ? 'disabled' : ''}>Request deletion</button>${App.canEdit(p) ? '' : '<span class="mute">View only: this project is not assigned to you</span>'}</div>
+      </section>
+      <section class="card setc" id="dn-card"><h3 class="seth">Document Numbering Philosophy <span class="reqn ${p.dnum ? 'ok' : ''}">${dnPend ? 'Waiting for approval' : p.dnum ? 'Approved: <b class="mono">' + esc(NX.isoExample(NX.isoCfg(p))) + '</b>' : 'Not set up'}</span></h3>
+        <p class="dn-for">${p.no ? esc(p.no) + ' - ' : ''}${esc(p.name)}</p>
+        ${dnPend ? `<div class="rqb"><b>${esc(dnPend.id)}</b> is waiting for ${esc(dnPend.pm.name || 'the Project Manager')}'s approval. It can be changed once it is decided.</div>` : ''}
+        <div class="numd" id="dn-ed"></div>
+        <div class="pc"><button class="btn pri" id="dn-send" ${dnPend || !App.canEdit(p) ? 'disabled' : ''}>Send for approval</button>${!dnPend && App.dnDraft && App.dnDraft.pid === p.id ? '<button class="btn" id="dn-undo">Discard changes</button>' : ''}</div>
       </section></div></div>`;
+    {
+      const ro = !!dnPend || !App.canEdit(p);
+      if (!App.dnDraft || App.dnDraft.pid !== p.id) App.dnDraft = null;
+      const w = dnPend ? NX.isoCfg({ no: p.no, dnum: dnPend.data.after }) : App.dnDraft ? App.dnDraft.w : Object.assign(NX.isoCfg(p), { on: p.dnum ? !!p.dnum.on : true });
+      const box = $('#dn-ed', el), ed = App.numEditor(box, w, ro);
+      const mark = e => { if (e.type === 'click' && !e.target.closest('button')) return; if (!App.dnDraft) { App.dnDraft = { pid: p.id, w }; const u = $('#dn-send', el); if (u && !$('#dn-undo', el)) u.insertAdjacentHTML('afterend', '<button class="btn" id="dn-undo">Discard changes</button>'); } };
+      if (!ro) for (const t of ['input', 'change', 'click']) box.addEventListener(t, mark, true);
+      $('#dn-card', el).addEventListener('click', e => {
+        if (e.target.id === 'dn-undo') { App.dnDraft = null; return App.render(); }
+        if (e.target.id !== 'dn-send') return;
+        const out = ed.check(); if (!out) return;
+        const norm = x => JSON.stringify(NX.isoCfg({ no: p.no, dnum: x }));
+        if (p.dnum && norm(out) === norm(p.dnum)) return App.toast('Nothing has changed');
+        if (!pm.name || !NX.EMAIL_RE.test(pm.email || '') || App.selfPM(pm.email)) return App.toast(App.selfPM(pm.email) ? 'You are the Project Manager here: name someone else in Modify project setup to approve' : 'Name the Project Manager and their email in Modify project setup first; they approve the numbering philosophy');
+        App.dnDraft = null;
+        sent(App.reqAdd({ type: 'dnum', pid: p.id, no: p.no, name: p.name, pm, data: { before: p.dnum ? JSON.parse(JSON.stringify(p.dnum)) : null, after: out } }));
+      });
+    }
     const pmFill = (nameSel, mailSel) => { const n = $(nameSel, el), m = $(mailSel, el); n.addEventListener('input', () => { const e = pms.get(n.value.trim()); if (e && !m.value.trim()) m.value = e; }); };
     pmFill('#np-pm', '#np-pme'); pmFill('[data-s=pm]', '[data-s=pme]');
     const EM = NX.EMAIL_RE;
@@ -3108,7 +3141,7 @@ const App = window.NXApp = {
         if (!r) return;
         if (wd) return App.reqWithdraw(r.id);
         const who = r.pm && r.pm.name ? r.pm.name : 'the Project Manager';
-        App.dialog(`${ok ? 'Approve' : 'Reject'} ${r.id}`, `<p>${ok ? 'Approve' : 'Reject'} as <b>${esc(who)}</b> (Project Manager): ${esc({ create: 'create', modify: 'modify', delete: 'delete' }[r.type])} <b>${r.no ? esc(r.no) + ' - ' : ''}${esc(r.name)}</b>.</p>
+        App.dialog(`${ok ? 'Approve' : 'Reject'} ${r.id}`, `<p>${ok ? 'Approve' : 'Reject'} as <b>${esc(who)}</b> (Project Manager): ${esc({ create: 'create', modify: 'modify', delete: 'delete', dnum: 'numbering philosophy of' }[r.type])} <b>${r.no ? esc(r.no) + ' - ' : ''}${esc(r.name)}</b>.</p>
           <ul class="rq-dl">${App.reqLines(r).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
           <label class="rq-cm">${ok ? 'Comment (optional)' : 'Reason for rejecting'} <textarea id="rq-note" rows="3"></textarea></label>`,
           [[ok ? 'Approve' : 'Reject', d => { const note = d.querySelector('#rq-note').value; if (!ok && !note.trim()) { d.querySelector('#rq-note').classList.add('bad'); App.toast('Give a reason for rejecting'); return false; } setTimeout(() => App.reqDecide(r.id, !!ok, note), 0); }]]);
