@@ -172,16 +172,61 @@ NX.equipRows = (p) => [['ID', 'Description', 'Category', 'Supplier', 'Qty', 'Rat
   ...(p.equip || []).map(x => { const c = NX.equipCost(p, x); return [x.id, x.desc, x.cat, x.supplier || '', x.qty, x.rate, (NX.EQ_BASIS.find(b => b[0] === x.basis) || ['', ''])[1], x.mob || '', x.demob || '', c.cd ?? '', x.mobCost || 0, x.demobCost || 0, Math.round(c.total * 100) / 100]; })];
 
 /* Document control index (DCI). Files live in the browser, the register lives in the project. */
-NX.DCI_STATUS = [['IFR', 'Issued for review', 'rev'], ['IFA', 'Issued for approval', 'rev'], ['IFI', 'Issued for information', 'inf'], ['AFD', 'Approved for design', 'inf'], ['IFC', 'Issued for construction', 'ok'], ['AFC', 'Approved for construction', 'ok'], ['ASB', 'As-built', 'ok'], ['HOLD', 'On hold', 'hold'], ['VOID', 'Cancelled', 'void']];
+NX.DCI_STATUS = [['IFR', 'Issued for review', 'rev'], ['IFA', 'Issued for approval', 'rev'], ['IFI', 'Issued for information', 'inf'], ['AFD', 'Approved for design', 'inf'], ['IFC', 'Issued for construction', 'ok'], ['AFC', 'Approved for construction', 'ok'], ['ASB', 'As-built', 'ok'], ['S1', 'Suitable for coordination', 'inf'], ['S2', 'Suitable for information', 'inf'], ['S3', 'Suitable for review and comment', 'rev'], ['S4', 'Suitable for stage approval', 'rev'], ['A1', 'Accepted, stage 1', 'ok'], ['A2', 'Accepted, stage 2', 'ok'], ['A3', 'Accepted, stage 3', 'ok'], ['B1', 'Partially accepted, with comments', 'rev'], ['CR', 'As constructed record', 'ok'], ['HOLD', 'On hold', 'hold'], ['VOID', 'Cancelled', 'void']];
 NX.DCI_DISC = ['Process', 'Mechanical', 'Piping', 'Civil', 'Structural', 'Electrical', 'Instrumentation', 'HSE', 'QA/QC', 'Project management', 'Vendor', 'Other'];
 NX.DCI_TYPES = ['Drawing', 'Document', 'Datasheet', 'Specification', 'Procedure', 'Calculation', 'Report', 'Vendor document', 'Other'];
 NX.dciStatus = k => NX.DCI_STATUS.find(x => x[0] === k) || [k || '', k || '', 'inf'];
 NX.nextRev = r => {
   r = String(r ?? '').trim(); if (!r) return 'A';
-  let m = r.match(/^(.*?)(\d+)$/); if (m) return m[1] + (+m[2] + 1);
+  let m = r.match(/^(.*?)(\d+)$/); if (m) return m[1] + String(+m[2] + 1).padStart(m[2].length, '0');
   m = r.match(/^(.*?)([A-Za-z])$/);
   if (m) { const c = m[2]; return m[1] + (c === 'Z' ? 'AA' : c === 'z' ? 'aa' : String.fromCharCode(c.charCodeAt(0) + 1)); }
   return r + '.1';
+};
+/* ISO 19650 document numbers: Project-Originator-Volume-Level-Type-Role-Number (UK National Annex field codes). */
+NX.ISO_TYPES = [['DR', 'Drawing'], ['M3', '3D model'], ['SP', 'Specification'], ['CA', 'Calculation'], ['SH', 'Schedule'], ['RP', 'Report'], ['DS', 'Datasheet'], ['MS', 'Method statement'], ['PR', 'Programme'], ['SU', 'Survey'], ['HS', 'Health and safety'], ['BQ', 'Bill of quantities'], ['MI', 'Minutes'], ['CO', 'Correspondence'], ['PP', 'Presentation']];
+NX.ISO_ROLES = [['A', 'Architect'], ['C', 'Civil engineer'], ['E', 'Electrical engineer'], ['K', 'Client'], ['M', 'Mechanical engineer'], ['P', 'Public health engineer'], ['Q', 'Quantity surveyor'], ['S', 'Structural engineer'], ['W', 'Contractor'], ['X', 'Subcontractor'], ['Y', 'Specialist designer'], ['Z', 'General'], ['PR', 'Process'], ['PI', 'Piping'], ['IN', 'Instrumentation'], ['HS', 'HSE'], ['QA', 'QA/QC'], ['PM', 'Project management']];
+NX.ISO_TYPE_MAP = { Drawing: 'DR', Document: 'RP', Datasheet: 'DS', Specification: 'SP', Procedure: 'MS', Calculation: 'CA', Report: 'RP', 'Vendor document': 'DS', Other: 'RP' };
+NX.ISO_ROLE_MAP = { Process: 'PR', Mechanical: 'M', Piping: 'PI', Civil: 'C', Structural: 'S', Electrical: 'E', Instrumentation: 'IN', HSE: 'HS', 'QA/QC': 'QA', 'Project management': 'PM', Vendor: 'X', Other: 'Z' };
+NX.ISO_ORIG_MAP = { 'In-house engineering': 'ENG', Vendor: 'VND', Subcontractor: 'SUB', Client: 'CLT', Other: 'OTH' };
+NX.isoCfg = p => {
+  const c = JSON.parse(JSON.stringify(p.dnum || {}));
+  if (!c.project) c.project = String(p.no || '').trim() ? 'P' + String(p.no).trim() : 'PRJ';
+  if (!c.digits) c.digits = 6;
+  if (!c.orig) c.orig = Object.entries(NX.ISO_ORIG_MAP).map(([l, k]) => [k, l]);
+  if (!c.vol) c.vol = [['ZZ', 'All volumes / systems'], ['XX', 'No volume / system']];
+  if (!c.lvl) c.lvl = [['ZZ', 'Multiple levels'], ['XX', 'No level'], ['00', 'Ground level']];
+  if (!c.type) c.type = NX.ISO_TYPES.map(x => x.slice());
+  if (!c.role) c.role = NX.ISO_ROLES.map(x => x.slice());
+  c.tmap = Object.assign({}, NX.ISO_TYPE_MAP, c.tmap); c.rmap = Object.assign({}, NX.ISO_ROLE_MAP, c.rmap); c.omap = Object.assign({}, NX.ISO_ORIG_MAP, c.omap);
+  return c;
+};
+NX.isoOn = p => !!(p.dnum && p.dnum.on);
+/* Default fields for a document from its originator, type and discipline. */
+NX.isoFields = (p, d) => {
+  const c = NX.isoCfg(p), has = (L, k) => L.some(x => x[0] === k), pick = (L, k) => has(L, k) ? k : (L[0] || [''])[0];
+  return { project: c.project, orig: pick(c.orig, c.omap[d.orig]), vol: pick(c.vol, 'ZZ'), lvl: pick(c.lvl, 'ZZ'), type: pick(c.type, c.tmap[d.type]), role: pick(c.role, c.rmap[d.disc]) };
+};
+NX.isoPrefix = f => [f.project, f.orig, f.vol, f.lvl, f.type, f.role].join('-');
+/* Next free number for these fields: one more than the highest used with the same prefix. */
+NX.isoNext = (p, f, extra) => {
+  const c = NX.isoCfg(p), pre = NX.isoPrefix(f).toUpperCase() + '-';
+  const used = (p.docs || []).map(d => d.no).concat(extra || []).filter(n => String(n).toUpperCase().startsWith(pre)).map(n => +String(n).slice(pre.length) || 0);
+  return NX.isoPrefix(f) + '-' + String(Math.max(0, ...used) + 1).padStart(c.digits, '0');
+};
+/* '' when the number follows the project's ISO 19650 codes, otherwise the reason. */
+NX.isoCheck = (p, no) => {
+  const c = NX.isoCfg(p), f = String(no || '').trim().split('-');
+  if (f.length !== 7) return 'Needs 7 fields: Project-Originator-Volume-Level-Type-Role-Number';
+  const chk = [['Project', [[c.project]]], ['Originator', c.orig], ['Volume', c.vol], ['Level', c.lvl], ['Type', c.type], ['Role', c.role]];
+  for (let i = 0; i < 6; i++) if (!chk[i][1].some(x => String(x[0]).toUpperCase() === f[i].toUpperCase())) return `${chk[i][0]} "${f[i]}" is not in the project's code list`;
+  if (!new RegExp('^\\d{' + c.digits + '}$').test(f[6])) return `Number "${f[6]}" should be ${c.digits} digits`;
+  return '';
+};
+NX.isoCodeRows = p => {
+  const c = NX.isoCfg(p), L = [['Field', 'Code', 'Description'], ['Project', c.project, ''], ['Number', '0'.repeat(c.digits - 1) + '1', c.digits + ' digits']];
+  for (const [k, n] of [['orig', 'Originator'], ['vol', 'Volume / system'], ['lvl', 'Level / location'], ['type', 'Type'], ['role', 'Role']]) for (const [code, desc] of c[k]) L.push([n, code, desc]);
+  return L;
 };
 NX.dciLatest = d => (d.revs || [])[(d.revs || []).length - 1] || null;
 NX.addDoc = (p, o) => {
@@ -207,7 +252,9 @@ NX.DCI_PLANS = [
   ['ab0asb', 'A IFR → B IFA → 0 IFC → 1 as-built', [['A', 'IFR'], ['B', 'IFA'], ['0', 'IFC'], ['1', 'ASB']]],
   ['vnd', 'A IFR → 0 AFC (vendor)', [['A', 'IFR'], ['0', 'AFC']]],
   ['ifc', '0 IFC (single issue)', [['0', 'IFC']]],
-  ['ifi', '0 IFI (for information)', [['0', 'IFI']]]
+  ['ifi', '0 IFI (for information)', [['0', 'IFI']]],
+  ['iso', 'P01 S3 → P02 S4 → C01 A1 (ISO 19650)', [['P01', 'S3'], ['P02', 'S4'], ['C01', 'A1']]],
+  ['isocr', 'P01 S3 → C01 A1 → C02 CR (ISO 19650)', [['P01', 'S3'], ['C01', 'A1'], ['C02', 'CR']]]
 ];
 NX.DCI_DUR = { Drawing: [15, 10], Document: [10, 10], Datasheet: [8, 10], Specification: [15, 10], Procedure: [10, 10], Calculation: [10, 10], Report: [10, 5], 'Vendor document': [20, 15], Other: [10, 10] };
 NX.dciDur = type => NX.DCI_DUR[type] || [10, 10];
@@ -235,7 +282,7 @@ NX.dciParsePlan = txt => {
   if (t) return t[2].map(([rev, status]) => ({ rev, status, pd: '' }));
   const out = [];
   for (const part of s.split(/\s*(?:,|;|→|->|>|\|)\s*/)) {
-    const m = part.trim().match(/^(?:rev\.?\s*)?([A-Za-z]{1,2}\d*|\d+)\s+([A-Za-z]{3,4})$/i);
+    const m = part.trim().match(/^(?:rev\.?\s*)?([A-Za-z]{1,2}\d*|\d+)\s+([A-Za-z][A-Za-z0-9]{1,3})$/i);
     if (!m) return null;
     const st = m[2].toUpperCase(); if (!NX.DCI_STATUS.some(x => x[0] === st)) return null;
     out.push({ rev: m[1].toUpperCase(), status: st, pd: '' });
@@ -345,7 +392,7 @@ NX.dciPlanSchedule = (p, o) => {
         prev = t;
       });
       const need = d.act && T.find(x => x.id === d.act && !isGen(x));
-      const fin = [...d.plan].reverse().find(e => /IFC|AFC|AFD/.test(e.status)) || d.plan[d.plan.length - 1];
+      const fin = [...d.plan].reverse().find(e => /^(IFC|AFC|AFD|A\d)$/.test(e.status)) || d.plan[d.plan.length - 1];
       if (need && fin && fin.tid) newLinks.push({ p: fin.tid, s: need.id, type: 'FS', lag: 0, dci: 1 });
     }
   }
@@ -386,6 +433,7 @@ NX.dciFromTable = (p, rows) => {
     if (g(c.act)) { const t = p.tasks.find(x => x.code.toLowerCase() === g(c.act).toLowerCase()); if (t) o.act = t.id; else out.warn.push(`Row ${k + 2}: activity ${g(c.act)} is not in the schedule`); }
     if (c.rm >= 0) o.remarks = g(c.rm);
     const d = (p.docs || []).find(x => x.no.toLowerCase() === no.toLowerCase());
+    if (NX.isoOn(p)) { const why = NX.isoCheck(p, no); if (why) out.warn.push(`Row ${k + 2}: ${no} does not follow ISO 19650 numbering. ${why}`); }
     if (!d) { if (!o.title) { out.warn.push(`Row ${k + 2}: ${no} has no title and was skipped`); return; } out.add.push(o); }
     else {
       NX.dciNorm(d);
@@ -412,7 +460,7 @@ NX.dciApplyTable = (p, res) => {
 
 /* Revision order: letters (A, B, ... AA) come before numbers (0, 1, 2); returns <0, 0, >0. */
 NX.revCmp = (a, b) => {
-  const k = r => { r = String(r ?? '').trim().toUpperCase(); if (/^\d+$/.test(r)) return [2, +r, '']; if (/^[A-Z]+$/.test(r)) return [1, r.length, r]; const m = r.match(/^([A-Z]*)(\d+)$/); return m ? [0, +m[2], m[1]] : [0, 0, r]; };
+  const k = r => { r = String(r ?? '').trim().toUpperCase(); if (/^\d+$/.test(r)) return [2, +r, '']; if (/^[A-Z]+$/.test(r)) return [1, r.length, r]; const m = r.match(/^([A-Z]*)(\d+)$/); return m ? [0, (m[1] === 'P' ? 0 : m[1] === 'C' ? 2 : 1) * 1e6 + +m[2], m[1]] : [0, 0, r]; };
   const x = k(a), y = k(b);
   return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]);
 };
@@ -1103,7 +1151,7 @@ NX.checks = (S) => {
     const late = [], seen = new Set();
     for (const d of p.docs) {
       if (!d.act) continue; const t = T.findIndex(x => x.id === d.act); if (t < 0 || r[t].sum || r[t].started || seen.has(t)) continue;
-      const L = NX.dciLines(p, S, d), fin = [...L].reverse().find(x => /IFC|AFC|AFD/.test(x.status));
+      const L = NX.dciLines(p, S, d), fin = [...L].reverse().find(x => /^(IFC|AFC|AFD|A\d)$/.test(x.status));
       if (fin && !fin.issued && fin.fd && dn(fin.fd) >= dn(ds(S.es(t)))) { late.push(r[t]); seen.add(t); }
     }
     add('docs', 'Document issued after the activity that needs it starts', late, late.length, 0, late.length === 0, 'Forecast IFC or AFC issue of the linked DCI document is on or after the activity start.', 'n');
