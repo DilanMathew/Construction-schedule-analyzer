@@ -159,9 +159,9 @@ const COLS = [
   { k: 'cal', h: 'Calendar', w: 116, ed: 'cal', leaf: 1 },
   { k: 'qty', h: 'Qty', w: 66, ed: 'num', leaf: 1, cls: 'r', est: 1 },
   { k: 'unit', h: 'Unit', w: 64, ed: 'text', leaf: 1, est: 1 },
-  { k: 'norm', h: 'Norm', w: 56, ed: 'num', leaf: 1, cls: 'r', est: 1 },
+  { k: 'norm', h: 'Norm', w: 190, ed: 'pick', leaf: 1, est: 1, cls: 'dd' },
   { k: 'pf', h: 'Factor', w: 54, ed: 'num', leaf: 1, cls: 'r', est: 1 },
-  { k: 'crew', h: 'Crew', w: 48, ed: 'num', leaf: 1, cls: 'r', est: 1 },
+  { k: 'crew', h: 'Crew', w: 130, ed: 'pick', leaf: 1, est: 1, cls: 'dd' },
   { k: 'mh', h: 'MH', w: 70, ed: 'num', leaf: 1, cls: 'r' },
   { k: 'pct', h: '%', w: 52, cls: 'r' }
 ];
@@ -359,6 +359,7 @@ const App = window.NXApp = {
       if (!tr) return;
       const td = e.target.closest('td'); App.col = td ? +td.dataset.c : App.col;
       App.openInsp(); App.select(tr.dataset.id, e.shiftKey, e.ctrlKey || e.metaKey);
+      if (e.target.closest('[data-pick]') && td) App.edit(tr.dataset.id, +td.dataset.c);
     });
     grid.addEventListener('dblclick', e => { const td = e.target.closest('td[data-c]'); if (td) App.edit(td.parentNode.dataset.id, +td.dataset.c); });
     $('#nx-gs', R).addEventListener('click', e => { const g = e.target.closest('[data-id]'); if (g) { App.openInsp(); App.select(g.dataset.id, e.shiftKey, e.ctrlKey || e.metaKey); } });
@@ -468,9 +469,9 @@ const App = window.NXApp = {
       case 'cal': return x.sum ? '' : NX.calOf(p, t).name;
       case 'qty': return x.sum ? '' : t.qty ? num(t.qty, 2) : '';
       case 'unit': return x.sum ? '' : t.unit;
-      case 'norm': return x.sum ? '' : t.norm || '';
+      case 'norm': return x.sum || t.type === 'milestone' ? '' : App.normName(t);
       case 'pf': return x.sum || !t.norm ? '' : t.pf;
-      case 'crew': return x.sum ? '' : NX.taskCrew(p, t) || '';
+      case 'crew': { if (x.sum || t.type === 'milestone') return ''; const n = NX.taskCrew(p, t); return t.crewName ? `${t.crewName}${(t.crewQty || 1) > 1 ? ' ×' + t.crewQty : ''} · ${n}` : n ? n + ' people' : ''; }
       case 'mh': return x.mh ? num(x.mh) : '';
       case 'pct': return x.sum || x.mh || x.dur || x.pct ? (x.pct * 100).toFixed(x.pct > 0 && x.pct < 0.1 ? 1 : 0) + '%' : '';
     }
@@ -489,6 +490,7 @@ const App = window.NXApp = {
     if (col.k === 'dur' && t.type === 'milestone') { App.toast('Milestones have zero duration.'); return; }
     if (App.p.locked) { App.toast('The schedule is locked. Unlock it in the toolbar to change it.'); return; }
     const td = $(`#nx-grid tr[data-id="${id}"] td[data-c="${c}"]`, App.root); if (!td) return;
+    if (col.ed === 'pick') { if (t.type === 'milestone') return; return App.pick(td, col.k, id, first); }
     let v = { code: t.code, name: t.name, dur: x.dur, start: NX.ds(App.S.es(i)), preds: App.predStr(id), qty: t.qty || '', unit: t.unit, norm: t.norm || '', pf: t.pf, crew: t.crewName || t.crew || '', mh: x.mh ? Math.round(x.mh * 10) / 10 : '' }[col.k];
     if (first != null) v = first;
     if (col.ed === 'cal') v = NX.calOf(App.p, t).id;
@@ -515,6 +517,90 @@ const App = window.NXApp = {
     if (!App._nlib) { const L = []; (window.NX_NORMS || []).forEach((g, gi) => g.r.forEach((r, ri) => L.push({ id: gi + '-' + ri, g: g.t || g.s, r }))); App._nlib = L; }
     const own = (App.p.norms || []).map((r, k) => ({ id: 'c' + k, g: 'This project', r: [r.a, r.u, r.v] }));
     return [...own, ...App._nlib].map(n => ({ ...n, label: `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}` }));
+  },
+  /* The norm an activity uses, as shown in the grid. */
+  normName(t) {
+    if (t.nsrc === 'direct' || !(+t.norm > 0)) return t.nsrc === 'direct' && (+t.mh > 0) ? 'Manual' : '';
+    const n = t.nlib && App.normLib().find(o => o.id === t.nlib);
+    return n && +n.r[2] === +t.norm ? n.r[0] : `Own · ${num(t.norm, 3)} MH/${t.unit || 'unit'}`;
+  },
+  /* Dropdown for the Norm and Crew cells and the details panel: norms come from the Norms tab (this
+     project's own first, then the library), crews from Resources. Picking one recalculates man-hours
+     and, with a crew, the duration. */
+  pick(anchor, kind, id, first) {
+    App.closePick();
+    const p = App.p, t = p.tasks.find(o => o.id === id); if (!t) return;
+    const items = kind === 'norm'
+      ? [{ v: '__direct', l: 'Manual', s: 'Type the man-hours yourself', g: '' }, { v: '__own', l: 'Own norm…', s: 'Type MH per unit', g: '' },
+        ...App.normLib().map(n => ({ v: n.id, l: n.r[0], s: `${n.r[2]} MH/${n.r[1]}`, g: n.g, on: t.nlib === n.id && +t.norm === +n.r[2] }))]
+      : [{ v: '__size', l: 'Type a crew size…', s: 'Number of people', g: '' },
+        ...NX.crews(p).map(c => ({ v: c.name, l: c.name, s: `${c.size} ${c.size === 1 ? 'person' : 'people'}`, g: 'Crews from Resources', on: t.crewName === c.name }))];
+    const box = document.createElement('div'); box.className = 'npick'; box.setAttribute('role', 'dialog');
+    box.innerHTML = `<input type="search" class="npq" placeholder="${kind === 'norm' ? `Search ${items.length - 2} norms` : 'Search crews'}" aria-label="Search">
+      <div class="npl" role="listbox"></div>${kind === 'crew' && !NX.crews(p).length ? '<p class="hint">Make crews on the Resources tab to choose them here.</p>' : ''}`;
+    document.body.appendChild(box); App._pick = box;
+    const r = anchor.getBoundingClientRect(), W = Math.min(420, innerWidth - 16);
+    box.style.width = W + 'px'; box.style.left = Math.max(8, Math.min(r.left, innerWidth - W - 8)) + 'px';
+    const below = innerHeight - r.bottom - 12, h = Math.min(380, Math.max(below, r.top - 12));
+    box.style.maxHeight = h + 'px';
+    if (below >= Math.min(260, h)) box.style.top = r.bottom + 2 + 'px'; else box.style.bottom = innerHeight - r.top + 2 + 'px';
+    const q = box.querySelector('.npq'), list = box.querySelector('.npl');
+    let hits = [], k = 0;
+    const draw = () => {
+      const w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      hits = items.filter(o => !w.length || w.every(x => (o.l + ' ' + o.s + ' ' + o.g).toLowerCase().includes(x)));
+      k = Math.max(0, Math.min(k, hits.length - 1));
+      let g0 = null;
+      list.innerHTML = hits.map((o, j) => { const gh = o.g !== g0 && o.g ? `<div class="npg">${esc(o.g)}</div>` : ''; g0 = o.g; return `${gh}<div class="npo${j === k ? ' act' : ''}${o.on ? ' on' : ''}" role="option" data-j="${j}"><span>${esc(o.l)}</span><small>${esc(o.s)}</small></div>`; }).join('') || '<p class="hint" style="padding:8px">Nothing matches.</p>';
+    };
+    const choose = o => {
+      if (!o) return;
+      App.closePick();
+      if (o.v === '__own' || o.v === '__size') {
+        const cur = o.v === '__own' ? (+t.norm || '') : (+t.crew || '');
+        const html = `<label class="f">${o.v === '__own' ? `MH per ${esc(t.unit || 'unit')}` : 'People in the crew'}<input id="np-n" type="number" min="0" step="${o.v === '__own' ? 'any' : '1'}" value="${esc(cur)}"></label>`;
+        const d = App.dialog(o.v === '__own' ? 'Own norm' : 'Crew size', html, [['Apply', dd => {
+          const n = +dd.querySelector('#np-n').value; if (!(n > 0)) { App.toast('Enter a number above 0'); return false; }
+          App.commit(pp => { const tt = pp.tasks.find(x => x.id === id); if (o.v === '__own') { tt.norm = n; tt.nsrc = 'own'; tt.nlib = ''; if (!tt.pf) tt.pf = 1; } else { tt.crew = Math.round(n); tt.crewName = ''; tt.autoDur = true; } });
+          App.pickToast(id);
+        }]]);
+        setTimeout(() => { const f = d.querySelector('#np-n'); f && f.focus(); }, 30);
+        return;
+      }
+      App.commit(pp => {
+        const tt = pp.tasks.find(x => x.id === id); if (!tt) return false;
+        if (kind === 'norm') {
+          if (o.v === '__direct') { const i = pp.tasks.indexOf(tt); tt.mh = Math.round((App.S.r[i].mh || 0) * 10) / 10; tt.norm = 0; tt.nlib = ''; tt.nsrc = 'direct'; }
+          else { const n = App.normLib().find(x => x.id === o.v); App.applyNorm(tt, n); if (tt.autoDur === false && NX.taskCrew(pp, tt)) tt.autoDur = true; }
+        } else { const c = NX.crews(pp).find(x => x.name === o.v); tt.crewName = c.name; tt.crewQty = tt.crewQty || 1; tt.crew = c.size * tt.crewQty; tt.autoDur = true; }
+      });
+      App.pickToast(id);
+    };
+    q.addEventListener('input', () => { k = 0; draw(); });
+    q.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); k = Math.min(k + 1, hits.length - 1); draw(); list.querySelector('.act')?.scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); k = Math.max(k - 1, 0); draw(); list.querySelector('.act')?.scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'Enter') { e.preventDefault(); choose(hits[k]); }
+      else if (e.key === 'Escape') { e.preventDefault(); App.closePick(); }
+      e.stopPropagation();
+    });
+    list.addEventListener('mousedown', e => e.preventDefault());
+    list.addEventListener('click', e => { const o = e.target.closest('[data-j]'); if (o) choose(hits[+o.dataset.j]); });
+    if (first != null && first.length === 1) q.value = first;
+    const on = items.findIndex(o => o.on); if (on >= 0 && !q.value) k = on;
+    draw(); q.focus(); list.querySelector('.act')?.scrollIntoView({ block: 'center' });
+    setTimeout(() => { App._pickOut = e => { if (!box.contains(e.target)) App.closePick(); }; document.addEventListener('mousedown', App._pickOut, true); }, 0);
+  },
+  closePick() {
+    if (App._pickOut) document.removeEventListener('mousedown', App._pickOut, true);
+    App._pickOut = null; if (App._pick) { App._pick.remove(); App._pick = null; }
+  },
+  pickToast(id) {
+    const { p, S } = App, i = p.tasks.findIndex(t => t.id === id); if (i < 0) return;
+    const t = p.tasks[i], x = S.r[i], crew = NX.taskCrew(p, t);
+    if (+t.norm > 0 && !(+t.qty > 0)) return App.toast('Enter the quantity to get the man-hours and duration');
+    if (!crew) return App.toast(`${num(x.mh, 1)} MH. Choose a crew to calculate the duration.`);
+    App.toast(NX.autoDur(t, p) ? `${num(x.mh, 1)} MH ÷ (${crew} people × ${num(NX.calHpd(NX.calOf(p, t)), 2)} h/day) = ${x.dur} days` : `${num(x.mh, 1)} MH; duration is fixed at ${x.dur} days`);
   },
   /* Bring an activity to a cumulative fraction complete on a date by recording the difference. */
   setPct(t, f, d, ah) {
@@ -793,6 +879,7 @@ const App = window.NXApp = {
   },
 
   renderSchedule() {
+    App.closePick();
     const R = App.root, { p, S } = App;
     $('#nx-status', R).value = p.status || '';
     $('#nx-lockmsg', R).hidden = !p.locked;
@@ -808,6 +895,7 @@ const App = window.NXApp = {
         const ci = COLS.indexOf(c); let v = esc(App.cellText(i, c));
         if (c.k === 'name') v = `<span class="ind" style="width:${t.lvl * 14}px"></span>${x.sum ? `<span class="tw">${App.collapsed.has(t.id) ? '▸' : '▾'}</span>` : t.type === 'milestone' ? '<span class="dm">◆</span>' : ''}${v}`;
         if (c.k === 'tf' && x.tf < 0 && !x.done) v = `<b class="neg">${v}</b>`;
+        if (c.ed === 'pick' && !x.sum && t.type !== 'milestone') v = `<span class="ddv">${v || `<i>${c.k === 'norm' ? 'Choose norm' : 'Choose crew'}</i>`}</span><button type="button" class="ddb" data-pick="${c.k}" tabindex="-1" aria-label="${c.k === 'norm' ? 'Choose a norm' : 'Choose a crew'}">▾</button>`;
         return `<td data-c="${ci}" class="${c.cls || ''}${c.ed && !(c.leaf && x.sum) ? ' e' : ''}">${v}</td>`;
       }).join('')}</tr>`;
     }).join('');
@@ -948,8 +1036,7 @@ const App = window.NXApp = {
       <label class="f">Scope quantity<input data-k="qty" type="number" min="0" step="any" value="${esc(t.qty || '')}"></label></div>
       <span class="fl">Man-hours from</span>
       <div class="pills" role="radiogroup" aria-label="Man-hours from">${[['direct', 'Manual'], ['lib', 'Library norm'], ['own', 'Own norm']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${mode === k}" class="pill${mode === k ? ' on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
-      ${mode === 'lib' ? (() => { const all = [...own, ...lib], cur = all.find(n => n.id === t.nlib); return `<label class="f">Norm (search ${all.length})<input data-k="nsearch" type="search" list="nx-nl" value="${cur ? esc(nlab(cur)) : ''}" placeholder="e.g. butt weld, cable, rebar"></label>
-        <datalist id="nx-nl">${all.map(n => `<option value="${esc(nlab(n))}">${esc(n.g)}</option>`).join('')}</datalist>
+      ${mode === 'lib' ? (() => { const all = [...own, ...lib], cur = all.find(n => n.id === t.nlib); return `<div class="f"><span class="fl">Norm (from the Norms tab)</span><button type="button" class="ddsel" data-act="pick-norm">${cur ? esc(cur.r[0]) : '<i>Choose a norm…</i>'}<span>▾</span></button></div>
         ${cur ? `<p class="hint" style="margin:0">${esc(cur.g)} · ${esc(num(t.norm, 3))} MH per ${esc(t.unit || 'unit')}</p>` : ''}`; })() : ''}
       ${mode === 'own' ? `<div class="f2" style="align-items:end"><label class="f">Norm (MH per ${esc(t.unit || 'unit')})<input data-k="norm" type="number" min="0" step="any" value="${esc(t.norm || '')}"></label><button type="button" class="btn sm" data-act="savenorm"${+t.norm > 0 ? '' : ' disabled'}>Save to project norms</button></div>` : ''}
       ${mode !== 'direct' ? `<label class="f">Productivity factor<input data-k="pf" type="number" min="0" step="0.05" value="${esc(t.pf === '' || t.pf == null ? 1 : t.pf)}" title="1 = norm as is; above 1 = harder conditions"></label>` : ''}
@@ -1031,6 +1118,7 @@ const App = window.NXApp = {
       const r = e.target.closest('[data-lk=rm]');
       if (r) { const li = +r.closest('[data-l]').dataset.l; return upd((tt, pp) => { pp.links.splice(li, 1); }); }
       if (e.target.closest('[data-act=go-progress]')) { App.tab = 'progress'; App.render(); }
+      const pn = e.target.closest('[data-act=pick-norm]'); if (pn) return App.pick(pn, 'norm', id);
       if (e.target.closest('[data-act=savenorm]')) return upd((tt, pp) => { const nm = +tt.norm; if (!(nm > 0)) return false; pp.norms = pp.norms || []; const ex = pp.norms.findIndex(o => o.a === tt.name && o.u === (tt.unit || 'unit')); if (ex >= 0) pp.norms[ex].v = nm; else pp.norms.push({ a: tt.name, u: tt.unit || 'unit', v: nm }); tt.nsrc = 'lib'; tt.nlib = 'c' + (ex >= 0 ? ex : pp.norms.length - 1); App.toast('Saved to this project\'s norms'); });
       const rk = e.target.closest('[data-rk]');
       if (rk) return upd(tt => { (tt.rec || []).splice(+rk.dataset.rk, 1); }, 'progress');

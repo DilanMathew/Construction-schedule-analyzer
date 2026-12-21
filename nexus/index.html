@@ -181,6 +181,15 @@ table.grid{table-layout:fixed;width:max-content;font-size:13px}
 .grid tr.done td{color:var(--mute)}
 .grid td.ac{outline:2px solid var(--blue);outline-offset:-2px}
 .grid td.e{cursor:text}
+.grid td.dd{position:relative;padding-right:24px;cursor:pointer}.grid td.dd .ddv i{color:var(--mute);font-style:normal}
+.grid .ddb{position:absolute;right:2px;top:3px;width:20px;height:21px;min-height:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--mute);font-size:11px;cursor:pointer}
+.grid tr:hover .ddb,.grid td.ac .ddb{background:var(--panel2);color:var(--ink)}
+.npick{position:fixed;z-index:200;display:flex;flex-direction:column;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.2);overflow:hidden}
+.npick .npq{margin:8px;min-height:34px}.npl{overflow:auto;padding:0 4px 6px}
+.npg{position:sticky;top:0;background:var(--surf);font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);padding:8px 8px 4px}
+.npo{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.npo small{color:var(--mute);white-space:nowrap}.npo.act{background:var(--sel)}.npo.on span{font-weight:650;color:var(--teal,var(--blue))}
+.ddsel{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surf);color:var(--ink);font:inherit;cursor:pointer}.ddsel i{color:var(--mute);font-style:normal}.ddsel span{color:var(--mute);font-size:11px}
 .grid .ind{display:inline-block}
 .grid .tw{display:inline-block;width:14px;cursor:pointer;color:var(--mute)}
 .grid .dm{color:var(--ink);margin-right:4px;font-size:11px}
