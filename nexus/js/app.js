@@ -1381,9 +1381,34 @@ const App = window.NXApp = {
       if (!n) return d.plan.length ? '<span class="dst s-ok">All issued</span>' : '<span class="mute">No plan</span>';
       return `<b class="mono">${esc(n.rev)}</b> ${esc(n.status)}<br><small class="mono">${n.pd ? 'Plan ' + esc(D(n.pd)) : 'No date'}${n.fd && n.fd !== n.pd ? ' · Fcst ' + esc(D(n.fd)) : ''}</small>${n.late ? ' <span class="dst s-late">Overdue</span>' : n.slip ? ' <span class="dst s-hold">Slipping</span>' : ''}`;
     };
-    const [dp, dr] = NX.dciDur(App.dLastType || 'Drawing');
-    el.innerHTML = `<div class="ph"><div><h2>Document control index</h2><p class="hint">Step 1: build the document list, by hand or by uploading a register, with each document's revision plan. Step 2: <b>Plan in scheduler</b> turns the list into deliverable activities with dates. Step 3: as each file is ready, upload it into its planned revision. The latest revision is current and earlier ones are superseded.</p></div>
-      <div class="pc"><button class="btn pri" id="dci-plan">${inSched ? 'Update scheduler' : 'Plan in scheduler'}</button><button class="btn" id="dci-up">Upload register</button><button class="btn" id="dci-tpl">Register template</button><button class="btn" id="dci-csv">Export register CSV</button></div></div>
+    const C = ['no', 'title', 'disc', 'type', 'orig', 'plan', 'prep', 'rv', 'pd', 'act', 'remarks'];
+    const dr = App.dciDraft || (App.dciDraft = {});
+    const regRow = (d, nw) => {
+      const g = f => nw ? (dr[f] ?? '') : f === 'pd' ? ((d.plan[0] || {}).pd || '') : d[f] ?? '';
+      const key = nw ? (dr.plan || App.dLastPlan || 'ab0') : NX.dciPlanKey(d), dt = nw ? (dr.type || App.dLastType || 'Drawing') : d.type;
+      const [a, b] = NX.dciDur(dt), lb = nw ? 'new document' : d.no;
+      return `<tr data-id="${nw ? '' : esc(d.id)}" class="${nw ? 'new' : ''}"><td class="rn mute">${nw ? '+' : docs.indexOf(d) + 1}</td>
+      <td><input class="cell mono" data-f="no" value="${esc(g('no'))}" ${nw ? 'placeholder="Document no."' : ''} aria-label="Document number of ${esc(lb)}"></td>
+      <td><input class="cell" data-f="title" value="${esc(g('title'))}" ${nw ? 'placeholder="Title"' : ''} aria-label="Title of ${esc(lb)}"></td>
+      <td><select class="cell" data-f="disc" aria-label="Discipline of ${esc(lb)}">${opt(discs, nw ? dr.disc || App.dLastDisc || 'Piping' : d.disc)}</select></td>
+      <td><select class="cell" data-f="type" aria-label="Type of ${esc(lb)}">${opt(types, dt)}</select></td>
+      <td><select class="cell" data-f="orig" aria-label="Originator of ${esc(lb)}">${opt(origs, nw ? dr.orig || App.dLastOrig || 'In-house engineering' : d.orig)}</select></td>
+      <td><select class="cell" data-f="plan" aria-label="Revision plan of ${esc(lb)}">${nw ? NX.DCI_PLANS.map(([k, l]) => `<option value="${k}" ${k === key ? 'selected' : ''}>${esc(l)}</option>`).join('') : pOpt(key, key === 'custom' || key === '' ? NX.dciPlanText(d) || 'No plan' : '')}</select></td>
+      <td class="r"><input class="cell num" type="number" min="1" data-f="prep" value="${esc(nw ? dr.prep || '' : d.prep)}" placeholder="${a}" aria-label="Prep days of ${esc(lb)}"></td>
+      <td class="r"><input class="cell num" type="number" min="1" data-f="rv" value="${esc(nw ? dr.rv || '' : d.rv)}" placeholder="${b}" aria-label="Review days of ${esc(lb)}"></td>
+      <td>${App.dmyHTML(`data-f="pd" aria-label="Planned first issue of ${esc(lb)}"`, g('pd'))}</td>
+      <td><select class="cell" data-f="act" aria-label="Activity that needs ${esc(lb)}">${aOpt(nw ? dr.act || '' : d.act)}</select></td>
+      <td><input class="cell" data-f="remarks" value="${esc(g('remarks'))}" aria-label="Remarks for ${esc(lb)}"></td>
+      <td class="r">${nw ? '' : `<button class="btn sm danger" data-ddel="${esc(d.id)}" title="Delete ${esc(d.no)}" aria-label="Delete ${esc(d.no)}">×</button>`}</td></tr>`;
+    };
+    const regHTML = () => `<div class="pc dci-tb"><button class="btn" id="dci-tpl">Download template</button><button class="btn" id="dci-up">Import</button><button class="btn" id="dci-xl">Export to Excel</button><span class="hint" style="margin:0">${docs.length} documents</span></div>
+    <div class="scroll"><table class="tbl mp dcig"><thead><tr><th class="rn">#</th><th>Document no.</th><th>Title</th><th>Discipline</th><th>Type</th><th>Originator</th><th>Revision plan</th><th class="r">Prep d</th><th class="r">Review d</th><th>Planned first issue</th><th>Needed by</th><th>Remarks</th><th></th></tr></thead><tbody>
+    ${docs.map(d => regRow(d)).join('')}${regRow(null, true)}
+    </tbody></table></div>`;
+    const reg = (App.dciView || 'reg') === 'reg';
+    el.innerHTML = `<div class="ph"><div><h2>Document Control Index</h2></div>
+      <div class="pc"><div class="seg" role="group" aria-label="View">${[['reg', 'Register'], ['st', 'Status &amp; files']].map(([k, l]) => `<button class="btn${(App.dciView || 'reg') === k ? ' on' : ''}" data-dv="${k}" aria-pressed="${(App.dciView || 'reg') === k}">${l}</button>`).join('')}</div><button class="btn pri" id="dci-plan">${inSched ? 'Update scheduler' : 'Plan in scheduler'}</button></div></div>
+    ${reg ? regHTML() : `
     <div class="kpis" style="margin-bottom:10px">
       <div class="kpi"><span>Documents</span><b>${docs.length}</b><em>${issuedN} of ${planned} planned issues done</em></div>
       <div class="kpi"><span>Issued for construction</span><b>${cnt('ok')}</b><em>IFC, AFC or as-built at current revision</em></div>
@@ -1411,23 +1436,6 @@ const App = window.NXApp = {
         <tr class="tot"><td><b>Total</b></td><td class="r"><b>${tot.n}</b></td><td class="r"><b>${tot.is} / ${tot.pl}</b></td><td class="nowrap">${bar(tot.pl ? tot.is / tot.pl : 0)} <small><b>${pc(tot.pl ? tot.is / tot.pl : 0)}</b></small></td><td class="r"><b>${tot.ifc}</b> <small class="mute">${pc(tot.n ? tot.ifc / tot.n : 0)}</small></td><td class="r"><b>${tot.dn}</b></td><td class="r">${tot.lt ? `<b class="bad">${tot.lt}</b>` : '0'}</td></tr></tbody></table></div></div></div>`;
     })() : ''}
     <div class="cnote" id="dci-note"><b>Where files are kept.</b> Uploaded files are saved in this browser on this device, not on a server. The project backup (JSON) holds the register but not the files, so keep your originals or download them before clearing browser data.</div>
-    <form class="mpadd card" id="dci-form" autocomplete="off">
-      <h3>Add a document to the list</h3>
-      <div class="mpf dcif">
-        <label>Document no.<input id="dci-no" required placeholder="e.g. PRJ-PIP-ISO-1002"></label>
-        <label class="w2">Title<input id="dci-title" required placeholder="What the document is"></label>
-        <label>Discipline<select id="dci-disc">${opt(discs, App.dLastDisc || 'Piping')}</select></label>
-        <label>Type<select id="dci-type">${opt(types, App.dLastType || 'Drawing')}</select></label>
-        <label>Originator<select id="dci-orig">${opt(origs, App.dLastOrig || 'In-house engineering')}</select></label>
-        <label class="w2">Revision plan<select id="dci-plan-t">${NX.DCI_PLANS.map(([k, l]) => `<option value="${k}" ${k === (App.dLastPlan || 'ab0') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-        <label>Prep days<input id="dci-prep" type="number" min="1" value="${dp}" title="Working days to prepare the first issue"></label>
-        <label>Review days<input id="dci-rv" type="number" min="1" value="${dr}" title="Working days for client review and reissue, per later revision"></label>
-        <label>Planned first issue<input id="dci-pd" type="date" title="Optional. Without it, the scheduler sets the date."></label>
-        <label class="w2">Needed by activity<select id="dci-act">${aOpt('')}</select></label>
-        <label class="w2">Remarks<input id="dci-rm" placeholder="Optional"></label>
-        <button class="btn pri" type="submit">Add document</button>
-      </div>
-    </form>
     <div class="pc" style="margin:14px 0 8px"><input type="search" id="dci-q" placeholder="Search number, title or file name" value="${esc(App.dq || '')}" aria-label="Search documents">
       <select id="dci-fd" aria-label="Filter by discipline"><option value="">All disciplines</option>${opt(discs.filter(x => docs.some(d => d.disc === x)), fd)}</select>
       <select id="dci-ft" aria-label="Filter by type"><option value="">All types</option>${opt(types.filter(x => docs.some(d => d.type === x)), ft)}</select>
@@ -1449,10 +1457,9 @@ const App = window.NXApp = {
       <td class="nowrap">${nextCell(d)}</td>
       <td class="nowrap fcell">${r.key || r.sample ? `<button class="lnk dl" data-dl="${esc(d.id)}" data-ri="${d.revs.indexOf(r)}" title="Download the current file, ${esc(r.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>${esc(r.name)}</span></button><br>` : ''}<small>${up} of ${d.revs.length} issued with a file</small> · <button class="lnk" data-hist="${esc(d.id)}">Revisions and files</button></td>
       <td class="r nowrap"><button class="btn sm pri" data-nrev="${esc(d.id)}">Upload file</button> <button class="btn sm danger" data-ddel="${esc(d.id)}">Delete</button></td></tr>`; }).join('') || `<tr><td colspan="13" class="empty">${docs.length ? 'Nothing matches the search.' : 'No documents yet. Add the first one above, or upload the register.'}</td></tr>`}
-    </tbody></table></div>
-    <p class="hint">Revision plan sets the issues each document goes through. Prep days is the time to the first issue; Review days is the time for each later issue. Needed by links the IFC or AFC issue to the construction activity that cannot start without it. Upload file puts the file into the next planned revision.</p>`;
-    if (Files.persistent === false || window.NX_INCLAUDE) $('#dci-note', el).insertAdjacentHTML('beforeend', Files.persistent === false ? ' <b>This view blocks browser storage, so files last only until the page is closed.</b>' : ' In the Claude view, the register syncs to your account; files stay in this browser.');
-    else if (Files.persistent == null) Files.db().then(() => { if (Files.persistent === false && App.tab === 'dci') App.renderDci(); });
+    </tbody></table></div>`}`;
+    if (!reg && (Files.persistent === false || window.NX_INCLAUDE)) $('#dci-note', el).insertAdjacentHTML('beforeend', Files.persistent === false ? ' <b>This view blocks browser storage, so files last only until the page is closed.</b>' : ' In the Claude view, the register syncs to your account; files stay in this browser.');
+    else if (!reg && Files.persistent == null) Files.db().then(() => { if (Files.persistent === false && App.tab === 'dci') App.renderDci(); });
     const val = id => $(id, el).value.trim();
     const dupNo = (no, id) => docs.some(d => d.id !== id && d.no.toLowerCase() === no.toLowerCase());
     App.dciRead = async (f, docId, rev) => {
@@ -1463,25 +1470,9 @@ const App = window.NXApp = {
       await Files.put(key, { name: f.name, type: f.type || 'application/octet-stream', size: f.size, buf, project: p.id, doc: docId, rev });
       return { key, name: f.name, size: f.size, mime: f.type || '' };
     };
-    $('#dci-type', el).addEventListener('change', e => { const [a, b] = NX.dciDur(e.target.value); $('#dci-prep', el).value = a; $('#dci-rv', el).value = b; if (e.target.value === 'Vendor document') { $('#dci-orig', el).value = 'Vendor'; $('#dci-plan-t', el).value = 'vnd'; } });
-    $('#dci-form', el).addEventListener('submit', e => {
-      e.preventDefault();
-      const no = val('#dci-no'), title = val('#dci-title');
-      if (!no || !title) return App.toast('Enter a document number and a title');
-      if (dupNo(no)) return App.toast(`${no} is already in the list`);
-      const tpl = NX.DCI_PLANS.find(x => x[0] === val('#dci-plan-t')) || NX.DCI_PLANS[0];
-      const o = { no, title, disc: val('#dci-disc'), type: val('#dci-type'), act: val('#dci-act'), remarks: val('#dci-rm') };
-      Object.assign(App, { dLastDisc: o.disc, dLastType: o.type, dLastOrig: val('#dci-orig'), dLastPlan: tpl[0] });
-      App.commit(pp => { const d = NX.addDoc(pp, o); Object.assign(d, { orig: val('#dci-orig'), prep: Math.max(1, +val('#dci-prep') || 1), rv: Math.max(1, +val('#dci-rv') || 1), plan: tpl[2].map(([rev, status], k) => ({ rev, status, pd: k === 0 ? val('#dci-pd') : '' })) }); }, 'settings');
-      App.toast(`Added ${no}: ${tpl[1]}`);
-      setTimeout(() => { const n = $('#dci-no', App.root); if (n) n.focus(); }, 0);
-    });
-    const live = (sel, key) => $(sel, el).addEventListener('input', e => { App[key] = e.target.value; const pos = e.target.selectionStart; App.renderDci(); const n = $(sel, el); n.focus(); n.setSelectionRange(pos, pos); });
-    live('#dci-q', 'dq');
-    for (const [sel, key] of [['#dci-fd', 'dd'], ['#dci-ft', 'dt'], ['#dci-fs', 'ds'], ['#dci-fi', 'di']]) $(sel, el).addEventListener('change', e => { App[key] = e.target.value; App.renderDci(); });
-    $('table.dci', el).addEventListener('change', e => {
-      const inp = e.target.closest('.cell'); if (!inp) return;
+    const onCell = inp => {
       const id = inp.closest('tr').dataset.id, f = inp.dataset.f, v = inp.value.trim();
+      if (f === 'pd') { const iso = App.dmyToIso(v); if (iso === null) { App.toast('Enter the date as dd/mm/yy'); return App.renderDci(); } return App.commit(pp => { const d = pp.docs.find(o => o.id === id); if (!d) return false; if (!d.plan.length) d.plan.push({ rev: 'A', status: 'IFR', pd: '' }); d.plan[0].pd = iso; }, 'settings'); }
       if ((f === 'no' || f === 'title') && !v) { App.toast('This cannot be empty'); return App.renderDci(); }
       if (f === 'no' && dupNo(v, id)) { App.toast(`${v} is already in the register`); return App.renderDci(); }
       if (f === 'plan') {
@@ -1492,12 +1483,69 @@ const App = window.NXApp = {
         return;
       }
       App.commit(pp => { const d = pp.docs.find(o => o.id === id); if (!d) return false; if (f === 'status') { const r = L(d); r.status = v; const e2 = d.plan.find(x => String(x.rev).toUpperCase() === String(r.rev).toUpperCase()); if (e2) e2.status = v; } else if (f === 'prep' || f === 'rv') d[f] = Math.max(1, Math.round(+v || 1)); else d[f] = v; }, 'settings');
-    });
-    $('#dci-csv', el).addEventListener('click', () => { const t = NX.toCSV(NX.dciRows(p, S)); saveFile(App.fname('csv').replace(/\.csv$/, '-dci.csv'), t, t); });
-    $('#dci-tpl', el).addEventListener('click', () => { const t = NX.toCSV(NX.dciTemplateRows(p)); saveFile('nexus-dci-register-template.csv', t, t); });
-    $('#dci-up', el).addEventListener('click', () => App.dciUpload());
+    };
+    if (!reg) {
+    const live = (sel, key) => $(sel, el).addEventListener('input', e => { App[key] = e.target.value; const pos = e.target.selectionStart; App.renderDci(); const n = $(sel, el); n.focus(); n.setSelectionRange(pos, pos); });
+    live('#dci-q', 'dq');
+    for (const [sel, key] of [['#dci-fd', 'dd'], ['#dci-ft', 'dt'], ['#dci-fs', 'ds'], ['#dci-fi', 'di']]) $(sel, el).addEventListener('change', e => { App[key] = e.target.value; App.renderDci(); });
+      $('table.dci', el).addEventListener('change', e => { const inp = e.target.closest('.cell'); if (inp) onCell(inp); });
+    } else {
+      const tb = $('table.dcig', el);
+      App.dmyBind(tb);
+      const addNew = () => {
+        const no = String(dr.no || '').trim(), title = String(dr.title || '').trim();
+        if (!no || !title) return;
+        if (dupNo(no)) { App.toast(`${no} is already in the register`); return; }
+        const pd = App.dmyToIso(dr.pd || ''); if (pd === null) { App.toast('Enter the date as dd/mm/yy'); return; }
+        const type = dr.type || App.dLastType || 'Drawing', [a, b] = NX.dciDur(type);
+        const tpl = NX.DCI_PLANS.find(x => x[0] === (dr.plan || App.dLastPlan || 'ab0')) || NX.DCI_PLANS[0];
+        const o = { no, title, disc: dr.disc || App.dLastDisc || 'Piping', type, act: dr.act || '', remarks: String(dr.remarks || '').trim() }, orig = dr.orig || App.dLastOrig || 'In-house engineering';
+        Object.assign(App, { dLastDisc: o.disc, dLastType: type, dLastOrig: orig, dLastPlan: tpl[0], dciDraft: {} });
+        App.commit(pp => { const d = NX.addDoc(pp, o); Object.assign(d, { orig, prep: Math.max(1, +dr.prep || a), rv: Math.max(1, +dr.rv || b), plan: tpl[2].map(([rev, status], k) => ({ rev, status, pd: k === 0 ? pd || '' : '' })) }); }, 'settings');
+        setTimeout(() => { const n = $('table.dcig tr.new [data-f=no]', App.root); if (n) n.focus(); }, 0);
+      };
+      tb.addEventListener('change', e => {
+        let inp = e.target.closest('[data-f]');
+        if (!inp && e.target.matches('.dmy-n')) inp = e.target.closest('.dmy').querySelector('.dmy-t');
+        if (!inp) return;
+        const tr = inp.closest('tr');
+        if (!tr.classList.contains('new')) return onCell(inp);
+        dr[inp.dataset.f] = inp.value;
+        if (inp.dataset.f === 'type' && inp.value === 'Vendor document') { dr.orig = 'Vendor'; dr.plan = 'vnd'; tr.querySelector('[data-f=orig]').value = 'Vendor'; tr.querySelector('[data-f=plan]').value = 'vnd'; }
+        if (inp.dataset.f === 'type') { const [a, b] = NX.dciDur(inp.value); tr.querySelector('[data-f=prep]').placeholder = a; tr.querySelector('[data-f=rv]').placeholder = b; }
+        addNew();
+      });
+      tb.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || !e.target.matches('input')) return;
+        e.preventDefault();
+        const td = e.target.closest('td'), tr = td.closest('tr'), i = [...tr.children].indexOf(td), nx = tr.nextElementSibling;
+        e.target.dispatchEvent(new Event('change', { bubbles: true }));
+        setTimeout(() => { const r = $('table.dcig', App.root); if (!r) return; const rows = [...r.tBodies[0].rows], k = rows.findIndex(x => x.dataset.id && x.dataset.id === tr.dataset.id); const t = (k >= 0 ? rows[k + 1] : rows[rows.length - 1]) || rows[rows.length - 1]; const c = t && t.children[i] && t.children[i].querySelector('input,select'); if (c) c.focus(); }, 0);
+      });
+      tb.addEventListener('paste', e => {
+        const txt = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+        if (!/[\t\n]/.test(txt.trim())) return;
+        e.preventDefault();
+        let rows = txt.replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => l.split('\t'));
+        const H = NX.dciTemplateRows({ docs: [], tasks: [] })[0];
+        if (!/^(doc|number|no\b)/i.test(String(rows[0][0] || '').trim())) {
+          const f = (e.target.closest('[data-f]') || e.target.closest('.dmy') && e.target.closest('.dmy').querySelector('[data-f]') || {}).dataset;
+          const si = Math.max(0, C.indexOf(f && f.f));
+          if (si) { App.toast('Paste rows starting from the Document no. column'); return; }
+          rows = [H, ...rows];
+        }
+        const res = NX.dciFromTable(App.p, rows);
+        if (!res.add.length && !res.upd.length) return App.toast(res.warn[0] || (res.same ? 'Every pasted document is already up to date' : 'No documents found in the pasted rows'));
+        App.dciUploadPreview(res, 'the pasted rows');
+      });
+      const xl = (rows, name, sheet) => loadXLSX().then(X => { const wb = X.utils.book_new(), ws = X.utils.aoa_to_sheet(rows); ws['!cols'] = rows[0].map((h, i) => ({ wch: Math.min(48, Math.max(10, ...rows.map(r => String(r[i] ?? '').length))) })); X.utils.book_append_sheet(wb, ws, sheet); saveFile(name + '.xlsx', new Uint8Array(X.write(wb, { bookType: 'xlsx', type: 'array' }))); }).catch(() => { const t = NX.toCSV(rows); saveFile(name + '.csv', t, t); });
+      $('#dci-tpl', el).addEventListener('click', () => xl(NX.dciTemplateRows(p), 'nexus-dci-register-template', 'Register'));
+      $('#dci-xl', el).addEventListener('click', () => xl(NX.dciRows(p, S), App.fname('xlsx').replace(/\.xlsx$/, '') + '-dci', 'DCI'));
+      $('#dci-up', el).addEventListener('click', () => App.dciUpload());
+    }
     $('#dci-plan', el).addEventListener('click', () => App.dciSched());
     el.onclick = async e => {
+      const dv = e.target.closest('[data-dv]'); if (dv) { App.dciView = dv.dataset.dv; return App.renderDci(); }
       const fz = e.target.closest('[data-fst],[data-fnone],[data-fdisc]');
       if (fz) { if (fz.dataset.fdisc != null) App.dd = App.dd === fz.dataset.fdisc ? '' : fz.dataset.fdisc; else if (fz.dataset.fnone) { App.di = App.di === 'none' ? '' : 'none'; App.ds = ''; } else { App.ds = App.ds === fz.dataset.fst ? '' : fz.dataset.fst; if (App.di === 'none') App.di = ''; } return App.renderDci(); }
       const dl = e.target.closest('[data-dl]');
@@ -1599,8 +1647,7 @@ const App = window.NXApp = {
     }], ['Open the Scheduler', () => { App.tab = 'schedule'; App.render(); }]]);
   },
   dciUpload() {
-    App.dialog('Upload the document register', `<p>CSV or Excel, one row per document. Columns are matched by their headings: Document no., Title, Discipline, Type, Originator, Revision plan, Prep days, Review days, Planned first issue, Needed by activity, Remarks. Only Document no. and Title are required. Download the register template to start.</p>
-      <p class="hint">Revision plan is written like <b>A IFR, B IFA, 0 IFC</b> or as one of the plan names in the list. A document number already in the register is updated; its revisions and files are not touched. Needed by activity is the activity code from the Scheduler. Nothing is deleted.</p>
+    App.dialog('Import the document register', `
       <div class="mpf dcir"><label class="w3">Register file<input id="du-f" type="file" accept=".csv,.txt,.xlsx,.xls"></label></div>`,
     [['Check the file', async dlg => {
       const f = dlg.querySelector('#du-f').files[0]; if (!f) { App.toast('Choose the register file'); return false; }
