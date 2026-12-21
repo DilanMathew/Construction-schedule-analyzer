@@ -124,7 +124,7 @@ const Files = {
   async keys() { let ks = []; try { ks = await this.tx('readonly', s => s.getAllKeys()) || []; } catch (e) {} return [...new Set([...ks, ...this.mem.keys()])]; },
   /* Delete stored files that no saved project, and no undo step, still refers to. */
   async gc() {
-    const refs = new Set(), add = q => (q && q.docs || []).forEach(d => (d.revs || []).forEach(r => r.key && refs.add(r.key)));
+    const refs = new Set(), add = q => { (q && q.docs || []).forEach(d => (d.revs || []).forEach(r => r.key && refs.add(r.key))); ((q && q.mci && q.mci.revs) || []).forEach(r => r.file && r.file.key && refs.add(r.file.key)); };
     for (const x of Store.index()) add(Store.load(x.id));
     add(App.p);
     const und = App.undo.join('') + App.redo.join('');
@@ -1240,7 +1240,9 @@ const App = window.NXApp = {
           'See <b>Status summary</b> and <b>Progress by discipline</b> for the overview.'])}`],
       ['mci', 'MCI (Material Control Index)', `${ol([
           'Click <b>Upload MTO</b> (use <b>MTO template</b>) or <b>Add material</b>.',
-          'Track MTO revisions with <b>Upload MTO revision</b>; quantity growth is shown against the base MTO.',
+          'Add MTOs as they come with <b>Upload MTO</b>, choosing what each one is: the <b>whole-project MTO</b>, the MTO of a <b>DCI document</b> revision, or an <b>area, batch or top-up</b>. Quantity growth is shown against the base MTO.',
+          'No double counting: each item keeps its quantity by source. A new source adds to the total; a later revision of the same document, or the same batch name again, replaces that source’s earlier lines; an MTO identical to one already uploaded, or a document revision already in, is refused. The preview shows every change before it is applied, and <b>Details</b> on a material shows its quantity by source.',
+          'From the DCI: in a document’s revisions, <b>Add MTO</b> on an issued revision uploads its take-off (the revision’s own file is used when it is a spreadsheet). Revisions with an MTO show <b>MTO in MCI</b>.',
           'Select materials and click <b>Create PO for selected</b>.',
           'Watch <b>Late materials</b> and <b>Deliveries due in the next 45 days</b>; <b>Update schedule</b> links deliveries to activities.'])}`],
       ['po', 'PO (Purchase orders)', `${ol([
@@ -2025,7 +2027,9 @@ const App = window.NXApp = {
       const stCell = x.issued ? `<span class="dst s-${x.cur ? s[2] : 'void'}" title="${esc(s[1])}">${esc(x.status)}</span>${x.cur ? ' <em class="tag">Current</em>' : ' <small class="mute">Superseded</small>'}`
         : `<select data-pst="${x.pk}" aria-label="Planned status of revision ${esc(x.rev)}">${sOpt(x.status)}</select>${x.skip ? ' <small class="mute">Skipped</small>' : x.late ? ' <span class="dst s-late">Overdue</span>' : ''}`;
       const pdCell = x.issued ? esc(D(x.pd)) : `<input type="date" data-ppd="${x.pk}" value="${esc(x.pd && !x.inSched ? x.pd : (d.plan[x.pk] || {}).pd || '')}" aria-label="Planned date of revision ${esc(x.rev)}">${x.inSched && !(d.plan[x.pk] || {}).pd ? `<br><small class="mute">Scheduler: ${esc(D(x.pd))}</small>` : ''}`;
-      const fileCell = x.issued ? (x.issued.key || x.issued.sample ? `<button type="button" class="lnk" data-hdl="${i}">${esc(x.issued.name)}</button> <small class="mute">${fmtSize(x.issued.size)}</small>` : `<label class="lnk att">Attach file<input type="file" data-hatt="${i}" hidden></label>`)
+      const mr = x.issued ? NX.mci(p).revs.find(r => r.sk === 'doc:' + d.id && String(r.srev).toUpperCase() === String(x.rev).toUpperCase()) : null;
+      const mtoCell = x.issued ? (mr ? ` <span class="dst s-ok" title="MTO revision ${esc(mr.rev)}, ${mr.n} lines">MTO in MCI</span>` : ` <button type="button" class="btn sm" data-hmto="${esc(x.rev)}" title="Upload the material take-off of this revision to the MCI">Add MTO</button>`) : '';
+      const fileCell = x.issued ? (x.issued.key || x.issued.sample ? `<button type="button" class="lnk" data-hdl="${i}">${esc(x.issued.name)}</button> <small class="mute">${fmtSize(x.issued.size)}</small>` : `<label class="lnk att">Attach file<input type="file" data-hatt="${i}" hidden></label>`) + mtoCell
         : x.skip ? '<span class="mute">Before the current revision</span>' : `<label class="btn sm ${x === nx ? 'pri' : ''} att">Upload file<input type="file" data-hup="${esc(x.rev)}" hidden></label> <button type="button" class="lnk" data-hiss="${esc(x.rev)}" title="Mark as issued without a file">Issued, no file</button>`;
       const rm = x.issued ? (d.revs.length > 1 || true ? `<button type="button" class="btn sm danger" data-hrm="${i}">Remove issue</button>` : '') : `<button type="button" class="btn sm" data-prm="${x.pk}" title="Take this revision out of the plan">Remove</button>`;
       return `<tr class="${x.sup ? 'sup' : ''}"><td class="mono"><b>${esc(x.rev)}</b></td><td>${stCell}</td><td class="mono">${pdCell}</td><td class="mono">${esc(D(x.fd))}${x.slip ? ' <span class="dst s-hold">Slipping</span>' : ''}</td><td class="mono">${x.issued ? esc(D(x.issued.date)) : ''}</td><td>${x.issued ? esc(x.issued.note || '') : ''}</td><td>${fileCell}</td><td class="r">${rm}</td></tr>`;
@@ -2049,6 +2053,7 @@ const App = window.NXApp = {
     const tb = g('table.hist');
     tb.addEventListener('click', async e => {
       const a = e.target.closest('[data-hdl]'); if (a) return App.dciDownload(d, +a.dataset.hdl);
+      const hm = e.target.closest('[data-hmto]'); if (hm) return App.mciUpload({ doc: d.id, srev: hm.dataset.hmto });
       const s = e.target.closest('[data-hiss]'); if (s) return issue(s.dataset.hiss, null);
       const pr = e.target.closest('[data-prm]');
       if (pr) { App.commit(pp => { pp.docs.find(o => o.id === id).plan.splice(+pr.dataset.prm, 1); }, 'dci'); return reopen(); }
@@ -2525,11 +2530,11 @@ const App = window.NXApp = {
       const grp = new Map();
       for (const x of C.items) { const it = x.it, k = it.disc + '|' + (it.unit || ''); const g = grp.get(k) || { disc: it.disc, unit: it.unit, b: 0, c: 0, add: 0, rm: 0, up: 0, dn: 0 }; const bv = bq[it.id], cv = it.gone ? 0 : +it.qty || 0; g.b += +bv || 0; g.c += cv; if (b) { if (bv == null && !it.gone) g.add++; else if (bv != null && it.gone) g.rm++; else if (bv != null && cv > bv) g.up++; else if (bv != null && cv < bv) g.dn++; } grp.set(k, g); }
       const rows = [...grp.values()].sort((a, c) => a.disc.localeCompare(c.disc) || String(a.unit).localeCompare(String(c.unit)));
-      body = `<div class="mgrid2"><div class="card"><div class="ch"><h3>MTO revisions</h3><div class="pc"><button class="btn sm pri" data-mact="upload">Upload MTO revision</button><button class="btn sm" data-mact="base">${b ? 'Reset base to current MTO' : 'Set current MTO as base'}</button></div></div>
-        <div class="scroll"><table class="tbl"><thead><tr><th>Rev</th><th>Date</th><th>Reason</th><th>Upload</th><th class="r">Lines</th><th class="r">New</th><th class="r">Up</th><th class="r">Down</th><th class="r">Removed</th><th>File</th></tr></thead><tbody>
-        ${m.revs.slice().reverse().map((r, k) => `<tr><td class="mono"><b>${esc(r.rev)}</b>${k === 0 ? ' <em class="tag">Current</em>' : ''}${b && b.rev === r.rev ? ' <em class="tag">Base</em>' : ''}</td><td class="mono">${D(r.d)}</td><td>${esc(r.reason)}${r.note ? `<small class="mute" style="display:block">${esc(r.note)}</small>` : ''}</td><td>${r.full ? 'Complete MTO' : 'Partial update'}</td><td class="r">${r.n}</td><td class="r">${r.add || ''}</td><td class="r">${r.up || ''}</td><td class="r">${r.down || ''}</td><td class="r">${r.gone || ''}</td>
+      body = `<div class="mgrid2"><div class="card"><div class="ch"><h3>MTO revisions</h3><div class="pc"><button class="btn sm pri" data-mact="upload">Upload MTO</button><button class="btn sm" data-mact="base">${b ? 'Reset base to current MTO' : 'Set current MTO as base'}</button></div></div>
+        <div class="scroll"><table class="tbl"><thead><tr><th>Rev</th><th>Date</th><th>Reason</th><th>Source</th><th class="r">Lines</th><th class="r">New</th><th class="r">Up</th><th class="r">Down</th><th class="r">Removed</th><th>File</th></tr></thead><tbody>
+        ${m.revs.slice().reverse().map((r, k) => `<tr><td class="mono"><b>${esc(r.rev)}</b>${k === 0 ? ' <em class="tag">Current</em>' : ''}${b && b.rev === r.rev ? ' <em class="tag">Base</em>' : ''}</td><td class="mono">${D(r.d)}</td><td>${esc(r.reason)}${r.note ? `<small class="mute" style="display:block">${esc(r.note)}</small>` : ''}</td><td>${r.sk ? `${(r.sk || '').startsWith('doc:') ? '<span class="mute">DCI</span> ' : ''}<b>${esc(r.sname)}</b>${r.srev ? ' Rev ' + esc(r.srev) : ''}${r.sup ? ' <small class="mute">replaces project qty</small>' : ''}` : r.full ? 'Whole project, complete' : 'Whole project, partial'}</td><td class="r">${r.n}</td><td class="r">${r.add || ''}</td><td class="r">${r.up || ''}</td><td class="r">${r.down || ''}</td><td class="r">${r.gone || ''}</td>
           <td>${r.file ? `<button class="lnk" data-mfile="${esc(r.id)}">${esc(r.file.name)}</button>` : '<span class="mute">None</span>'}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">No MTO uploaded yet. Download the template, fill it in from your take-off and upload it.</td></tr>'}
-        </tbody></table></div><p class="hint">Each upload is compared with the current MTO before it is applied. Lines are matched by item code. A complete MTO removes lines that are not in it; a partial update (for example one discipline) changes only the lines it contains.</p></div>
+        </tbody></table></div><p class="hint">Each upload is compared with the current MTO before it is applied. Lines are matched by item code. Each item keeps its quantity by source: the whole-project MTO, each DCI document, and each area, batch or top-up. A new source adds; a later revision of the same document, or the same batch name again, replaces that source’s earlier lines, and an upload identical to an earlier one is refused, so nothing is counted twice.</p></div>
         <div class="card"><h3>Quantity growth since the base MTO</h3><p class="hint">${b ? `Base: revision ${esc(b.rev)}, frozen ${D(b.d)}.` : 'Set a base MTO to measure growth.'}</p>
         <div class="scroll"><table class="tbl"><thead><tr><th>Discipline</th><th>Unit</th><th class="r">Base</th><th class="r">Current</th><th class="r">Change</th><th class="r">New</th><th class="r">Up</th><th class="r">Down</th><th class="r">Removed</th></tr></thead><tbody>
         ${b ? rows.map(g => { const d = g.c - g.b; return `<tr><td>${esc(g.disc)}</td><td>${esc(g.unit)}</td><td class="r">${qn(g.b)}</td><td class="r">${qn(g.c)}</td><td class="r"><b class="${d > 0 ? 'to-o' : d < 0 ? 'to-s' : ''}">${d > 0 ? '+' : ''}${qn(d)}${g.b ? ` (${d > 0 ? '+' : ''}${(d / g.b * 100).toFixed(1)}%)` : ''}</b></td><td class="r">${g.add || ''}</td><td class="r">${g.up || ''}</td><td class="r">${g.dn || ''}</td><td class="r">${g.rm || ''}</td></tr>`; }).join('') : '<tr><td colspan="9" class="empty">No base MTO yet.</td></tr>'}
@@ -2620,7 +2625,7 @@ const App = window.NXApp = {
         App.commit(pp => { const it = NX.mci(pp).items.find(o => o.id === id); if (!it) return false;
           if (f === 'act') it.act = val;
           if (f === 'allow') it.allow = val === '' ? null : Math.max(0, parseFloat(val) || 0);
-          if (f === 'qty') { const q = Math.round(parseFloat(val) * 100) / 100; if (q === (it.gone ? 0 : it.qty)) return false; it.qty = q; it.gone = q === 0 ? it.gone : false; it.hist.push({ rev: 'Manual edit', d: NX.today(), qty: q }); }
+          if (f === 'qty') { const q = Math.round(parseFloat(val) * 100) / 100; if (q === (it.gone ? 0 : it.qty)) return false; NX.mtoManual(it, q); it.qty = q; it.gone = q === 0 ? it.gone : false; it.hist.push({ rev: 'Manual edit', d: NX.today(), qty: q }); }
         }, 'settings');
       });
     }
@@ -2664,7 +2669,9 @@ const App = window.NXApp = {
     if (x) {
       const h = it.hist.map((r, k) => `<tr><td class="mono">${esc(r.rev)}</td><td class="mono">${D(r.d)}</td><td class="r"><b>${esc(r.qty)}</b></td><td class="r">${k ? (() => { const d = Math.round((r.qty - it.hist[k - 1].qty) * 100) / 100; return d ? `<span class="${d > 0 ? 'to-o' : 'to-s'}">${d > 0 ? '+' : ''}${d}</span>` : ''; })() : ''}</td></tr>`).reverse().join('');
       const pl = m.pos.flatMap(P => P.lines.filter(l => l.item === it.id).map(l => `<tr><td class="mono">${esc(P.no)}</td><td>${esc(P.supplier)}</td><td class="r">${esc(l.qty)}</td><td class="r">${(P.rcv || []).filter(r => r.line === l.id).reduce((a, r) => a + (+r.qty || 0), 0)}</td><td class="mono">${D(NX.poDelivery(P))}</td></tr>`)).join('');
-      more = `<h4>Quantity history</h4><table class="tbl hist"><thead><tr><th>MTO revision</th><th>Date</th><th class="r">Qty (${esc(it.unit)})</th><th class="r">Change</th></tr></thead><tbody>${h}</tbody></table>
+      const SR = Object.values(NX.mtoSrc(it));
+      more = `${SR.length ? `<h4>Quantity by source</h4><table class="tbl hist"><thead><tr><th>Source</th><th>Revision</th><th>MTO revision</th><th>Date</th><th class="r">Qty (${esc(it.unit)})</th></tr></thead><tbody>${SR.map(x => `<tr><td>${esc(x.name)}</td><td class="mono">${esc(x.srev || '')}</td><td class="mono">${esc(x.rev || '')}</td><td class="mono">${D(x.d)}</td><td class="r"><b>${esc(x.q)}</b></td></tr>`).join('')}<tr class="tot"><td colspan="4"><b>Total</b></td><td class="r"><b>${esc(it.gone ? 0 : it.qty)}</b></td></tr></tbody></table>` : ''}
+        <h4>Quantity history</h4><table class="tbl hist"><thead><tr><th>MTO revision</th><th>Date</th><th class="r">Qty (${esc(it.unit)})</th><th class="r">Change</th></tr></thead><tbody>${h}</tbody></table>
         <h4>Purchase orders</h4><table class="tbl hist"><thead><tr><th>PO</th><th>Supplier</th><th class="r">Ordered</th><th class="r">Received</th><th>Delivery</th></tr></thead><tbody>${pl || '<tr><td colspan="5" class="empty">Not on a purchase order yet.</td></tr>'}</tbody></table>`;
     }
     const used = x && (x.ord > 0 || x.issued > 0);
@@ -2757,20 +2764,45 @@ const App = window.NXApp = {
       else if (t.matches('[data-lf=qty],[data-lf=rate]')) { gather(); redraw(); }
     });
   },
-  mciUpload() {
-    const m = NX.mci(App.p), last = m.revs[m.revs.length - 1];
-    App.dialog('Upload MTO revision', `<p>CSV or Excel. The first sheet needs a header row with at least a Quantity column and an Item code (or Description) column. Unit, Size, Spec, Discipline, Area and Activity code columns are read when present. Download the MTO template to start.</p>
-      <div class="mpf dcir"><label class="w3">MTO file<input id="mu-f" type="file" accept=".csv,.txt,.xlsx,.xls"></label>
-      <label>Revision<input id="mu-rev" value="${esc(last ? NX.nextRev(last.rev) : '0')}"></label><label>Date<input id="mu-d" type="date" value="${esc(NX.today())}"></label>
-      <label>Reason<select id="mu-why">${NX.MCI_REASONS.map(r => `<option ${r === (last ? 'Design development' : 'Base MTO') ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
-      <label class="w3">Note<input id="mu-n" placeholder="Optional, e.g. IFC isometrics batch 2"></label>
-      <label class="inl w3"><input type="checkbox" id="mu-full" checked style="width:auto"> This is the complete MTO: lines missing from it are removed</label></div>`,
+  /* Upload an MTO: for the whole project, for one DCI document revision, or for an area, batch or top-up.
+     pre: { doc, srev, key } when opened from a DCI revision (key is that revision's stored file). */
+  mciUpload(pre) {
+    pre = pre || {};
+    const p = App.p, m = NX.mci(p), last = m.revs[m.revs.length - 1], docs = (p.docs || []).slice().sort((a, b) => a.no.localeCompare(b.no));
+    const batches = [...new Set(m.revs.filter(r => (r.sk || '').startsWith('src:')).map(r => r.sname))];
+    const kind0 = pre.doc ? 'doc' : 'whole', why0 = { whole: last ? 'Design development' : 'Base MTO', doc: 'Document revision', batch: 'Top-up' };
+    const revOpts = (docId, cur) => { const d = docs.find(o => o.id === docId); if (!d) return ''; NX.dciNorm(d);
+      const done = new Set(m.revs.filter(r => r.sk === 'doc:' + d.id).map(r => String(r.srev).toUpperCase()));
+      const L = [...d.revs.map(r => [r.rev, `Rev ${r.rev} ${r.status}, issued ${NX.fmtD(NX.dn(r.date))}`]), ...d.plan.filter(e => !d.revs.some(r => String(r.rev).toUpperCase() === String(e.rev).toUpperCase())).map(e => [e.rev, `Rev ${e.rev} ${e.status}, not issued yet`])];
+      const def = cur || (NX.dciLatest(d) || {}).rev || (L[0] || [''])[0];
+      return L.map(([r, l]) => `<option value="${esc(r)}" ${String(r) === String(def) ? 'selected' : ''}>${esc(l)}${done.has(String(r).toUpperCase()) ? ' · MTO already in' : ''}</option>`).join(''); };
+    const preDoc = pre.doc && docs.find(o => o.id === pre.doc), preRev = preDoc && preDoc.revs.find(r => String(r.rev) === String(pre.srev));
+    const preFile = preRev && preRev.key && /\.(csv|txt|xlsx|xls)$/i.test(preRev.name || '') ? preRev : null;
+    const dlg = App.dialog('Upload MTO', `<p>CSV or Excel with a header row: at least a Quantity column and an Item code (or Description) column. Unit, Size, Spec, Discipline, Area and Activity code are read when present.</p>
+      <div class="mpf dcir">
+      <label class="w3">What is this MTO?<select id="mu-k">${[['whole', 'Whole-project MTO'], ['doc', 'MTO of a DCI document (isometric, GA, cable schedule…)'], ['batch', 'Area, batch or top-up']].map(([k, l]) => `<option value="${k}" ${k === kind0 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="w2" data-show="doc">Document<select id="mu-doc">${docs.map(d => `<option value="${esc(d.id)}" ${preDoc === d ? 'selected' : ''}>${esc(d.no)} · ${esc(d.title)}</option>`).join('')}</select></label>
+      <label data-show="doc">Document revision<select id="mu-drev">${revOpts(preDoc ? preDoc.id : (docs[0] || {}).id, pre.srev)}</select></label>
+      <label class="w2" data-show="batch">Area or batch name<input id="mu-src" list="mu-srcl" placeholder="e.g. Area 200, Site top-up 3"><datalist id="mu-srcl">${batches.map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
+      <label class="w3">MTO file<input id="mu-f" type="file" accept=".csv,.txt,.xlsx,.xls">${preFile ? `<small class="mute">Leave empty to use the DCI file ${esc(preFile.name)}</small>` : ''}</label>
+      <label>MTO revision<input id="mu-rev" value="${esc(last ? NX.nextRev(last.rev) : '0')}"></label><label>Date<input id="mu-d" type="date" value="${esc(NX.today())}"></label>
+      <label>Reason<select id="mu-why">${NX.MCI_REASONS.map(r => `<option ${r === why0[kind0] ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+      <label class="w3">Note<input id="mu-n" placeholder="Optional"></label>
+      <label class="inl w3" data-show="whole"><input type="checkbox" id="mu-full" ${m.revs.some(r => r.sk) ? '' : 'checked'} style="width:auto"> This is the complete MTO: lines missing from it are removed</label>
+      <label class="inl w3" data-show="doc batch"><input type="checkbox" id="mu-sup" style="width:auto"> These lines replace the whole-project MTO quantities for the same items</label>
+      <p class="hint w3" id="mu-h" style="margin:0"></p></div>`,
     [['Compare with current MTO', async dlg => {
-      const f = dlg.querySelector('#mu-f').files[0], rev = dlg.querySelector('#mu-rev').value.trim();
+      const v = s2 => dlg.querySelector(s2).value.trim(), kind = v('#mu-k'), rev = v('#mu-rev');
+      let f = dlg.querySelector('#mu-f').files[0];
+      if (!f && kind === 'doc' && preFile && v('#mu-doc') === preDoc.id && v('#mu-drev') === String(preRev.rev)) { const st = await Files.get(preFile.key); if (st) f = new File([st.buf], st.name, { type: st.type || '' }); }
       if (!f) { App.toast('Choose the MTO file'); return false; }
-      if (!rev) { App.toast('Enter the revision'); return false; }
+      if (!rev) { App.toast('Enter the MTO revision'); return false; }
       if (m.revs.some(r => String(r.rev).toLowerCase() === rev.toLowerCase())) { App.toast(`MTO revision ${rev} already exists`); return false; }
       if (last && NX.revCmp(rev, last.rev) < 0) { App.toast(`Revision ${rev} comes before the current revision ${last.rev}`); return false; }
+      const meta = { rev, d: v('#mu-d') || NX.today(), reason: v('#mu-why'), note: v('#mu-n') };
+      if (kind === 'doc') { const d = docs.find(o => o.id === v('#mu-doc')); if (!d) { App.toast('Choose the document'); return false; } Object.assign(meta, { doc: d.id, sname: d.no, srev: v('#mu-drev'), sup: dlg.querySelector('#mu-sup').checked }); }
+      if (kind === 'batch') { const n = v('#mu-src'); if (!n) { App.toast('Name the area or batch, e.g. Site top-up 3'); return false; } Object.assign(meta, { src: n, sname: batches.find(b => b.toLowerCase() === n.toLowerCase()) || n, sup: dlg.querySelector('#mu-sup').checked }); }
+      const full = kind === 'whole' && dlg.querySelector('#mu-full').checked;
       let parsed;
       try {
         const ext = (f.name.split('.').pop() || '').toLowerCase();
@@ -2780,21 +2812,33 @@ const App = window.NXApp = {
         parsed = NX.mtoFromTable(rows, App.p);
       } catch (err) { App.toast(err.message || 'The file could not be read'); return false; }
       if (!parsed.lines.length) { App.toast('No material lines with a quantity were found'); return false; }
-      const meta = { rev, d: dlg.querySelector('#mu-d').value || NX.today(), reason: dlg.querySelector('#mu-why').value, note: dlg.querySelector('#mu-n').value.trim() };
-      const full = dlg.querySelector('#mu-full').checked;
+      const dup = NX.mtoDupCheck(App.p, parsed.lines, meta); if (dup) { App.toast(dup); return false; }
       setTimeout(() => App.mciPreview(parsed, meta, full, f), 0);
     }]]);
+    const show = () => { const k = dlg.querySelector('#mu-k').value; dlg.querySelectorAll('[data-show]').forEach(n => { n.hidden = !n.dataset.show.split(' ').includes(k); });
+      const nb = dlg.querySelector('#mu-src').value.trim(), old = nb && batches.some(b => b.toLowerCase() === nb.toLowerCase());
+      dlg.querySelector('#mu-h').textContent = k === 'whole' ? 'Sets the whole-project quantities. Quantities from documents and batches stay on top of them, unless this is the complete MTO, which replaces everything.'
+        : k === 'doc' ? 'Adds this document’s quantities. A later revision of the same document replaces its earlier lines, so nothing is counted twice.'
+        : old ? `“${nb}” is already in: its earlier lines are replaced, not added again.` : 'A new name adds its quantities to the MTO (a top-up). Using an existing name replaces that batch’s earlier lines.'; };
+    dlg.querySelector('#mu-k').addEventListener('change', () => { dlg.querySelector('#mu-why').value = why0[dlg.querySelector('#mu-k').value]; show(); });
+    dlg.querySelector('#mu-doc').addEventListener('change', () => { dlg.querySelector('#mu-drev').innerHTML = revOpts(dlg.querySelector('#mu-doc').value); });
+    dlg.querySelector('#mu-src').addEventListener('input', show);
+    show();
   },
   mciPreview(parsed, meta, full, file) {
-    const p = App.p, m = NX.mci(p), d = NX.mtoDiff(p, parsed.lines, full);
-    const row = (k, code, desc, from, to, unit) => `<tr><td><span class="dst s-${k === 'New' ? 'inf' : k === 'Removed' ? 'void' : k === 'Up' ? 'rev' : 'ok'}">${k}</span></td><td class="mono">${esc(code)}</td><td>${esc(desc)}</td><td class="r">${from ?? ''}</td><td class="r"><b>${to ?? ''}</b></td><td class="r">${from != null && to != null ? (to - from > 0 ? '+' : '') + Math.round((to - from) * 100) / 100 : ''}</td><td>${esc(unit || '')}</td></tr>`;
-    const rows = [...d.add.map(x => row('New', x.o.code, x.o.desc + ' ' + (x.o.size || ''), null, x.o.qty, x.o.unit)), ...d.back.map(x => row('New', x.it.code, x.it.desc + ' (back in the MTO)', 0, x.to, x.it.unit)),
-      ...d.up.map(x => row('Up', x.it.code, x.it.desc + ' ' + x.it.size, x.from, x.to, x.it.unit)), ...d.down.map(x => row('Down', x.it.code, x.it.desc + ' ' + x.it.size, x.from, x.to, x.it.unit)), ...d.gone.map(x => row('Removed', x.it.code, x.it.desc + ' ' + x.it.size, x.from, 0, x.it.unit))];
+    const p = App.p, m = NX.mci(p), d = NX.mtoDiff(p, parsed.lines, full, meta);
+    const qd = (a, b) => { const x = Math.round((b - a) * 100) / 100; return x ? (x > 0 ? '+' : '') + x : ''; };
+    const row = (k, code, desc, from, to, unit, next) => `<tr><td><span class="dst s-${k === 'New' ? 'inf' : k === 'Removed' ? 'void' : k === 'Up' ? 'rev' : 'ok'}">${k}</span></td><td class="mono">${esc(code)}</td><td>${esc(desc)}${next && Object.keys(next).length > 1 ? `<small class="mute" style="display:block">${esc(NX.mtoSrcText(next))}</small>` : ''}</td><td class="r">${from ?? ''}</td><td class="r"><b>${to ?? ''}</b></td><td class="r">${from != null ? qd(from, to) : ''}</td><td>${esc(unit || '')}</td></tr>`;
+    const rows = [...d.add.map(x => row('New', x.o.code, x.o.desc + ' ' + (x.o.size || ''), null, x.to, x.o.unit, x.next)), ...d.back.map(x => row('New', x.it.code, x.it.desc + ' (back in the MTO)', 0, x.to, x.it.unit, x.next)),
+      ...d.up.map(x => row('Up', x.it.code, x.it.desc + ' ' + x.it.size, x.from, x.to, x.it.unit, x.next)), ...d.down.map(x => row('Down', x.it.code, x.it.desc + ' ' + x.it.size, x.from, x.to, x.it.unit, x.next)), ...d.gone.map(x => row('Removed', x.it.code, x.it.desc + ' ' + x.it.size, x.from, 0, x.it.unit))];
     const miss = parsed.lines.filter(o => o.actMiss).map(o => o.actMiss), ordered = new Set(m.pos.flatMap(P => P.lines.map(l => l.item)));
     const hit = [...d.down, ...d.gone].filter(x => ordered.has(x.it.id)).length;
+    const others = full && !d.key ? m.revs.filter(r => r.sk).length : 0;
+    const srcLine = d.key ? `<p>Source: <b>${esc(meta.sname)}${meta.srev ? ' Rev ' + esc(meta.srev) : ''}</b>. ${d.replaced ? `It replaces this source’s earlier quantities on ${d.replaced} item${d.replaced === 1 ? '' : 's'}; nothing is counted twice.` : 'A new source: its quantities are added.'}${meta.sup ? ' Whole-project quantities for these items are replaced.' : ''}</p>` : '';
     const noBase = !m.base;
-    App.dialog(`MTO revision ${meta.rev}: changes`, `<p><b>${parsed.lines.length}</b> lines read from ${esc(file.name)}${parsed.skipped ? `, ${parsed.skipped} rows skipped (no quantity)` : ''}. ${full ? 'Complete MTO.' : 'Partial update: lines not in the file stay as they are.'}</p>
+    App.dialog(`MTO revision ${meta.rev}: changes`, `<p><b>${parsed.lines.length}</b> lines read from ${esc(file.name)}${parsed.skipped ? `, ${parsed.skipped} rows skipped (no quantity)` : ''}. ${d.key ? '' : full ? 'Complete MTO.' : 'Partial update: lines not in the file stay as they are.'}</p>${srcLine}
       <div class="kpis dk"><div class="kpi"><span>New</span><b>${d.add.length + d.back.length}</b></div><div class="kpi"><span>Increased</span><b>${d.up.length}</b></div><div class="kpi"><span>Decreased</span><b>${d.down.length}</b></div><div class="kpi"><span>Removed</span><b>${d.gone.length}</b></div><div class="kpi"><span>Unchanged</span><b>${d.same.length}</b></div></div>
+      ${others ? `<p class="cwarn">A complete whole-project MTO replaces all quantities, including those from ${others} document or batch upload${others === 1 ? '' : 's'}.</p>` : ''}
       ${hit ? `<p class="cwarn">${hit} decreased or removed line${hit === 1 ? ' is' : 's are'} already on a purchase order. They will show as surplus: amend the PO, return or transfer.</p>` : ''}
       ${miss.length ? `<p class="cwarn">Activity codes not found in the schedule: ${esc([...new Set(miss)].slice(0, 8).join(', '))}. Those lines are added without a link.</p>` : ''}
       <div class="scroll" style="max-height:340px"><table class="tbl hist"><thead><tr><th>Change</th><th>Item</th><th>Description</th><th class="r">Was</th><th class="r">Now</th><th class="r">Change</th><th>Unit</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="7" class="empty">No quantity changes.</td></tr>'}</tbody></table></div>

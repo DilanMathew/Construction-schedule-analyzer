@@ -510,7 +510,7 @@ NX.revCmp = (a, b) => {
 NX.MCI_DISC = ['Piping', 'Structural', 'Mechanical', 'Electrical', 'Instrumentation', 'Civil', 'Insulation and painting', 'Consumables', 'Other'];
 NX.MCI_ALLOW = { Piping: 3, Structural: 2, Mechanical: 0, Electrical: 5, Instrumentation: 2, Civil: 5, 'Insulation and painting': 5, Consumables: 10, Other: 0 };
 NX.MCI_MS = [['placed', 'PO placed'], ['vdr', 'Vendor drawings approved'], ['fat', 'Inspection / FAT'], ['rfs', 'Ready ex-works'], ['ship', 'Shipped'], ['dlv', 'Delivered to site']];
-NX.MCI_REASONS = ['Base MTO', 'Design development', 'Client change', 'Field change', 'Correction', 'Other'];
+NX.MCI_REASONS = ['Base MTO', 'Design development', 'Document revision', 'Top-up', 'Client change', 'Field change', 'Correction', 'Other'];
 NX.mci = p => {
   const m = p.mci = p.mci || {};
   m.items = m.items || []; m.pos = m.pos || []; m.revs = m.revs || []; m.issues = m.issues || [];
@@ -697,27 +697,73 @@ NX.mtoFromTable = (rows, p) => {
   }
   return { lines: [...out.values()], skipped, cols: Object.keys(map) };
 };
-NX.mtoDiff = (p, lines, full) => {
-  const m = NX.mci(p), have = new Map(m.items.map(it => [NX.mciKey(it), it])), seen = new Set();
-  const d = { add: [], up: [], down: [], same: [], back: [], gone: [] };
-  for (const o of lines) {
-    const it = have.get(NX.mciKey(o)); seen.add(NX.mciKey(o));
-    if (!it) d.add.push({ o }); else if (it.gone) d.back.push({ it, o, from: 0, to: r2(o.qty) });
-    else if (r2(o.qty) > r2(it.qty)) d.up.push({ it, o, from: it.qty, to: r2(o.qty) });
-    else if (r2(o.qty) < r2(it.qty)) d.down.push({ it, o, from: it.qty, to: r2(o.qty) });
-    else d.same.push({ it, o });
+/* MTO quantities by source. Each item keeps what each source contributed:
+   ''         the whole-project MTO (complete or partial uploads),
+   'doc:<id>' the MTO of a DCI document (a newer revision of the document replaces its earlier lines),
+   'src:<name>' an area, batch or top-up (a new name adds; the same name again replaces that batch's lines).
+   The item quantity is the sum of its sources. */
+NX.mtoSrcKey = meta => meta && meta.doc ? 'doc:' + meta.doc : meta && meta.src && String(meta.src).trim() ? 'src:' + String(meta.src).trim().toLowerCase() : '';
+NX.mtoSrc = it => {
+  if (!it.src) { const h = (it.hist || [])[(it.hist || []).length - 1] || {}; it.src = it.gone || !(+it.qty > 0) ? {} : { '': { q: r2(it.qty), name: 'Project MTO', rev: h.rev || '', d: h.d || '' } }; }
+  return it.src;
+};
+/* A typed quantity: the difference from the other sources is kept as a manual adjustment. */
+NX.mtoManual = (it, q) => { const S = NX.mtoSrc(it); delete S['src:manual']; const rest = Object.values(S).reduce((a, x) => a + (+x.q || 0), 0), dq = r2(q - rest); if (dq) S['src:manual'] = { q: dq, name: 'Manual adjustment', srev: '', rev: 'Manual edit', d: today() }; };
+const srcSum = S => r2(Object.values(S).reduce((a, x) => a + (+x.q || 0), 0));
+NX.mtoSrcText = S => Object.values(S).map(x => `${x.name}${x.srev ? ' Rev ' + x.srev : ''}: ${r2(x.q)}`).join(' · ');
+/* A fingerprint of the lines (item and quantity), to catch the same MTO uploaded twice. */
+NX.mtoFp = lines => { const t = lines.map(o => NX.mciKey(o) + '=' + r2(o.qty)).sort().join('|'); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + lines.length; };
+/* Why this upload would count something twice, or '' if it is fine. */
+NX.mtoDupCheck = (p, lines, meta) => {
+  const m = NX.mci(p), fp = NX.mtoFp(lines), k = NX.mtoSrcKey(meta);
+  const same = m.revs.find(r => r.fp && r.fp === fp);
+  if (same) return `These are exactly the same lines and quantities as MTO revision ${same.rev}${same.sname ? ' (' + same.sname + (same.srev ? ' Rev ' + same.srev : '') + ')' : ''}, uploaded ${same.d}. Nothing was added.`;
+  if (k && k.startsWith('doc:')) {
+    const prev = m.revs.filter(r => r.sk === k);
+    const dup = prev.find(r => sameRev(r.srev, meta.srev));
+    if (dup) return `The MTO of ${dup.sname} Rev ${dup.srev} is already in, as MTO revision ${dup.rev}. Upload the next revision of the document instead.`;
+    const last = prev[prev.length - 1];
+    if (last && meta.srev && NX.revCmp(meta.srev, last.srev) < 0) return `${last.sname} Rev ${last.srev} is already in. Rev ${meta.srev} is earlier and cannot replace it.`;
   }
-  if (full) for (const it of m.items) if (!it.gone && !seen.has(NX.mciKey(it))) d.gone.push({ it, from: it.qty, to: 0 });
+  return '';
+};
+NX.mtoDiff = (p, lines, full, meta) => {
+  meta = meta || {};
+  const m = NX.mci(p), k = NX.mtoSrcKey(meta), have = new Map(m.items.map(it => [NX.mciKey(it), it])), seen = new Set();
+  const d = { add: [], up: [], down: [], same: [], back: [], gone: [], key: k, replaced: 0 };
+  const rec = q => ({ q: r2(q), name: k ? meta.sname || meta.src || 'Batch' : 'Project MTO', srev: meta.srev || '', rev: meta.rev || '', d: meta.d || today() });
+  for (const o of lines) {
+    const key = NX.mciKey(o), it = have.get(key); seen.add(key);
+    if (!it) { d.add.push({ o, to: r2(o.qty), next: { [k]: rec(o.qty) } }); continue; }
+    const cur = { ...NX.mtoSrc(it) }, from = it.gone ? 0 : srcSum(cur), next = { ...cur };
+    if (k && cur[k]) d.replaced++;
+    if (!k && full) { for (const x in next) delete next[x]; }
+    if (k && meta.sup) delete next[''];
+    next[k] = rec(o.qty);
+    const to = srcSum(next), e = { it, o, from, to, next };
+    if (it.gone) d.back.push(e); else if (to > from) d.up.push(e); else if (to < from) d.down.push(e); else d.same.push(e);
+  }
+  for (const it of m.items) {
+    if (it.gone || seen.has(NX.mciKey(it))) continue;
+    const cur = NX.mtoSrc(it);
+    let next = null;
+    if (!k && full) next = {};
+    else if (k && cur[k]) { next = { ...cur }; delete next[k]; d.replaced++; }
+    if (!next) continue;
+    const from = srcSum(cur), to = srcSum(next), e = { it, o: null, from, to, next };
+    if (to <= 0) d.gone.push(e); else if (to < from) d.down.push(e);
+  }
   return d;
 };
 NX.mtoApply = (p, lines, full, meta) => {
-  const m = NX.mci(p), d = NX.mtoDiff(p, lines, full), rev = meta.rev, when = meta.d || today();
-  const upd = (it, o) => { for (const k of ['desc', 'size', 'spec', 'unit', 'disc', 'area']) if (o[k]) it[k] = o[k]; if (o.act) it.act = o.act; if (o.allow != null && Number.isFinite(o.allow)) it.allow = o.allow; if (o.code && !it.code) it.code = o.code; };
-  for (const { o } of d.add) NX.addMaterial(p, { ...o, disc: o.disc || 'Other', act: o.act || '', d: when }, rev);
-  for (const { it, o } of [...d.up, ...d.down, ...d.back]) { upd(it, o); it.qty = r2(o.qty); it.gone = false; it.hist.push({ rev, d: when, qty: it.qty }); }
-  for (const { it, o } of d.same) upd(it, o);
-  for (const { it } of d.gone) { it.gone = true; it.hist.push({ rev, d: when, qty: 0 }); }
-  m.revs.push({ id: 'mto-' + NX.uid(), rev, d: when, reason: meta.reason || '', note: meta.note || '', full: !!full, n: lines.length, add: d.add.length + d.back.length, up: d.up.length, down: d.down.length, gone: d.gone.length, file: meta.file || null });
+  const m = NX.mci(p), d = NX.mtoDiff(p, lines, full, meta), rev = meta.rev, when = meta.d || today();
+  const upd = (it, o) => { if (!o) return; for (const k of ['desc', 'size', 'spec', 'unit', 'disc', 'area']) if (o[k]) it[k] = o[k]; if (o.act) it.act = o.act; if (o.allow != null && Number.isFinite(o.allow)) it.allow = o.allow; if (o.code && !it.code) it.code = o.code; };
+  for (const { o, next } of d.add) { const it = NX.addMaterial(p, { ...o, disc: o.disc || 'Other', act: o.act || '', d: when }, rev); it.src = next; }
+  for (const { it, o, to, next } of [...d.up, ...d.down, ...d.back]) { upd(it, o); it.src = next; it.qty = to; it.gone = false; it.hist.push({ rev, d: when, qty: it.qty }); }
+  for (const { it, o, next } of d.same) { upd(it, o); it.src = next; }
+  for (const { it, next } of d.gone) { it.src = next; it.gone = true; it.hist.push({ rev, d: when, qty: 0 }); }
+  m.revs.push({ id: 'mto-' + NX.uid(), rev, d: when, reason: meta.reason || '', note: meta.note || '', full: !!full && !d.key, n: lines.length, add: d.add.length + d.back.length, up: d.up.length, down: d.down.length, gone: d.gone.length, file: meta.file || null,
+    sk: d.key, sname: d.key ? meta.sname || meta.src || '' : '', srev: meta.srev || '', doc: meta.doc || '', sup: !!meta.sup, fp: NX.mtoFp(lines) });
   return d;
 };
 NX.mciBase = p => { const m = NX.mci(p); const last = m.revs[m.revs.length - 1]; m.base = { rev: last ? last.rev : 'current', d: today(), q: Object.fromEntries(m.items.filter(it => !it.gone).map(it => [it.id, it.qty])) }; };
@@ -1458,7 +1504,7 @@ NX.toXLSX = (S, XLSX) => {
 NX.templateXLSX = (XLSX) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.templateRows()), 'Schedule'); return XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); };
 
 /* ---------- example project ---------- */
-NX.EXAMPLE_V = 7;
+NX.EXAMPLE_V = 8;
 NX.example = () => {
   const p = NX.newProject('Example: gas compression station expansion');
   const t0 = dn(today());
@@ -1617,6 +1663,13 @@ NX.example = () => {
     NX.mciBase(p); m.base.d = at(20);
     const ifc = M.filter(x => x[8] > 0).map(x => ({ code: x[0], desc: x[1], size: x[2], spec: x[3], unit: x[4], disc: x[5], act: byCode(x[6]), qty: x[8] }));
     NX.mtoApply(p, ifc, true, { rev: '1', d: at(95), reason: 'Design development', note: 'IFC isometrics and cable schedule' });
+    // later MTOs by source: a GA drawing (two revisions, the second replaces the first), a site top-up, and the foundation drawings
+    { const dId = no => p.docs.find(x => x.no === no).id, L = (...a) => a.map(([code, qty, o]) => ({ code, qty, ...(o || {}) }));
+      NX.mtoApply(p, L(['PIP-CS-8-STD', 36], ['PIP-CS-10-STD', 20], ['FLG-WN-8-300', 6], ['VLV-GATE-6-300', 2]), false, { rev: '2', d: at(97), reason: 'Document revision', note: 'Compressor area piping, take-off from the GA', doc: dId('PRJ-PIP-GA-1002'), sname: 'PRJ-PIP-GA-1002', srev: 'B' });
+      NX.mtoApply(p, L(['CON-E7018', 150], ['PIP-CS-8-STD', 12]), false, { rev: '3', d: at(100), reason: 'Top-up', note: 'Extra electrodes and pipe for field routing', src: 'Site top-up 1', sname: 'Site top-up 1' });
+      NX.mtoApply(p, L(['PIP-CS-8-STD', 40], ['PIP-CS-10-STD', 24], ['FLG-WN-8-300', 8]), false, { rev: '4', d: at(104), reason: 'Document revision', note: 'GA re-issued after client comments: gate valves moved to the main MTO', doc: dId('PRJ-PIP-GA-1002'), sname: 'PRJ-PIP-GA-1002', srev: 'C' });
+      NX.mtoApply(p, L(['REB-B500-16', 18.6, { desc: 'Rebar, deformed bar', size: '16 mm', spec: 'B500B', unit: 'MT', disc: 'Civil', act: byCode('C1010') }], ['REB-B500-12', 6.4, { desc: 'Rebar, deformed bar', size: '12 mm', spec: 'B500B', unit: 'MT', disc: 'Civil', act: byCode('C1010') }]), false,
+        { rev: '5', d: at(108), reason: 'Document revision', note: 'Foundation reinforcement schedule', doc: dId('PRJ-CIV-FD-6001'), sname: 'PRJ-CIV-FD-6001', srev: '0' }); }
     const id = c => m.items.find(it => it.code === c).id, rate = c => M.find(x => x[0] === c)[9];
     const ms = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { p: v[0] != null ? at(v[0]) : '', f: v[1] != null ? at(v[1]) : '', a: v[2] != null ? at(v[2]) : '' }]));
     const po = (no, supplier, d, lines, mso, rcv) => { const P = { id: 'po-' + NX.uid(), no, supplier, date: at(d), lines: lines.map(([c, q]) => ({ id: 'pl-' + NX.uid(), item: id(c), qty: q, rate: rate(c) })), ms: ms(mso), rcv: [], notes: '' };
