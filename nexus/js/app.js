@@ -299,7 +299,7 @@ const App = window.NXApp = {
     <div class="grp"><label class="chk"><input type="checkbox" id="nx-crit"> Critical only</label><label class="chk"><input type="checkbox" id="nx-est" checked> Estimate columns</label></div>
     <div class="grp"><input id="nx-q" type="search" placeholder="Find activity" aria-label="Find activity"></div>
     <div class="grp"><button class="btn" data-act="insp" title="Show or hide the details panel">Details panel</button><button class="btn" data-act="iox" title="Import a P6, MS Project, Excel or CSV schedule, or export this one">Import / export</button></div>
-    <div class="grp"><label class="lag" title="The date progress is measured to">Data date <input id="nx-status" type="date"></label><button class="btn" data-act="baseline">Set baseline</button><button class="btn" data-act="lock" id="nx-lockb">Lock</button></div>
+    <div class="grp"><label class="lag" title="The date progress is measured to">Data date <input id="nx-status" type="date"></label><label class="lag" title="How the finish of activities in progress is forecast">Forecast <select class="fc-sel" aria-label="Forecast remaining work from"><option value="plan">Planned rate</option><option value="rate">Actual rate</option></select></label><button class="btn" data-act="baseline">Set baseline</button><button class="btn" data-act="lock" id="nx-lockb">Lock</button></div>
   </div>
   <div id="nx-lockmsg" class="lockmsg" hidden>The schedule is locked. Progress can still be recorded; unlock it to change activities, dates, links or man-hours. <button class="btn" data-act="lock">Unlock</button></div>
   <div class="sbody">
@@ -344,6 +344,7 @@ const App = window.NXApp = {
     $('#nx-crit', R).addEventListener('change', e => { App.critOnly = e.target.checked; App.renderSchedule(); });
     $('#nx-est', R).addEventListener('change', e => { App.est = e.target.checked; App.renderSchedule(); });
     $('#nx-q', R).addEventListener('input', e => { App.q = e.target.value.trim().toLowerCase(); App.renderSchedule(); });
+    R.addEventListener('change', e => { const f = e.target.closest('.fc-sel'); if (!f) return; const v = f.value === 'rate' ? 'rate' : 'plan'; App.commit(p => { if ((p.fcMode || 'plan') === v) return false; p.fcMode = v; }, 'progress'); App.toast(v === 'rate' ? 'Forecasting remaining work at each activity’s actual rate' : 'Forecasting remaining work at the planned rate'); });
     $('#nx-status', R).addEventListener('change', e => { if (e.target.value) App.commit(p => { p.status = e.target.value; }, 'settings'); });
     R.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('dd-in') && e.target.value) App.commit(p => { p.status = e.target.value; }, 'settings'); });
     $('#nx-file', R).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) App.importFile(f); });
@@ -882,7 +883,7 @@ const App = window.NXApp = {
   renderSchedule() {
     App.closePick();
     const R = App.root, { p, S } = App;
-    $('#nx-status', R).value = p.status || '';
+    $('#nx-status', R).value = p.status || ''; $$('.fc-sel', R).forEach(o => { o.value = p.fcMode === 'rate' ? 'rate' : 'plan'; });
     $('#nx-lockmsg', R).hidden = !p.locked;
     $('#nx-lockb', R).textContent = p.locked ? 'Unlock' : 'Lock';
     $$('[data-zoom]', R).forEach(b => b.setAttribute('aria-pressed', b.dataset.zoom === App.zoom));
@@ -1030,7 +1031,9 @@ const App = window.NXApp = {
     const curN = mode === 'lib' ? allN.find(n => n.id === t.nlib) : null;
     const unit = t.unit || (curN && curN.r[1]) || 'unit';
     const nkids = leaf ? 0 : (() => { let c = 0; for (let j = i + 1; j < p.tasks.length && p.tasks[j].lvl > t.lvl; j++) if (!S.r[j].sum) c++; return c; })();
-    const statusBox = `<div class="wbox">Planned by status date: <b>${pct(plan)}</b> · Status: <b class="pst ${pst[1]}">${pst[0]}</b>${x.mh ? ` · Earned <b>${num(x.emh, 0)}</b> MH` : ''}</div>`;
+    const prate = q > 0 && x.dur ? q / x.dur : 0, arate = x.fcRate ? x.fcRate * (q > 0 ? q : 100) : 0, u = q > 0 ? esc(t.unit || '') : '%';
+    const fcLine = leaf && !ms && x.started && !x.done ? `<div class="wbox">Forecast finish <b>${esc(D(S.ef(i)))}</b> · ${x.fcRem ?? '?'} working days left at the ${p.fcMode === 'rate' && x.fcRate ? 'actual' : 'planned'} rate${arate ? ` · actual <b>${num(arate, 2)}</b> ${u}/day` : ''}${prate || (p.fcMode === 'rate' && x.dur) ? ` · planned ${num(q > 0 ? prate : 100 / x.dur, 2)} ${u}/day` : ''}</div>` : '';
+    const statusBox = fcLine + `<div class="wbox">Planned by status date: <b>${pct(plan)}</b> · Status: <b class="pst ${pst[1]}">${pst[0]}</b>${x.mh ? ` · Earned <b>${num(x.emh, 0)}</b> MH` : ''}</div>`;
     const effort = !leaf ? `<div class="wbox">Rolled up from ${nkids} activities: <b>${num(x.mh, 0)}</b> man-hours (<b>${(x.weight * 100).toFixed(2)}%</b> of the project), <b>${x.dur}</b> working days, <b>${pct(x.pct)}</b> complete.</div>`
       : ms ? '' : `<fieldset class="isec"><legend>Quantity &amp; man-hours</legend>
       <div class="f2"><label class="f">Unit of measure<input data-k="unit" value="${esc(t.unit || '')}" placeholder="m, m³, MT, each…" list="nx-units"></label>
@@ -1219,6 +1222,7 @@ const App = window.NXApp = {
           'Change the <b>Scope</b> in the sheet if the quantity changes.',
           'Set <b>Actual start</b> and <b>Actual finish</b> where needed. An actual finish completes the activity; for a milestone it is the date achieved.',
           'Everything entered updates the activities in the Scheduler: % complete, actual dates, Gantt bars and the forecast. Click an activity name to open it in the Scheduler.',
+          'Choose how activities in progress are forecast with <b>Forecast</b> (here or in the Scheduler toolbar): <b>Planned rate</b> finishes the remaining work at the planned duration; <b>Actual rate</b> finishes it at the rate achieved so far (progress ÷ working days since the actual start). The side panel shows the forecast finish, days left and both rates.',
           'Summary rows and the <b>Progress in period (weighted)</b> row show each period’s weighted progress. The cards at the top show overall progress, how many activities are measured by quantity, and the status date.'])}`],
       ['checks', 'Schedule check', `${ol([
           'Open the tab to run the checks: missing logic, leads and lags, hard constraints, high float, negative float, long durations, invalid dates, activities without man-hours, missed activities, baseline execution, critical path test, logic loops, and materials or documents that arrive after the activity needing them starts.',
@@ -1348,7 +1352,8 @@ const App = window.NXApp = {
       <div class="pc prc"><div class="seg" role="group" aria-label="Period">${[['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].map(([k, l]) => `<button class="btn${per === k ? ' on' : ''}" data-per="${k}" aria-pressed="${per === k}">${l}</button>`).join('')}</div>
         <div class="seg"><button class="btn" data-pmv="-1" aria-label="Earlier">‹</button><button class="btn" data-pmv="0" title="Back to the status date">Status date</button><button class="btn" data-pmv="1" aria-label="Later">›</button></div>
         <select id="pr-f" aria-label="Which activities">${[['all', 'All activities'], ['open', 'Not finished'], ['prog', 'In progress'], ['ns', 'Not started'], ['qty', 'Measured by quantity']].map(([k, l]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        <input type="search" id="pr-q" placeholder="Filter activities" value="${esc(App.pq || '')}"></div>
+        <input type="search" id="pr-q" placeholder="Filter activities" value="${esc(App.pq || '')}">
+        <label class="lag" title="How the finish of activities in progress is forecast">Forecast <select class="fc-sel" aria-label="Forecast remaining work from"><option value="plan">Planned rate</option><option value="rate"${p.fcMode === 'rate' ? ' selected' : ''}>Actual rate</option></select></label></div>
       <p class="pinfo">Everything entered here updates the activities in the Scheduler: % complete, actual dates, bars and the forecast. Type the quantity done in each ${per === 'day' ? 'day' : per === 'week' ? 'week' : 'month'} (percent points where there is no scope quantity). Progress = quantity done ÷ scope quantity, and each activity counts by its <b>weight</b> (its share of total man-hours). Entering a ${per === 'day' ? 'day' : per === 'week' ? 'week' : 'month'} replaces any entries already inside it.</p>
       <div class="scroll prs"><table class="tbl prg"><thead><tr><th>WBS</th><th>Activity</th><th class="pdiv">Unit</th><th class="r">Scope</th><th class="r">Weight %</th><th class="r">Done to date</th><th class="r">%</th><th class="pad">Actual start</th><th class="pad">Actual finish</th>${P.map(pr => `<th class="pq${isCur(pr) ? ' cur' : ''}">${lab(pr)}</th>`).join('')}</tr></thead>
       <tbody>${rows || `<tr><td colspan="${9 + N}" class="empty">No activities match.</td></tr>`}</tbody>

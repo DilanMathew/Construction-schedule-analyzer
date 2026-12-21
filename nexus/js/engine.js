@@ -987,7 +987,16 @@ NX.schedule = (p) => {
     if (x.started && x.as) {
       es = cal.idx(dn(x.as));
       if (x.done) ef = x.af ? cal.idx(dn(x.af)) + (x.dur ? 1 : 0) : fwd(k, es, x.dur).e;
-      else ef = Math.max(es + 1, fwd(k, statusIdx ?? es, Math.ceil(x.dur * (1 - x.pct))).e);
+      else {
+        let rem = Math.ceil(x.dur * (1 - x.pct));
+        // actual-rate forecast: remaining work at the rate achieved so far (working days from actual start to the status date)
+        if (p.fcMode === 'rate' && statusIdx != null && x.pct > 0 && statusIdx > es) {
+          let wd = 0; for (let j = es; j < statusIdx; j++) if (wk(k, j)) wd++;
+          if (wd > 0) { x.fcRate = x.pct / wd; rem = Math.min(3650, Math.ceil((1 - x.pct) / x.fcRate)); }
+        }
+        x.fcRem = rem;
+        ef = Math.max(es + 1, fwd(k, statusIdx ?? es, rem).e);
+      }
       if (ef < es) ef = es;
     } else {
       if (statusIdx != null && hasProgress && es < statusIdx) es = statusIdx;
