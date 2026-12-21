@@ -1458,7 +1458,7 @@ NX.toXLSX = (S, XLSX) => {
 NX.templateXLSX = (XLSX) => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(NX.templateRows()), 'Schedule'); return XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); };
 
 /* ---------- example project ---------- */
-NX.EXAMPLE_V = 6;
+NX.EXAMPLE_V = 7;
 NX.example = () => {
   const p = NX.newProject('Example: gas compression station expansion');
   const t0 = dn(today());
@@ -1557,11 +1557,11 @@ NX.example = () => {
     .forEach(([desc, cat, supplier, qty, rate, basis, a, b, mc, dc]) => NX.addEquip(p, { desc, cat, supplier, qty, rate, basis, mob: at(a), demob: at(b), mobCost: mc, demobCost: dc, added: p.start }));
   const tk = re => (p.tasks.find(t => !t.sum && re.test(t.name)) || {}).id || '';
   [['PRJ-PRO-PFD-001', 'Process flow diagram, tie-in package', 'Process', 'Drawing', [['A', 'IFR', -20], ['B', 'IFA', -5], ['0', 'AFC', 10]], ''],
-   ['PRJ-PIP-ISO-1001', 'Piping isometrics, area 100', 'Piping', 'Drawing', [['A', 'IFR', 10], ['0', 'IFC', 40]], /pip|spool/i],
+   ['PRJ-PIP-ISO-1001', 'Piping isometrics, area 100', 'Piping', 'Drawing', [['A', 'IFR', 10], ['0', 'IFC', 40]], /pipe erection/i],
    ['PRJ-PIP-SPC-001', 'Piping material specification', 'Piping', 'Specification', [['0', 'AFC', -10]], ''],
    ['PRJ-STR-GA-2001', 'Pipe rack general arrangement', 'Structural', 'Drawing', [['A', 'IFR', 0], ['B', 'IFC', 25]], /steel|rack/i],
-   ['PRJ-ELE-SLD-3001', 'Single line diagram', 'Electrical', 'Drawing', [['A', 'IFR', 30]], /electr|cabl/i],
-   ['PRJ-INS-IDX-4001', 'Instrument index', 'Instrumentation', 'Document', [['A', 'IFR', 35], ['B', 'IFA', 60]], /instr/i],
+   ['PRJ-ELE-SLD-3001', 'Single line diagram', 'Electrical', 'Drawing', [['A', 'IFR', 30]], /cable tray/i],
+   ['PRJ-INS-IDX-4001', 'Instrument index', 'Instrumentation', 'Document', [['A', 'IFR', 35], ['B', 'IFA', 60]], /field instrument/i],
    ['PRJ-QA-ITP-001', 'Inspection and test plan, piping', 'QA/QC', 'Procedure', [['0', 'IFC', 5]], /hydro|test/i],
    ['PRJ-HSE-PLN-001', 'Lifting plan, 100 t crawler crane', 'HSE', 'Procedure', [['A', 'IFR', 12], ['0', 'IFC', 20]], /lift|steel|erect/i]]
     .forEach(([no, title, disc, type, revs, re]) => { const d = NX.addDoc(p, { no, title, disc, type, act: re ? tk(re) : '', added: p.start }); d.revs = revs.map(([rev, status, k]) => ({ rev, status, date: at(Math.max(0, k)), note: '' })); });
@@ -1574,6 +1574,24 @@ NX.example = () => {
    ['PRJ-MEC-DS-5001', 'Compressor package datasheets', 'Mechanical', 'Vendor document', 'Vendor', [['A', 'IFR', 100], ['0', 'AFC', 135]], /set compressor/i, 20, 15],
    ['PRJ-INS-LD-4002', 'Instrument loop diagrams', 'Instrumentation', 'Drawing', 'In-house engineering', [['A', 'IFR', 130], ['B', 'IFA', 150], ['0', 'IFC', 170]], /loop/i, 15, 10]]
     .forEach(([no, title, disc, type, orig, list, re, prep, rv]) => { const d = NX.addDoc(p, { no, title, disc, type, act: tk(re), added: p.start }); Object.assign(d, { orig, prep, rv, plan: [] }); planAdd(no, list); });
+  // documents with several revisions, some issued late, some re-issued after comments, some still in progress (planned day, issued day or null)
+  const dciProg = [];
+  [['PRJ-PIP-GA-1002', 'Piping general arrangement, compressor area', 'Piping', 'Drawing', 'In-house engineering', 15, 10, /pipe erection/i,
+     [['A', 'IFR', 30, 32], ['B', 'IFA', 55, 58], ['C', 'IFA', 75, 84, 'Re-issued for approval after client comments'], ['0', 'IFC', 104, null, 60]]],
+   ['PRJ-CIV-FD-6001', 'Compressor foundation drawings', 'Civil', 'Drawing', 'In-house engineering', 12, 8, /concrete pour/i,
+     [['A', 'IFR', 20, 20], ['0', 'IFC', 45, 47], ['1', 'IFC', 125, null, 30, 'Revised for final vendor loads']]],
+   ['PRJ-PRO-HAZ-001', 'HAZOP close-out report', 'Process', 'Report', 'In-house engineering', 10, 10, /run-in/i,
+     [['A', 'IFR', 40, 41], ['B', 'IFA', 95, null], ['0', 'AFC', 140, null]]],
+   ['PRJ-MEC-VD-5002', 'Compressor vendor GA and foundation loads', 'Mechanical', 'Vendor document', 'Vendor', 20, 15, /set compressor/i,
+     [['A', 'IFR', 60, 66], ['B', 'IFA', 90, 90], ['0', 'AFC', 118, null, 50]]],
+   ['PRJ-INS-DS-4003', 'Instrument datasheets', 'Instrumentation', 'Datasheet', 'In-house engineering', 15, 10, /field instrument/i,
+     [['A', 'IFR', 108, null, 20], ['B', 'IFA', 130, null], ['0', 'IFC', 150, null]]]]
+    .forEach(([no, title, disc, type, orig, prep, rv, re, list]) => {
+      const d = NX.addDoc(p, { no, title, disc, type, act: tk(re), added: p.start });
+      Object.assign(d, { orig, prep, rv, plan: list.map(([rev, status, pk]) => ({ rev, status, pd: at(pk) })),
+        revs: list.filter(x => x[3] != null).map(([rev, status, , ik, , note]) => ({ rev, status, date: at(ik), note: note || '' })) });
+      for (const [rev, , , ik, pc, note] of list) if (ik == null && pc) dciProg.push([no, rev, pc, note]);
+    });
   // material control: base MTO, an IFC revision, purchase orders and some receipts
   {
     const byCode = c => (p.tasks.find(t => t.code === c) || {}).id || '';
@@ -1660,6 +1678,18 @@ NX.example = () => {
      ['Sam Osei', 'HSE Officer', 'HSE', 'HSE Manager', C], ['Ivan Horvat', 'Welding Inspector', 'QA/QC', 'QA/QC Manager', C], ['Mei Tanaka', 'Commissioning Engineer', 'Commissioning', 'Commissioning Manager', C]]
       .forEach(([name, role, dept, up, company]) => { by[role] = NX.orgAdd(p, { name, role, dept, company, parent: up ? by[up].id : '', email: name.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com' }); });
   }
+  // deliverables block in the Scheduler: one activity per revision, linked in sequence and to the activity that needs the document
+  NX.dciPlanSchedule(p);
+  for (const [no, rev, pc, note] of dciProg) {
+    const d = p.docs.find(x => x.no === no), e = d.plan.find(x => x.rev === rev), t = e && p.tasks.find(x => x.id === e.tid); if (!t) continue;
+    t.as = at(100); t.rec = [{ d: at(104), v: Math.round(pc / 2), ah: '' }, { d: at(110), v: pc - Math.round(pc / 2), ah: '' }];
+    if (note) t.notes = note;
+  }
+  // issued revisions took their preparation or review time before the issue date
+  for (const t of p.tasks) if (t.dciDoc && t.af && t.as === t.af) t.as = ds(dn(t.af) - Math.max(1, Math.round((+t.dur || 1) * 7 / 5) - 1));
+  { const S1 = NX.schedule(p); p.tasks.forEach((t, i) => { if (S1.r[i].sum || p.baseline[t.id] || !t.dciDoc) return;
+      const d = p.docs.find(x => x.id === t.dciDoc), e = d && d.plan.find(x => x.tid === t.id), f = e && e.pd ? e.pd : ds(S1.ef(i));
+      p.baseline[t.id] = { s: ds(dn(f) - Math.max(0, Math.round(S1.r[i].dur * 7 / 5) - 1)), f, d: S1.r[i].dur }; }); }
   NX.wfStarter(p);
   p.exv = NX.EXAMPLE_V;
   p.deadline = ds(NX.schedule(p).finishDate);
