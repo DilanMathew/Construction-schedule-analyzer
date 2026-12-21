@@ -1243,9 +1243,11 @@ const App = window.NXApp = {
           'For activities without a quantity: set the <b>% complete</b>.',
           'The panel shows planned % by the status date, the status (ahead, on plan, behind) and earned man-hours.'])}`],
       ['progress', 'Progress', `${ol([
-          'Set the <b>Progress date</b>.',
-          'For each activity enter the quantity done this period (or percent points if it has no quantity) and, if known, the actual man-hours.',
-          'Click <b>Save progress</b>. <b>Show finished</b> lists completed activities; the history button lists and removes entries.'])}`],
+          'Choose <b>Daily</b>, <b>Weekly</b> or <b>Monthly</b>. The period holding the status date is highlighted; ‹ and › show earlier or later periods, <b>Status date</b> comes back.',
+          'Narrow the list with the activity filter (All, Not finished, In progress, Not started, Measured by quantity) or by typing in <b>Filter activities</b>.',
+          'Type the quantity done in each period (percent points where there is no scope quantity). Enter or ↓ moves down; ↑ moves up. Entering a period replaces any entries already inside it; clearing it removes them.',
+          'Change the <b>Scope</b> in the sheet if the quantity changes.',
+          'Summary rows and the <b>Progress in period (weighted)</b> row show each period’s weighted progress. The cards at the top show overall progress, how many activities are measured by quantity, and the status date.'])}`],
       ['checks', 'Schedule check', `${ol([
           'Open the tab to run the checks: missing logic, leads and lags, hard constraints, high float, negative float, long durations, invalid dates, activities without man-hours, missed activities, baseline execution, critical path test, logic loops, and materials or documents that arrive after the activity needing them starts.',
           'Click an activity code in a check to go to it in the Scheduler and fix it.'])}`],
@@ -1329,35 +1331,93 @@ const App = window.NXApp = {
   /* ---------- progress entry ---------- */
   renderProgress() {
     const el = $('[data-pane=progress]', App.root), { p, S } = App;
-    const d = App.pdate || p.status || NX.today();
-    const rows = p.tasks.map((t, i) => [t, S.r[i], i]).filter(([t, x]) => !x.sum);
-    el.innerHTML = `<div class="ph"><div><h2>Record progress</h2><p class="hint">Enter the quantity installed in the period (or percent points for activities without a quantity), and optionally the man-hours actually spent. Earned man-hours and weighted progress update at once.</p></div>
-      <div class="pc"><label>Progress date <input type="date" id="nx-pd" value="${esc(d)}"></label><button class="btn pri" id="nx-psave">Save progress</button><label class="chk"><input type="checkbox" id="nx-pall" ${App.pall ? 'checked' : ''}> Show finished</label></div></div>
-      <div class="scroll"><table class="tbl prog"><thead><tr><th>Code</th><th>Activity</th><th class="r">Planned qty</th><th>Unit</th><th class="r">To date</th><th class="r">%</th><th>Progress bar</th><th class="r">This period</th><th class="r">Actual MH</th><th>History</th></tr></thead><tbody>
-      ${rows.filter(([t, x]) => App.pall || !x.done).map(([t, x, i]) => {
-        const q = +t.qty || 0; const td = (t.rec || []).reduce((s, r) => s + (+r.v || 0), 0);
-        return `<tr data-id="${esc(t.id)}"><td>${esc(t.code)}</td><td>${esc(t.name)}</td><td class="r">${q ? num(q, 2) : ''}</td><td>${q ? esc(t.unit) : '% points'}</td><td class="r">${num(td, 2)}</td><td class="r">${(x.pct * 100).toFixed(0)}%</td>
-        <td><div class="pbar"><i style="width:${Math.round(x.pct * 100)}%"></i></div></td>
-        <td class="r"><input class="pin" data-k="v" inputmode="decimal" aria-label="Progress this period for ${esc(t.code)}"></td><td class="r"><input class="pin" data-k="ah" inputmode="decimal" aria-label="Actual man-hours for ${esc(t.code)}"></td>
-        <td><button class="btn sm" data-h="${esc(t.id)}">${(t.rec || []).length} entries</button></td></tr>`;
-      }).join('') || '<tr><td colspan="10" class="empty">Every activity is finished. Tick "Show finished" to see them.</td></tr>'}</tbody></table></div>`;
-    $('#nx-pd', el).addEventListener('change', e => { App.pdate = e.target.value; });
-    $('#nx-pall', el).addEventListener('change', e => { App.pall = e.target.checked; App.renderProgress(); });
-    $('#nx-psave', el).addEventListener('click', () => {
-      const date = $('#nx-pd', el).value; if (!date) return App.toast('Pick a progress date');
-      const ent = $$('tr[data-id]', el).map(tr => ({ id: tr.dataset.id, v: tr.querySelector('[data-k=v]').value.trim(), ah: tr.querySelector('[data-k=ah]').value.trim() })).filter(x => x.v !== '' || x.ah !== '');
-      if (!ent.length) return App.toast('Nothing entered yet');
-      App.commit(p => { for (const x of ent) { const t = p.tasks.find(o => o.id === x.id); t.rec = t.rec || []; t.rec.push({ d: date, v: parseFloat(x.v) || 0, ah: x.ah === '' ? '' : parseFloat(x.ah) || 0 }); }
-        if (NX.dn(date) > NX.dn(p.status)) p.status = date; }, 'progress');
-      App.toast(`Saved progress for ${ent.length} activit${ent.length > 1 ? 'ies' : 'y'}`);
-    });
-    el.querySelector('tbody').addEventListener('click', e => {
-      const b = e.target.closest('[data-h]'); if (!b) return;
-      const t = p.tasks.find(o => o.id === b.dataset.h);
-      const html = `<table class="tbl"><thead><tr><th>Date</th><th class="r">${t.qty ? esc(t.unit || 'Qty') : '% points'}</th><th class="r">Actual MH</th><th></th></tr></thead><tbody>${(t.rec || []).map((r, k) => `<tr><td>${esc(D(r.d))}</td><td class="r">${num(r.v, 2)}</td><td class="r">${r.ah === '' || r.ah == null ? '' : num(r.ah)}</td><td><button type="button" class="btn sm danger" data-rk="${k}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4">No entries.</td></tr>'}</tbody></table>`;
-      const d = App.dialog(`${t.code} progress history`, html, []);
-      d.querySelector('tbody').addEventListener('click', ev => { const rb = ev.target.closest('[data-rk]'); if (!rb) return; App.commit(p => { p.tasks.find(o => o.id === t.id).rec.splice(+rb.dataset.rk, 1); }, 'progress'); d.close(); });
-    });
+    const per = App.pper || 'week', DAY = 86400000;
+    const dn = NX.dn, ds = NX.ds, dow = d => new Date(d * DAY).getUTCDay();
+    const status = dn(p.status) ?? dn(NX.today());
+    const pStart = d => per === 'day' ? d : per === 'week' ? d - ((dow(d) + 6) % 7) : (() => { const x = new Date(d * DAY); return Math.floor(Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), 1) / DAY); })();
+    const pNext = d => per === 'day' ? d + 1 : per === 'week' ? d + 7 : (() => { const x = new Date(d * DAY); return Math.floor(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 1) / DAY); })();
+    const pPrev = d => per === 'day' ? d - 1 : per === 'week' ? d - 7 : (() => { const x = new Date(d * DAY); return Math.floor(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() - 1, 1) / DAY); })();
+    const N = per === 'day' ? 14 : per === 'week' ? 8 : 6;
+    // the window ends one period after the status date's period, moved by the arrows
+    let end = pNext(pNext(pStart(status))); for (let k = 0; k < Math.abs(App.poff || 0); k++) end = (App.poff > 0 ? pNext : pPrev)(end);
+    const P = []; { let s0 = end; for (let k = 0; k < N; k++) { const s1 = pPrev(s0); P.unshift([s1, s0 - 1]); s0 = s1; } }
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const lab = ([a]) => { const x = new Date(a * DAY), dd = x.getUTCDate(), mm = MON[x.getUTCMonth()]; return per === 'day' ? `${WD[x.getUTCDay()]} <b>${dd}</b> ${mm}` : per === 'week' ? `Week of <b>${dd}</b> ${mm}` : `<b>${mm}</b> ${String(x.getUTCFullYear()).slice(2)}`; };
+    const isCur = ([a, b]) => status >= a && status <= b;
+    const inP = (r, [a, b]) => { const d = dn(r.d); return d != null && d >= a && d <= b; };
+    const leaves = p.tasks.map((t, i) => i).filter(i => !S.r[i].sum && p.tasks[i].type !== 'milestone');
+    const byQty = leaves.filter(i => +p.tasks[i].qty > 0).length;
+    const f = App.pf || 'all', q = (App.pq || '').toLowerCase();
+    const keep = i => { const t = p.tasks[i], x = S.r[i]; if (q && !(t.name + ' ' + t.code).toLowerCase().includes(q)) return false;
+      return f === 'all' || (f === 'open' && !x.done) || (f === 'prog' && x.pct > 0 && !x.done) || (f === 'ns' && x.pct <= 0) || (f === 'qty' && +t.qty > 0); };
+    // rows: leaves that pass the filter, with their summaries
+    const show = new Set(); p.tasks.forEach((t, i) => { if (S.r[i].sum || t.type === 'milestone' || !keep(i)) return; show.add(i); let lv = t.lvl; for (let j = i - 1; j >= 0 && lv > 0; j--) if (p.tasks[j].lvl < lv) { show.add(j); lv = p.tasks[j].lvl; } });
+    const kids = i => { const o = []; for (let j = i + 1; j < p.tasks.length && p.tasks[j].lvl > p.tasks[i].lvl; j++) if (!S.r[j].sum && p.tasks[j].type !== 'milestone') o.push(j); return o; };
+    const frac = (t, pr) => { const full = +t.qty > 0 ? +t.qty : 100; return (t.rec || []).filter(r => inP(r, pr)).reduce((s, r) => s + (+r.v || 0), 0) / full; };
+    const wt = i => S.r[i].weight || 0;
+    const pctCell = v => `<td class="r pp"><span class="ppill" style="--w:${Math.max(0, Math.min(100, v * 100))}%">${(v * 100).toFixed(1)}</span></td>`;
+    const wfmt = v => v ? (v * 100).toFixed(2) + '%' : '';
+    const rows = p.tasks.map((t, i) => [t, i]).filter(([, i]) => show.has(i)).map(([t, i]) => {
+      const x = S.r[i];
+      if (x.sum) { const k = kids(i); return `<tr class="psum l${Math.min(t.lvl, 4)}"><td class="pw">${esc(S.st.wbs[i])}</td><td class="pn">${esc(t.name)}</td><td class="pdiv"></td><td></td><td class="r"><b>${(k.reduce((s1, j) => s1 + wt(j), 0) * 100).toFixed(2)}</b></td><td></td>${pctCell(x.pct)}${P.map(pr => `<td class="r pq${isCur(pr) ? ' cur' : ''}">${wfmt(k.reduce((s, j) => s + wt(j) * frac(p.tasks[j], pr), 0))}</td>`).join('')}</tr>`; }
+      const qd = +t.qty > 0, done = NX.pctAt(t, status) * (qd ? +t.qty : 100);
+      return `<tr data-id="${esc(t.id)}" class="l${Math.min(t.lvl, 4)}"><td class="pw">${esc(S.st.wbs[i])}</td><td class="pn">${esc(t.name)}</td><td class="pdiv">${qd ? esc(t.unit || '') : '<span class="mute">%</span>'}</td>
+        <td class="r"><input class="pin ps" data-scope type="number" min="0" step="any" value="${qd ? esc(t.qty) : ''}" aria-label="Scope quantity for ${esc(t.name)}"></td>
+        <td class="r mute">${(x.weight * 100).toFixed(2)}</td><td class="r mute">${qd ? num(done, 2) : '–'}</td>${pctCell(x.pct)}
+        ${P.map((pr, k) => { const v = (t.rec || []).filter(r => inP(r, pr)).reduce((s, r) => s + (+r.v || 0), 0); return `<td class="pq${isCur(pr) ? ' cur' : ''}"><input class="pin" data-pk="${k}" type="number" step="any" value="${v ? Math.round(v * 1000) / 1000 : ''}" placeholder="${qd ? '' : '%'}" aria-label="${esc(t.name)}, ${lab(pr).replace(/<[^>]+>/g, '')}"></td>`; }).join('')}</tr>`;
+    }).join('');
+    const foot = P.map(pr => leaves.reduce((s, j) => s + wt(j) * frac(p.tasks[j], pr), 0));
+    el.innerHTML = `<div class="ph prh"><div><span class="eyebrow">Progress entry</span><h2 class="grad">Quantities installed</h2></div>
+      <div class="pk3"><div class="pkc k1"><span>Overall progress</span><b>${(S.overall * 100).toFixed(1)}%</b></div><div class="pkc k2"><span>Measured by quantity</span><b>${byQty} of ${leaves.length}</b></div><div class="pkc k3"><span>Status date</span><b>${esc(D(p.status || NX.today()))}</b></div></div></div>
+      <div class="pc prc"><div class="seg" role="group" aria-label="Period">${[['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].map(([k, l]) => `<button class="btn${per === k ? ' on' : ''}" data-per="${k}" aria-pressed="${per === k}">${l}</button>`).join('')}</div>
+        <div class="seg"><button class="btn" data-pmv="-1" aria-label="Earlier">‹</button><button class="btn" data-pmv="0" title="Back to the status date">Status date</button><button class="btn" data-pmv="1" aria-label="Later">›</button></div>
+        <select id="pr-f" aria-label="Which activities">${[['all', 'All activities'], ['open', 'Not finished'], ['prog', 'In progress'], ['ns', 'Not started'], ['qty', 'Measured by quantity']].map(([k, l]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <input type="search" id="pr-q" placeholder="Filter activities" value="${esc(App.pq || '')}"></div>
+      <p class="pinfo">Type the quantity done in each ${per === 'day' ? 'day' : per === 'week' ? 'week' : 'month'} (percent points where there is no scope quantity). Progress = quantity done ÷ scope quantity, and each activity counts by its <b>weight</b> (its share of total man-hours). Entering a ${per === 'day' ? 'day' : per === 'week' ? 'week' : 'month'} replaces any entries already inside it.</p>
+      <div class="scroll prs"><table class="tbl prg"><thead><tr><th>WBS</th><th>Activity</th><th class="pdiv">Unit</th><th class="r">Scope</th><th class="r">Weight %</th><th class="r">Done to date</th><th class="r">%</th>${P.map(pr => `<th class="pq${isCur(pr) ? ' cur' : ''}">${lab(pr)}</th>`).join('')}</tr></thead>
+      <tbody>${rows || `<tr><td colspan="${7 + N}" class="empty">No activities match.</td></tr>`}</tbody>
+      <tfoot><tr><td></td><td><b>Progress in period (weighted)</b></td><td class="pdiv"></td><td></td><td></td><td></td><td></td>${foot.map((v, k) => `<td class="r pq${isCur(P[k]) ? ' cur' : ''}"><b>${v ? (v * 100).toFixed(2) + '%' : '–'}</b></td>`).join('')}</tr></tfoot></table></div>`;
+    el.onclick = e => {
+      const b1 = e.target.closest('[data-per]'); if (b1) { App.pper = b1.dataset.per; App.poff = 0; App._psl = null; return App.renderProgress(); }
+      const b2 = e.target.closest('[data-pmv]'); if (b2) { App.poff = +b2.dataset.pmv ? (App.poff || 0) + +b2.dataset.pmv : 0; App._psl = null; return App.renderProgress(); }
+    };
+    $('#pr-f', el).onchange = e => { App.pf = e.target.value; App.renderProgress(); };
+    $('#pr-q', el).oninput = e => { App.pq = e.target.value; const pos = e.target.selectionStart; App.renderProgress(); const n = $('#pr-q', el); n.focus(); n.setSelectionRange(pos, pos); };
+    const tb = $('tbody', el);
+    const refocus = (id, sel) => { const n = $(`tr[data-id="${id}"] ${sel}`, el); if (n) { n.focus(); n.select && n.select(); } };
+    tb.onchange = e => {
+      const inp = e.target, tr = inp.closest('tr[data-id]'); if (!tr) return;
+      const id = tr.dataset.id, v = inp.value.trim();
+      if (inp.dataset.scope != null) {
+        if (v !== '' && !(+v >= 0)) return App.toast('Enter a quantity of 0 or more');
+        App.commit(pp => { const t = pp.tasks.find(o => o.id === id); if (String(+v || '') === String(+t.qty || '')) return false; t.qty = +v || 0; });
+        return;
+      }
+      const pr = P[+inp.dataset.pk]; if (!pr) return;
+      if (v !== '' && !Number.isFinite(+v)) return App.toast('Enter a number');
+      const t0 = p.tasks.find(o => o.id === id);
+      if (!(+t0.qty > 0) && v !== '' && +v > 100) return App.toast('Enter percent points up to 100');
+      // the entry is dated at the status date when it falls in this period, else at the period's end
+      const d = status >= pr[0] && status <= pr[1] ? status : pr[1];
+      App.commit(pp => {
+        const t = pp.tasks.find(o => o.id === id);
+        t.rec = (t.rec || []).filter(r => !inP(r, pr));
+        if (v !== '' && +v) t.rec.push({ d: ds(d), v: +v, ah: '' });
+        t.rec.sort((a1, b1) => dn(a1.d) - dn(b1.d));
+        if (d > (dn(pp.status) ?? -Infinity)) { pp.status = ds(d); App.toast('Status date moved to ' + D(ds(d))); }
+      }, 'progress');
+      App._pfocus = [id, inp.dataset.pk];
+    };
+    tb.onkeydown = e => {
+      if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const inp = e.target.closest('input'); if (!inp) return;
+      e.preventDefault();
+      const trs = $$('tr[data-id]', tb), k = trs.indexOf(inp.closest('tr')), nx = trs[k + (e.key === 'ArrowUp' ? -1 : 1)];
+      const key = inp.dataset.scope != null ? '[data-scope]' : `[data-pk="${inp.dataset.pk}"]`;
+      if (nx) { const id = nx.dataset.id; inp.blur(); setTimeout(() => refocus(id, key), 0); } else inp.blur();
+    };
+    if (App._pfocus) { const [id, pk] = App._pfocus; App._pfocus = null; if (!el.contains(document.activeElement)) refocus(id, `[data-pk="${+pk + 1}"]`); }
+    { const sc = $('.prs', el), c = $('th.pq.cur', el); if (sc) { if (App._psl) { sc.scrollLeft = App._psl[0]; sc.scrollTop = App._psl[1]; } else if (c) sc.scrollLeft = Math.max(0, c.offsetLeft - sc.clientWidth + c.offsetWidth + 40); sc.onscroll = () => { App._psl = [sc.scrollLeft, sc.scrollTop]; }; } }
   },
 
   /* ---------- project calendars ---------- */
