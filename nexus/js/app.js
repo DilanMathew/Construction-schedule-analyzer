@@ -1705,7 +1705,7 @@ const App = window.NXApp = {
     const fieldSel = (k, i) => k === 'num' ? '<b>Running number</b>' : `<select data-pk="${i}" aria-label="Field of part ${i + 1}">${NX.NUM_FIELDS.map(([f, n]) => `<option value="${f}" ${f === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="custom" ${w.custom[k] ? 'selected' : ''}>Own field…</option></select>`;
     const draw = () => {
       const n = w.seg.length;
-      box.innerHTML = `<div class="numf"><div class="nhead"><label>Number of parts<input id="nm-n" type="number" min="1" max="10" value="${n}"></label><p class="isofmt mono" id="nm-ex">${esc(NX.isoExample(w))}</p><button type="button" class="btn sm" id="nm-iso">ISO 19650 format</button></div>
+      box.innerHTML = `<div class="numf"><div class="nhead"><label>Number of parts<input id="nm-n" type="number" min="1" max="10" value="${n}"></label><p class="isofmt mono" id="nm-ex">${esc(NX.isoExample(w))}</p></div>
         <table class="nparts"><thead><tr><th>Part</th><th>Field</th><th>Name / code</th><th>Code length</th><th></th></tr></thead><tbody>${w.seg.map((k, i) => `<tr>
           <td class="mute">${i + 1}</td><td>${fieldSel(k, i)}</td>
           <td>${k === 'project' ? `<input id="nm-proj" class="mono" value="${esc(w.project)}" maxlength="10" aria-label="Project code">` : w.custom[k] ? `<input data-cname="${k}" value="${esc(w.custom[k].name)}" placeholder="Field name, e.g. Area" aria-label="Name of part ${i + 1}">` : k === 'num' ? '<span class="mute">counts up per combination</span>' : `<span class="mute">${w[k].length} codes below</span>`}</td>
@@ -1740,7 +1740,6 @@ const App = window.NXApp = {
     box.addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
       sync();
-      if (t.id === 'nm-iso') { w.seg = [...NX.ISO_ORDER, 'num']; for (const k of NX.ISO_ORDER) if (k !== 'project') lists(k); return draw(); }
       if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv; [w.seg[i], w.seg[j]] = [w.seg[j], w.seg[i]]; return draw(); }
       if (t.dataset.del) { w[t.dataset.del].splice(+t.dataset.j, 1); return draw(); }
       if (t.dataset.addc) { const k = t.dataset.addc; w[k].push(['', '']); draw(); const r = box.querySelectorAll(`[data-ck="${k}"] [data-code]`); r[r.length - 1].focus(); }
