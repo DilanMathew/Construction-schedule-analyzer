@@ -189,13 +189,13 @@ const App = window.NXApp = {
     App.bind();
     const last = LS.get('nx.last', null);
     const p = last && Store.load(last);
-    if (p && !(p.example && p.exv !== NX.EXAMPLE_V)) App.open(p); else App.open(App.makeExample());
+    if (p && !(p.example && p.exv !== NX.EXAMPLE_V && !p.exEdited)) App.open(p); else App.open(App.makeExample());
     Store.connect();
     App.gate();
   },
   makeExample() {
     const old = Store.index().find(x => x.example);
-    if (old) Store.remove(old.id);
+    if (old) { const o = Store.load(old.id); if (o && o.exEdited) return o; Store.remove(old.id); }
     const p = NX.example(); p.example = true; Store.put(p, true); return p;
   },
   open(p) {
@@ -238,8 +238,8 @@ const App = window.NXApp = {
     const r = fn(App.p);
     if (r === false) return false;
     App.undo.push(before); if (App.undo.length > 60) App.undo.shift(); App.redo = [];
-    // DCI changes stay in the project they are made in, the example included
-    if (App.p.example && label !== 'dci') { App.p.example = false; App.p.id = NX.uid(); App.p.no = ''; setTimeout(() => { const u = App.me(); if (u) App.grant(x => x.id === u.id, App.p.id); }, 0); App.p.name = App.uniqName(App.p.name.replace(/^Example: (.)/, (m, c) => c.toUpperCase()) + ' (my copy)', App.p.id); LS.set('nx.last', App.p.id); App.toast('Saved as your own copy of the example'); }
+    // edits stay in the project they are made in, the example included; an edited example is kept when a newer one ships
+    if (App.p.example) App.p.exEdited = true;
     Store.put(App.p); App.recalc(); App.render(); return true;
   },
   doUndo(redo) {
@@ -251,7 +251,7 @@ const App = window.NXApp = {
   status() {
     const el = $('#nx-save', App.root); if (!el) return;
     const m = { ok: 'Saved to your account and this browser', error: 'Saved in this browser; account sync failed', off: 'Saved in this browser only', pending: 'Saved in this browser' };
-    el.textContent = App.p && App.p.example ? 'Example project: edits make your own copy' : m[Store.cloud] || m.off;
+    el.textContent = m[Store.cloud] || m.off;
   },
   toast(msg) {
     const t = $('#nx-toast', App.root); t.textContent = msg; t.classList.add('on');
@@ -778,7 +778,7 @@ const App = window.NXApp = {
       $('#nx-pbt', R).textContent = { settings: 'Create a new project or change this one', calendars: 'Calendars for this project', manpower: 'Labour and equipment for this project', schedule: 'Activities, logic and Gantt chart', progress: 'Record progress for this project', checks: 'Quality checks on this schedule', dash: 'Progress and performance of this project', norms: 'Apply man-hour norms to this project', dci: 'Drawings and documents for this project', mci: 'Materials, purchase orders and deliveries for this project', po: 'Purchase orders, vendors and expediting for this project', mid: 'Tag received material and issue it to site by drawing', org: 'Who is who on this project, from the top down', appr: 'Who approves what on this project, level by level' }[App.tab] || ''; }
     const bn = $('#nx-banner', R);
     bn.hidden = !p.example || App.tab !== 'schedule';
-    bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. Your edits save as your own copy. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
+    bn.innerHTML = p.example ? `<b>This is an example project</b> with made-up data, so you can see how Nexus works. <button class="btn" data-act="blank">Start my own project</button> <button class="btn" data-act="import">Import a file</button>` : '';
     App.status();
     ({ schedule: App.renderSchedule, progress: App.renderProgress, manpower: App.renderManpower, calendars: App.renderCalendars, dash: App.renderDash, checks: App.renderChecks, norms: App.renderNorms, dci: App.renderDci, mci: App.renderMci, po: App.renderPo, mid: App.renderMid, org: App.renderOrg, appr: App.renderAppr, settings: App.renderSettings })[App.tab]();
   },
