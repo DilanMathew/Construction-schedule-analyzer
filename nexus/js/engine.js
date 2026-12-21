@@ -183,7 +183,9 @@ NX.nextRev = r => {
   if (m) { const c = m[2]; return m[1] + (c === 'Z' ? 'AA' : c === 'z' ? 'aa' : String.fromCharCode(c.charCodeAt(0) + 1)); }
   return r + '.1';
 };
-/* ISO 19650 document numbers: Project-Originator-Volume-Level-Type-Role-Number (UK National Annex field codes). */
+/* Document numbers: the project's fields in its chosen order, then a running number. ISO 19650 order and codes are the default. */
+NX.NUM_FIELDS = [['project', 'Project code'], ['orig', 'Originator'], ['vol', 'Volume / system'], ['lvl', 'Level / location'], ['type', 'Type'], ['role', 'Discipline / role']];
+NX.ISO_ORDER = ['project', 'orig', 'vol', 'lvl', 'type', 'role'];
 NX.ISO_TYPES = [['DR', 'Drawing'], ['M3', '3D model'], ['SP', 'Specification'], ['CA', 'Calculation'], ['SH', 'Schedule'], ['RP', 'Report'], ['DS', 'Datasheet'], ['MS', 'Method statement'], ['PR', 'Programme'], ['SU', 'Survey'], ['HS', 'Health and safety'], ['BQ', 'Bill of quantities'], ['MI', 'Minutes'], ['CO', 'Correspondence'], ['PP', 'Presentation']];
 NX.ISO_ROLES = [['A', 'Architect'], ['C', 'Civil engineer'], ['E', 'Electrical engineer'], ['K', 'Client'], ['M', 'Mechanical engineer'], ['P', 'Public health engineer'], ['Q', 'Quantity surveyor'], ['S', 'Structural engineer'], ['W', 'Contractor'], ['X', 'Subcontractor'], ['Y', 'Specialist designer'], ['Z', 'General'], ['PR', 'Process'], ['PI', 'Piping'], ['IN', 'Instrumentation'], ['HS', 'HSE'], ['QA', 'QA/QC'], ['PM', 'Project management']];
 NX.ISO_TYPE_MAP = { Drawing: 'DR', Document: 'RP', Datasheet: 'DS', Specification: 'SP', Procedure: 'MS', Calculation: 'CA', Report: 'RP', 'Vendor document': 'DS', Other: 'RP' };
@@ -192,40 +194,52 @@ NX.ISO_ORIG_MAP = { 'In-house engineering': 'ENG', Vendor: 'VND', Subcontractor:
 NX.isoCfg = p => {
   const c = JSON.parse(JSON.stringify(p.dnum || {}));
   if (!c.project) c.project = String(p.no || '').trim() ? 'P' + String(p.no).trim() : 'PRJ';
-  if (!c.digits) c.digits = 6;
+  if (!Array.isArray(c.seg)) c.seg = NX.ISO_ORDER.slice();
+  if (!c.seg.includes('num')) c.seg.push('num');
+  c.custom = c.custom || {}; c.len = c.len || {};
+  c.digits = Math.max(1, +(c.len.num || c.digits || 6)); c.len.num = c.digits;
   if (!c.orig) c.orig = Object.entries(NX.ISO_ORIG_MAP).map(([l, k]) => [k, l]);
   if (!c.vol) c.vol = [['ZZ', 'All volumes / systems'], ['XX', 'No volume / system']];
   if (!c.lvl) c.lvl = [['ZZ', 'Multiple levels'], ['XX', 'No level'], ['00', 'Ground level']];
   if (!c.type) c.type = NX.ISO_TYPES.map(x => x.slice());
   if (!c.role) c.role = NX.ISO_ROLES.map(x => x.slice());
+  for (const k of c.seg) if (k !== 'project' && k !== 'num' && !Array.isArray(c[k])) c[k] = [['XX', 'None']];
   c.tmap = Object.assign({}, NX.ISO_TYPE_MAP, c.tmap); c.rmap = Object.assign({}, NX.ISO_ROLE_MAP, c.rmap); c.omap = Object.assign({}, NX.ISO_ORIG_MAP, c.omap);
   return c;
 };
 NX.isoOn = p => !!(p.dnum && p.dnum.on);
+NX.numName = (c, k) => k === 'num' ? 'Running number' : (NX.NUM_FIELDS.find(x => x[0] === k) || [])[1] || (c.custom[k] || {}).name || k;
+/* Fields the document's own data cannot set: chosen per document, or a column in the register file. */
+NX.numFree = c => c.seg.filter(k => !['project', 'orig', 'type', 'role', 'num'].includes(k));
 /* Default fields for a document from its originator, type and discipline. */
 NX.isoFields = (p, d) => {
-  const c = NX.isoCfg(p), has = (L, k) => L.some(x => x[0] === k), pick = (L, k) => has(L, k) ? k : (L[0] || [''])[0];
-  return { project: c.project, orig: pick(c.orig, c.omap[d.orig]), vol: pick(c.vol, 'ZZ'), lvl: pick(c.lvl, 'ZZ'), type: pick(c.type, c.tmap[d.type]), role: pick(c.role, c.rmap[d.disc]) };
+  const c = NX.isoCfg(p), has = (L, k) => L.some(x => x[0] === k), pick = (L, k) => has(L, k) ? k : (L[0] || [''])[0], f = {};
+  for (const k of c.seg) if (k !== 'num') f[k] = k === 'project' ? c.project : k === 'orig' ? pick(c.orig, c.omap[d.orig]) : k === 'type' ? pick(c.type, c.tmap[d.type]) : k === 'role' ? pick(c.role, c.rmap[d.disc]) : pick(c[k], 'ZZ');
+  return f;
 };
-NX.isoPrefix = f => [f.project, f.orig, f.vol, f.lvl, f.type, f.role].join('-');
-/* Next free number for these fields: one more than the highest used with the same prefix. */
+/* Next free running number for these fields: one more than the highest used with the same other parts. */
 NX.isoNext = (p, f, extra) => {
-  const c = NX.isoCfg(p), pre = NX.isoPrefix(f).toUpperCase() + '-';
-  const used = (p.docs || []).map(d => d.no).concat(extra || []).filter(n => String(n).toUpperCase().startsWith(pre)).map(n => +String(n).slice(pre.length) || 0);
-  return NX.isoPrefix(f) + '-' + String(Math.max(0, ...used) + 1).padStart(c.digits, '0');
+  const c = NX.isoCfg(p), ni = c.seg.indexOf('num'), up = x => String(x ?? '').toUpperCase();
+  const used = (p.docs || []).map(d => d.no).concat(extra || []).map(n => String(n).split('-'))
+    .filter(x => x.length === c.seg.length && c.seg.every((k, i) => k === 'num' ? /^\d+$/.test(x[i]) : up(x[i]) === up(f[k]))).map(x => +x[ni]);
+  return c.seg.map(k => k === 'num' ? String(Math.max(0, ...used) + 1).padStart(c.digits, '0') : f[k]).join('-');
 };
-/* '' when the number follows the project's ISO 19650 codes, otherwise the reason. */
+NX.isoExample = c => c.seg.map(k => k === 'project' ? c.project : k === 'num' ? '0'.repeat(c.digits - 1) + '1' : ((c[k] || [])[0] || ['?'])[0] || '?').join('-');
+/* '' when the number follows the project's format and codes, otherwise the reason. */
 NX.isoCheck = (p, no) => {
-  const c = NX.isoCfg(p), f = String(no || '').trim().split('-');
-  if (f.length !== 7) return 'Needs 7 fields: Project-Originator-Volume-Level-Type-Role-Number';
-  const chk = [['Project', [[c.project]]], ['Originator', c.orig], ['Volume', c.vol], ['Level', c.lvl], ['Type', c.type], ['Role', c.role]];
-  for (let i = 0; i < 6; i++) if (!chk[i][1].some(x => String(x[0]).toUpperCase() === f[i].toUpperCase())) return `${chk[i][0]} "${f[i]}" is not in the project's code list`;
-  if (!new RegExp('^\\d{' + c.digits + '}$').test(f[6])) return `Number "${f[6]}" should be ${c.digits} digits`;
+  const c = NX.isoCfg(p), f = String(no || '').trim().split('-'), n = c.seg.length;
+  if (f.length !== n) return `Needs ${n} part${n > 1 ? 's' : ''}: ${c.seg.map(k => NX.numName(c, k)).join(' - ')}`;
+  for (let i = 0; i < n; i++) {
+    const k = c.seg[i], nm = NX.numName(c, k);
+    if (k === 'num') { if (!new RegExp('^\\d{' + c.digits + '}$').test(f[i])) return `${nm} "${f[i]}" should be ${c.digits} digits`; continue; }
+    const L = k === 'project' ? [[c.project]] : c[k];
+    if (!L.some(x => String(x[0]).toUpperCase() === f[i].toUpperCase())) return `${nm} "${f[i]}" is not in the code list`;
+  }
   return '';
 };
 NX.isoCodeRows = p => {
-  const c = NX.isoCfg(p), L = [['Field', 'Code', 'Description'], ['Project', c.project, ''], ['Number', '0'.repeat(c.digits - 1) + '1', c.digits + ' digits']];
-  for (const [k, n] of [['orig', 'Originator'], ['vol', 'Volume / system'], ['lvl', 'Level / location'], ['type', 'Type'], ['role', 'Role']]) for (const [code, desc] of c[k]) L.push([n, code, desc]);
+  const c = NX.isoCfg(p), L = [['Field', 'Code', 'Description'], ['Format', NX.isoExample(c), '']];
+  for (const k of c.seg) { if (k === 'project') L.push(['Project code', c.project, '']); else if (k === 'num') L.push(['Running number', '0'.repeat(c.digits - 1) + '1', c.digits + ' digits']); else for (const [code, desc] of c[k]) L.push([NX.numName(c, k), code, desc]); }
   return L;
 };
 NX.dciLatest = d => (d.revs || [])[(d.revs || []).length - 1] || null;
@@ -405,21 +419,22 @@ NX.dciPlanSchedule = (p, o) => {
   return st;
 };
 /* Register upload: one row per document; matched by number. Revisions and files are never touched. */
-/* With ISO 19650 numbering on, the template has Volume and Level columns and a blank Document no. is numbered on import. */
+/* With automatic numbering on, the template has a column per free number field and a blank Document no. is numbered on import. */
 NX.dciTemplateRows = p => {
-  const iso = NX.isoOn(p), ex = (no, vl) => iso ? [no, ...vl] : [no];
-  const H = [...ex('Document no.', ['Volume / system', 'Level / location']), 'Title', 'Discipline', 'Type', 'Originator', 'Revision plan', 'Prep days', 'Review days', 'Planned first issue', 'Needed by activity', 'Remarks'];
-  const vl = no => { if (NX.isoCheck(p, no)) return ['', '']; const f = no.split('-'); return [f[2], f[3]]; };
+  const iso = NX.isoOn(p), cf = NX.isoCfg(p), fr = iso ? NX.numFree(cf) : [], ex = (no, vl) => [no, ...vl];
+  const H = [...ex('Document no.', fr.map(k => NX.numName(cf, k))), 'Title', 'Discipline', 'Type', 'Originator', 'Revision plan', 'Prep days', 'Review days', 'Planned first issue', 'Needed by activity', 'Remarks'];
+  const vl = no => { const f = String(no).split('-'); return NX.isoCheck(p, no) ? fr.map(() => '') : fr.map(k => f[cf.seg.indexOf(k)]); };
   return [H, ...((p.docs || []).length ? p.docs.map(d => { NX.dciNorm(d); const t = p.tasks.find(x => x.id === d.act); return [...ex(d.no, iso ? vl(d.no) : []), d.title, d.disc, d.type, d.orig, NX.dciPlanText(d), d.prep, d.rv, (d.plan[0] || {}).pd || '', t ? t.code : '', d.remarks || '']; })
-    : [[...ex(iso ? '' : 'PRJ-PIP-ISO-2001', ['ZZ', 'ZZ']), 'Piping isometrics, area 200', 'Piping', 'Drawing', 'In-house engineering', 'A IFR → B IFA → 0 IFC', 15, 10, '', '', '']])];
+    : [[...ex(iso ? '' : 'PRJ-PIP-ISO-2001', fr.map(k => cf[k].some(x => x[0] === 'ZZ') ? 'ZZ' : (cf[k][0] || [''])[0])), 'Piping isometrics, area 200', 'Piping', 'Drawing', 'In-house engineering', 'A IFR → B IFA → 0 IFC', 15, 10, '', '', '']])];
 };
 NX.dciFromTable = (p, rows) => {
   const H = (rows[0] || []).map(h => String(h).toLowerCase().replace(/[^a-z]/g, ''));
   const col = (...keys) => H.findIndex(h => keys.some(k => h === k || h.startsWith(k)));
   const c = { no: col('documentno', 'docno', 'documentnumber', 'number', 'no'), title: col('title', 'description'), disc: col('discipline'), type: col('type', 'documenttype'),
     orig: col('originator', 'origin', 'by'), plan: col('revisionplan', 'plan', 'revisions'), prep: col('prepdays', 'prep', 'preparation'), rv: col('reviewdays', 'review'),
-    pd: col('plannedfirstissue', 'planned', 'firstissue', 'date'), act: col('neededbyactivity', 'neededby', 'activity', 'linkedactivity'), rm: col('remarks', 'notes', 'comment'), vol: col('volume', 'system'), lvl: col('level', 'location') };
+    pd: col('plannedfirstissue', 'planned', 'firstissue', 'date'), act: col('neededbyactivity', 'neededby', 'activity', 'linkedactivity'), rm: col('remarks', 'notes', 'comment') };
   const iso = NX.isoOn(p), cfg = iso ? NX.isoCfg(p) : null, auto = [];
+  const fcol = iso ? NX.numFree(cfg).map(k => [k, col(NX.numName(cfg, k).toLowerCase().replace(/[^a-z]/g, ''), ...(k === 'vol' ? ['volume', 'system'] : k === 'lvl' ? ['level', 'location'] : [])), NX.numName(cfg, k)]) : [];
   const known = (L, v) => L.find(x => x.toLowerCase() === v.toLowerCase()) || v;
   const out = { add: [], upd: [], warn: [], same: 0 };
   if (c.no < 0 && !(iso && c.title >= 0)) { out.warn.push('No "Document no." column found'); return out; }
@@ -429,9 +444,9 @@ NX.dciFromTable = (p, rows) => {
     let no = g(c.no);
     if (!no) {
       if (!g(c.title)) return;
-      if (!iso) { out.warn.push(`Row ${k + 2}: "${g(c.title)}" has no document number. Turn on ISO 19650 numbering to number it automatically.`); return; }
+      if (!iso) { out.warn.push(`Row ${k + 2}: "${g(c.title)}" has no document number. Turn on automatic numbering to number it.`); return; }
       const f = NX.isoFields(p, { orig: g(c.orig) ? known(NX.DCI_ORIG, g(c.orig)) : 'In-house engineering', type: g(c.type) ? known(NX.DCI_TYPES, g(c.type)) : 'Document', disc: g(c.disc) ? known(NX.DCI_DISC, g(c.disc)) : 'Other' });
-      for (const [key, ci, n] of [['vol', c.vol, 'Volume'], ['lvl', c.lvl, 'Level']]) { const v = g(ci).toUpperCase(); if (!v) continue; if (cfg[key].some(x => x[0] === v)) f[key] = v; else out.warn.push(`Row ${k + 2}: ${n} "${g(ci)}" is not in the project's code list; ${f[key]} used`); }
+      for (const [key, ci, n] of fcol) { const v = g(ci).toUpperCase(); if (!v) continue; if (cfg[key].some(x => x[0] === v)) f[key] = v; else out.warn.push(`Row ${k + 2}: ${n} "${g(ci)}" is not in the code list; ${f[key]} used`); }
       no = NX.isoNext(p, f, auto); auto.push(no);
     }
     if (seen.has(no.toLowerCase())) { out.warn.push(`Row ${k + 2}: ${no} appears twice; the first row is used`); return; } seen.add(no.toLowerCase());
@@ -448,7 +463,7 @@ NX.dciFromTable = (p, rows) => {
     if (g(c.act)) { const t = p.tasks.find(x => x.code.toLowerCase() === g(c.act).toLowerCase()); if (t) o.act = t.id; else out.warn.push(`Row ${k + 2}: activity ${g(c.act)} is not in the schedule`); }
     if (c.rm >= 0) o.remarks = g(c.rm);
     const d = (p.docs || []).find(x => x.no.toLowerCase() === no.toLowerCase());
-    if (iso && !o.auto) { const why = NX.isoCheck(p, no); if (why) out.warn.push(`Row ${k + 2}: ${no} does not follow ISO 19650 numbering. ${why}`); }
+    if (iso && !o.auto) { const why = NX.isoCheck(p, no); if (why) out.warn.push(`Row ${k + 2}: ${no} does not follow the numbering format. ${why}`); }
     if (!d) { if (!o.title) { out.warn.push(`Row ${k + 2}: ${no} has no title and was skipped`); return; } out.add.push(o); }
     else {
       NX.dciNorm(d);

@@ -1390,7 +1390,7 @@ const App = window.NXApp = {
       const [a, b] = NX.dciDur(dt), lb = nw ? 'new document' : d.no;
       return `<tr data-id="${nw ? '' : esc(d.id)}" class="${nw ? 'new' : ''}"><td class="rn mute">${nw ? '+' : docs.indexOf(d) + 1}</td>
       <td>${(() => { const why = iso && !nw ? NX.isoCheck(p, d.no) : '', ph = nw ? (iso ? NX.isoNext(p, NX.isoFields(p, { orig: dr.orig || App.dLastOrig || 'In-house engineering', type: dt, disc: dr.disc || App.dLastDisc || 'Piping' })) : 'Document no.') : '';
-        return `<span class="dno${iso && (nw || why) ? ' wb' : ''}"><input class="cell mono${why ? ' bad' : ''}" data-f="no" value="${esc(g('no'))}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${why ? `title="${esc(why)}"` : ''} aria-label="Document number of ${esc(lb)}">${iso && (nw || why) ? `<button type="button" class="dnb" data-build="${nw ? '' : esc(d.id)}" title="Build an ISO 19650 number" aria-label="Build an ISO 19650 number">#</button>` : ''}</span>`; })()}</td>
+        return `<span class="dno${iso && (nw || why) ? ' wb' : ''}"><input class="cell mono${why ? ' bad' : ''}" data-f="no" value="${esc(g('no'))}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${why ? `title="${esc(why)}"` : ''} aria-label="Document number of ${esc(lb)}">${iso && (nw || why) ? `<button type="button" class="dnb" data-build="${nw ? '' : esc(d.id)}" title="Build a number" aria-label="Build a number">#</button>` : ''}</span>`; })()}</td>
       <td><input class="cell" data-f="title" value="${esc(g('title'))}" ${nw ? 'placeholder="Title"' : ''} aria-label="Title of ${esc(lb)}"></td>
       <td><select class="cell" data-f="disc" aria-label="Discipline of ${esc(lb)}">${opt(discs, nw ? dr.disc || App.dLastDisc || 'Piping' : d.disc)}</select></td>
       <td><select class="cell" data-f="type" aria-label="Type of ${esc(lb)}">${opt(types, dt)}</select></td>
@@ -1404,7 +1404,7 @@ const App = window.NXApp = {
       <td class="r">${nw ? '' : `<button class="btn sm danger" data-ddel="${esc(d.id)}" title="Delete ${esc(d.no)}" aria-label="Delete ${esc(d.no)}">×</button>`}</td></tr>`;
     };
     const isoBad = iso ? docs.filter(d => NX.isoCheck(p, d.no)).length : 0;
-    const regHTML = () => `<div class="pc dci-tb"><button class="btn" id="dci-tpl">Download template</button><button class="btn" id="dci-up">Import</button><button class="btn" id="dci-xl">Export to Excel</button><button class="btn" id="dci-num">Numbering${iso ? ' <em class="tag">ISO 19650</em>' : ''}</button><span class="hint" style="margin:0">${docs.length} documents${isoBad ? ` · <b class="bad">${isoBad} not to ISO 19650</b>` : ''}</span></div>
+    const regHTML = () => `<div class="pc dci-tb"><button class="btn" id="dci-num">Numbering${iso ? ` <em class="tag mono">${esc(NX.isoExample(NX.isoCfg(p)))}</em>` : ''}</button><button class="btn" id="dci-tpl">Download template</button><button class="btn" id="dci-up">Import</button><button class="btn" id="dci-xl">Export to Excel</button><span class="hint" style="margin:0">${docs.length} documents${isoBad ? ` · <b class="bad">${isoBad} not to the numbering format</b>` : ''}</span></div>
     <div class="scroll"><table class="tbl mp dcig"><thead><tr><th class="rn">#</th><th>Document no.</th><th>Title</th><th>Discipline</th><th>Type</th><th>Originator</th><th>Revision plan</th><th class="r">Prep d</th><th class="r">Review d</th><th>Planned first issue</th><th>Needed by</th><th>Remarks</th><th></th></tr></thead><tbody>
     ${docs.map(d => regRow(d)).join('')}${regRow(null, true)}
     </tbody></table></div>`;
@@ -1554,7 +1554,7 @@ const App = window.NXApp = {
         App.dciUploadPreview(res, 'the pasted rows');
       });
       const xl = (rows, name, sheet, more) => loadXLSX().then(X => { const wb = X.utils.book_new(); for (const [rs, sh] of [[rows, sheet], ...(more || [])]) { const ws = X.utils.aoa_to_sheet(rs); ws['!cols'] = rs[0].map((h, i) => ({ wch: Math.min(48, Math.max(10, ...rs.map(r => String(r[i] ?? '').length))) })); X.utils.book_append_sheet(wb, ws, sh); } saveFile(name + '.xlsx', new Uint8Array(X.write(wb, { bookType: 'xlsx', type: 'array' }))); }).catch(() => { const t = NX.toCSV(rows); saveFile(name + '.csv', t, t); });
-      $('#dci-tpl', el).addEventListener('click', () => xl(NX.dciTemplateRows(p), 'nexus-dci-register-template', 'Register', iso ? [[NX.isoCodeRows(p), 'ISO 19650 codes']] : []));
+      $('#dci-tpl', el).addEventListener('click', () => xl(NX.dciTemplateRows(p), 'nexus-dci-register-template', 'Register', iso ? [[NX.isoCodeRows(p), 'Numbering codes']] : []));
       $('#dci-num', el).addEventListener('click', () => App.isoDlg());
       $('#dci-xl', el).addEventListener('click', () => xl(NX.dciRows(p, S), App.fname('xlsx').replace(/\.xlsx$/, '') + '-dci', 'DCI'));
       $('#dci-up', el).addEventListener('click', () => App.dciUpload());
@@ -1678,33 +1678,97 @@ const App = window.NXApp = {
       setTimeout(() => App.dciUploadPreview(res, f.name), 0);
     }]]);
   },
-  /* ISO 19650 numbering for this project: switch, code lists and default codes. */
+  /* Document numbering: how many parts, what each part is and its code length; then the codes of each part. */
   isoDlg() {
-    const p = App.p, c = NX.isoCfg(p), on = NX.isoOn(p);
-    const ta = (k, n) => `<label class="w2">${n}<textarea id="iso-${k}" rows="5" spellcheck="false">${esc(c[k].map(x => x[0] + ' ' + x[1]).join('\n'))}</textarea></label>`;
-    const mapRows = (k, list, keys) => keys.map(x => `<label>${esc(x)}<select data-map="${k}" data-key="${esc(x)}">${c[list].map(([code, desc]) => `<option value="${esc(code)}" ${code === c[k][x] ? 'selected' : ''}>${esc(code)} · ${esc(desc)}</option>`).join('')}</select></label>`).join('');
-    const dlg = App.dialog('Document numbering', `<label class="isoon"><input type="checkbox" id="iso-on" ${on ? 'checked' : ''}> Use ISO 19650 numbering</label>
-      <p class="isofmt mono" id="iso-ex"></p>
-      <div class="mpf dcir"><label>Project code<input id="iso-project" value="${esc(c.project)}" maxlength="6"></label><label>Number digits<select id="iso-digits">${[4, 5, 6].map(n => `<option ${n === +c.digits ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
-      <h4>Code lists</h4><div class="mpf isol">${ta('orig', 'Originator')}${ta('vol', 'Volume / system')}${ta('lvl', 'Level / location')}${ta('type', 'Type')}${ta('role', 'Role')}</div>
-      <h4>Defaults</h4><div class="mpf isom">${mapRows('omap', 'orig', NX.DCI_ORIG)}${mapRows('tmap', 'type', NX.DCI_TYPES)}${mapRows('rmap', 'role', NX.DCI_DISC)}</div>`,
-    [['Save', dlg => {
-      const g = s2 => dlg.querySelector(s2), parse = k => g('#iso-' + k).value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(\S+)\s*(.*)$/); return [m[1].toUpperCase(), m[2]]; });
-      const cfg = { on: g('#iso-on').checked, project: g('#iso-project').value.trim().toUpperCase(), digits: +g('#iso-digits').value, orig: parse('orig'), vol: parse('vol'), lvl: parse('lvl'), type: parse('type'), role: parse('role'), omap: {}, tmap: {}, rmap: {} };
-      if (!/^[A-Z0-9]{2,6}$/.test(cfg.project)) { App.toast('Project code: 2 to 6 letters or digits'); return false; }
-      for (const k of ['orig', 'vol', 'lvl', 'type', 'role']) { if (!cfg[k].length) { App.toast('Each code list needs at least one code'); return false; } const bad = cfg[k].find(x => !/^[A-Z0-9]{1,6}$/.test(x[0])); if (bad) { App.toast(`Code "${bad[0]}": letters and digits only, no hyphens`); return false; } }
-      for (const sl of dlg.querySelectorAll('[data-map]')) cfg[sl.dataset.map][sl.dataset.key] = sl.value;
-      App.commit(pp => { pp.dnum = cfg; }, 'settings');
-      App.toast(cfg.on ? 'ISO 19650 numbering is on for this project' : 'ISO 19650 numbering is off');
-    }]]);
-    const ex = () => { const pc = (dlg.querySelector('#iso-project').value.trim() || 'PRJ').toUpperCase(), n = +dlg.querySelector('#iso-digits').value; dlg.querySelector('#iso-ex').textContent = `${pc}-Originator-Volume-Level-Type-Role-${'0'.repeat(n - 1)}1`; };
-    dlg.querySelector('#iso-project').addEventListener('input', ex); dlg.querySelector('#iso-digits').addEventListener('change', ex); ex();
+    const p = App.p, w = NX.isoCfg(p), dflt = NX.isoCfg({});
+    w.on = p.dnum ? !!p.dnum.on : true;
+    const nm = k => NX.numName(w, k);
+    const MAPS = { orig: ['omap', NX.DCI_ORIG, 'originator'], type: ['tmap', NX.DCI_TYPES, 'document type'], role: ['rmap', NX.DCI_DISC, 'discipline'] };
+    const dlg = App.dialog('Document numbering', '<div class="numd" id="numd"></div>', [['Save', () => save()]]);
+    const box = dlg.querySelector('#numd'), q = x => box.querySelector(x);
+    const sync = () => {
+      if (q('#nm-proj')) w.project = q('#nm-proj').value.trim().toUpperCase();
+      w.on = q('#nm-on').checked;
+      for (const i of box.querySelectorAll('[data-len]')) { const v = Math.round(+i.value); if (i.value === '' || !(v > 0)) delete w.len[i.dataset.len]; else w.len[i.dataset.len] = Math.min(10, v); }
+      for (const i of box.querySelectorAll('[data-cname]')) w.custom[i.dataset.cname].name = i.value.trim();
+      for (const cd of box.querySelectorAll('[data-ck]')) w[cd.dataset.ck] = [...cd.querySelectorAll('tbody tr')].map(tr => [tr.querySelector('[data-code]').value.trim().toUpperCase(), tr.querySelector('[data-desc]').value.trim()]);
+      for (const sl of box.querySelectorAll('[data-map]')) w[sl.dataset.map][sl.dataset.key] = sl.value;
+      w.digits = w.len.num = w.len.num || 6;
+    };
+    const card = (k, i) => {
+      const m = MAPS[k], L = w.len[k];
+      return `<div class="ncard" data-ck="${k}"><h5><span class="mute">Part ${i + 1}</span> ${esc(nm(k) || 'Unnamed field')} <small class="mute">${w[k].length} codes${L ? ' · ' + L + ' characters' : ''}</small></h5>
+        <table class="ntbl"><thead><tr><th>Code</th><th>Description</th><th></th></tr></thead><tbody>${w[k].map(([c, d], j) => `<tr><td><input class="mono${L && c && c.length !== L ? ' bad' : ''}" data-code value="${esc(c)}" ${L ? `maxlength="${L}"` : 'maxlength="10"'} aria-label="${esc(nm(k))} code ${j + 1}"></td><td><input data-desc value="${esc(d)}" aria-label="${esc(nm(k))} description ${j + 1}"></td><td><button type="button" class="nx" data-del="${k}" data-j="${j}" title="Remove this code" aria-label="Remove code ${esc(c)}">×</button></td></tr>`).join('')}</tbody></table>
+        <button type="button" class="lnk" data-addc="${k}">+ Add code</button>
+        ${m ? `<details class="nmap"><summary>Default code for each ${m[2]}</summary><div>${m[1].map(x => `<label><span>${esc(x)}</span><select data-map="${m[0]}" data-key="${esc(x)}">${w[k].map(([c, d]) => `<option value="${esc(c)}" ${c === w[m[0]][x] ? 'selected' : ''}>${esc(c)}${d ? ' · ' + esc(d) : ''}</option>`).join('')}</select></label>`).join('')}</div></details>` : ''}</div>`;
+    };
+    const fieldSel = (k, i) => k === 'num' ? '<b>Running number</b>' : `<select data-pk="${i}" aria-label="Field of part ${i + 1}">${NX.NUM_FIELDS.map(([f, n]) => `<option value="${f}" ${f === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="custom" ${w.custom[k] ? 'selected' : ''}>Own field…</option></select>`;
+    const draw = () => {
+      const n = w.seg.length;
+      box.innerHTML = `<div class="numf"><div class="nhead"><label>Number of parts<input id="nm-n" type="number" min="1" max="10" value="${n}"></label><p class="isofmt mono" id="nm-ex">${esc(NX.isoExample(w))}</p><button type="button" class="btn sm" id="nm-iso">ISO 19650 format</button></div>
+        <table class="nparts"><thead><tr><th>Part</th><th>Field</th><th>Name / code</th><th>Code length</th><th></th></tr></thead><tbody>${w.seg.map((k, i) => `<tr>
+          <td class="mute">${i + 1}</td><td>${fieldSel(k, i)}</td>
+          <td>${k === 'project' ? `<input id="nm-proj" class="mono" value="${esc(w.project)}" maxlength="10" aria-label="Project code">` : w.custom[k] ? `<input data-cname="${k}" value="${esc(w.custom[k].name)}" placeholder="Field name, e.g. Area" aria-label="Name of part ${i + 1}">` : k === 'num' ? '<span class="mute">counts up per combination</span>' : `<span class="mute">${w[k].length} codes below</span>`}</td>
+          <td>${k === 'project' ? `<span class="mute" id="nm-plen">${esc(w.project.length)}</span>` : `<input type="number" min="1" max="10" data-len="${k}" value="${esc(w.len[k] || '')}" placeholder="${k === 'num' ? '6' : 'any'}" aria-label="Code length of part ${i + 1}">`}</td>
+          <td class="nca"><button type="button" data-mv="-1" data-i="${i}" ${i ? '' : 'disabled'} aria-label="Move part ${i + 1} up">↑</button><button type="button" data-mv="1" data-i="${i}" ${i < n - 1 ? '' : 'disabled'} aria-label="Move part ${i + 1} down">↓</button></td></tr>`).join('')}</tbody></table>
+        <label class="isoon"><input type="checkbox" id="nm-on" ${w.on ? 'checked' : ''}> Number new documents automatically</label></div>
+        <div class="numc">${w.seg.map((k, i) => k === 'project' || k === 'num' ? '' : card(k, i)).join('')}</div>`;
+    };
+    const ex = () => { sync(); q('#nm-ex').textContent = NX.isoExample(w); if (q('#nm-plen')) q('#nm-plen').textContent = w.project.length; };
+    const lists = k => { if (!Array.isArray(w[k]) || !w[k].length) w[k] = dflt[k] ? dflt[k].map(x => x.slice()) : [['XX', 'None']]; };
+    const custom = () => { const k = 'c' + NX.uid(); w.custom[k] = { name: '' }; w[k] = []; return k; };
+    box.addEventListener('input', e => { if (e.target.id !== 'nm-n') ex(); });
+    box.addEventListener('change', e => {
+      const t = e.target;
+      if (t.id === 'nm-n') {
+        sync(); const n = Math.max(1, Math.min(10, Math.round(+t.value) || 1));
+        while (w.seg.length < n) { const ni = w.seg.indexOf('num'); w.seg.splice(ni, 0, custom()); }
+        while (w.seg.length > n) { const i = w.seg.map((k, j) => k === 'num' ? -1 : j).filter(j => j >= 0).pop(); w.seg.splice(i, 1); }
+        draw(); const r = box.querySelectorAll('[data-cname]'); if (r.length && !r[r.length - 1].value) r[r.length - 1].focus(); return;
+      }
+      if (t.dataset.pk != null) {
+        sync(); const i = +t.dataset.pk, v = t.value;
+        if (v === 'custom') { w.seg[i] = custom(); draw(); const c = box.querySelector(`[data-cname="${w.seg[i]}"]`); if (c) c.focus(); return; }
+        const j = w.seg.indexOf(v);
+        if (j >= 0) [w.seg[i], w.seg[j]] = [w.seg[j], w.seg[i]]; else { w.seg[i] = v; lists(v); }
+        return draw();
+      }
+      if (t.matches('[data-len],[data-cname]')) { sync(); return draw(); }
+      if (t.id === 'nm-on') ex();
+    });
+    box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true })); } });
+    box.addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) return;
+      sync();
+      if (t.id === 'nm-iso') { w.seg = [...NX.ISO_ORDER, 'num']; for (const k of NX.ISO_ORDER) if (k !== 'project') lists(k); return draw(); }
+      if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv; [w.seg[i], w.seg[j]] = [w.seg[j], w.seg[i]]; return draw(); }
+      if (t.dataset.del) { w[t.dataset.del].splice(+t.dataset.j, 1); return draw(); }
+      if (t.dataset.addc) { const k = t.dataset.addc; w[k].push(['', '']); draw(); const r = box.querySelectorAll(`[data-ck="${k}"] [data-code]`); r[r.length - 1].focus(); }
+    });
+    const save = () => {
+      sync();
+      for (const [i, k] of w.seg.entries()) {
+        const n = nm(k), L = w.len[k];
+        if (k === 'num') continue;
+        if (k === 'project') { if (!/^[A-Z0-9]{1,10}$/.test(w.project)) { App.toast('Project code: letters and digits, no hyphens'); return false; } continue; }
+        if (!n) { App.toast(`Name part ${i + 1}`); return false; }
+        w[k] = w[k].filter(x => x[0] || x[1]);
+        if (!w[k].length) { App.toast(`${n}: add at least one code`); return false; }
+        const bad = w[k].find(x => !/^[A-Z0-9]+$/.test(x[0])); if (bad) { App.toast(`${n} code "${bad[0] || '(blank)'}": letters and digits only, no hyphens`); return false; }
+        if (L) { const wl = w[k].find(x => x[0].length !== L); if (wl) { App.toast(`${n} code ${wl[0]} should be ${L} characters`); return false; } }
+        const dup = w[k].find((x, j) => w[k].findIndex(y => y[0] === x[0]) !== j); if (dup) { App.toast(`${n} code ${dup[0]} is listed twice`); return false; }
+      }
+      for (const k of Object.keys(w.custom)) if (!w.seg.includes(k)) { delete w.custom[k]; delete w[k]; delete w.len[k]; }
+      App.commit(pp => { pp.dnum = JSON.parse(JSON.stringify(w)); }, 'settings');
+      App.toast(w.on ? `Numbering saved: ${NX.isoExample(w)}` : 'Numbering saved; automatic numbering is off');
+    };
+    draw();
   },
   /* Pick the fields of one number; cb gets the next free number for them. */
   isoBuild(d, cb) {
     const p = App.p, c = NX.isoCfg(p), f = NX.isoFields(p, d);
-    const sel = (k, n) => `<label>${n}<select data-iso="${k}">${c[k].map(([code, desc]) => `<option value="${esc(code)}" ${code === f[k] ? 'selected' : ''}>${esc(code)} · ${esc(desc)}</option>`).join('')}</select></label>`;
-    const dlg = App.dialog('ISO 19650 number', `<div class="mpf isob"><label>Project<input value="${esc(c.project)}" disabled></label>${sel('orig', 'Originator')}${sel('vol', 'Volume / system')}${sel('lvl', 'Level / location')}${sel('type', 'Type')}${sel('role', 'Role')}</div>
+    const sel = k => k === 'project' ? `<label>Project code<input value="${esc(c.project)}" disabled></label>` : `<label>${esc(NX.numName(c, k))}<select data-iso="${k}">${c[k].map(([code, desc]) => `<option value="${esc(code)}" ${code === f[k] ? 'selected' : ''}>${esc(code)}${desc ? ' · ' + esc(desc) : ''}</option>`).join('')}</select></label>`;
+    const dlg = App.dialog('Document number', `<div class="mpf isob">${c.seg.filter(k => k !== 'num').map(sel).join('')}</div>
       <p class="isofmt mono" id="iso-pv"></p>`,
     [['Use this number', dl => cb(dl.querySelector('#iso-pv').textContent)]]);
     const pv = () => { for (const s2 of dlg.querySelectorAll('[data-iso]')) f[s2.dataset.iso] = s2.value; dlg.querySelector('#iso-pv').textContent = NX.isoNext(p, f); };

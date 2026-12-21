@@ -493,10 +493,29 @@ b.bad{color:var(--red)}
 .isoon{display:flex;align-items:center;gap:8px;font-weight:600;margin:0 0 4px}
 .isofmt{margin:4px 0 12px;padding:8px 10px;background:var(--panel);border-radius:7px;font-size:13px}
 #nx-dlg h4{margin:14px 0 6px;font-size:13px}
-.isol{grid-template-columns:repeat(5,minmax(0,1fr))}.isol .w2{grid-column:auto}
-.isol textarea{font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:var(--surf);color:var(--ink);resize:vertical;width:100%}
-.isom{grid-template-columns:repeat(4,minmax(0,1fr))}.isob{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media (max-width:760px){.isol,.isom,.isob{grid-template-columns:1fr 1fr}}
+.isob{grid-template-columns:repeat(3,minmax(0,1fr))}
+#nx-dlg:has(.numd){max-width:min(1120px,96vw);width:min(1120px,96vw)}
+.numf{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel)}
+.nrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.nhead{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.nhead label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}.nhead input{width:64px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surf);color:var(--ink)}.nhead .isofmt{margin:0;flex:1;min-width:200px}
+.nparts{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}.nparts th{text-align:left;font-weight:600;color:var(--mute);padding:4px 6px;font-size:12px}.nparts td{padding:3px 6px;border-top:1px solid var(--line)}.nparts td:first-child{width:40px}.nparts td:nth-child(4){width:110px}.nparts td:last-child{width:64px}
+.nparts select,.nparts input{width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surf);color:var(--ink);font-size:13px}.nparts input[type=number]{width:80px}
+.numf > .isoon{margin:10px 0 0;font-weight:500;font-size:13px}
+.ntbl input.bad{border-color:var(--red)}
+.nchip{display:inline-flex;align-items:center;gap:6px;background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:5px 6px 5px 10px;font-size:13px}
+.nchip .nct{font-weight:600}.nchip input,.nchip select{width:78px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--ink);font-size:13px}.nchip select{width:auto}
+.nnum{border-style:dashed}
+.nca{display:inline-flex;gap:1px}.nca button,.ntbl .nx{border:0;background:none;color:var(--ink2);cursor:pointer;padding:2px 5px;border-radius:5px;font-size:14px;line-height:1}.nca button:hover:not(:disabled),.ntbl .nx:hover{background:var(--panel);color:var(--hv)}.nca button:disabled{opacity:.3;cursor:default}
+.nsep{font-style:normal;color:var(--mute);font-weight:600}
+.nrow2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.nrow2 select,.nrow2 input{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surf);color:var(--ink);font-size:13px}.nrow2 .isoon{margin:0 0 0 auto;font-weight:500;font-size:13px}
+.numf .isofmt{margin:10px 0 0;background:var(--surf)}
+.numc{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px;max-height:46vh;overflow:auto;padding-right:2px}
+.ncard{border:1px solid var(--line);border-radius:10px;padding:10px}.ncard h5{margin:0 0 6px;font-size:13px}
+.ntbl{width:100%;border-collapse:collapse;font-size:12.5px}.ntbl th{text-align:left;font-weight:600;color:var(--mute);padding:2px 4px}.ntbl td{padding:1px 2px}.ntbl td:first-child{width:74px}.ntbl td:last-child{width:24px}
+.ntbl input{width:100%;padding:4px 6px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink);font-size:12.5px}.ntbl input:hover{border-color:var(--line)}.ntbl input:focus{border-color:var(--hv);background:var(--surf)}
+.ncard .lnk{margin-top:4px;font-size:12.5px}
+.nmap{margin-top:8px;font-size:12.5px}.nmap summary{cursor:pointer;color:var(--ink2)}.nmap div{display:grid;gap:4px;margin-top:6px}.nmap label{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:6px}.nmap select{padding:3px 5px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--ink)}
+@media (max-width:760px){.isob{grid-template-columns:1fr 1fr}}
 .tbl.dcig tr.new .cell::placeholder{color:var(--mute)}
 .tbl.dcig .cell:focus,.tbl.dcig .dmy-t:focus{border-color:var(--hv);background:var(--surf)}
 .tbl.dci select.cell[data-f=disc],.tbl.dci select.cell[data-f=type]{min-width:130px}
