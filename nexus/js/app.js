@@ -1236,7 +1236,7 @@ const App = window.NXApp = {
           'Fill in Discipline, Type, Originator, Rev, Status, Revision plan, preparation and review days, planned first issue and the activity that needs it. Move with the arrow keys; Enter moves down.',
           'Changing a code renumbers the document; a flagged number can be renumbered with <b>#</b>.',
           'For many documents: <b>Download template</b>, fill it in (at least the Title and the code of each numbering part; leave Document no. blank to number it automatically), then <b>Import</b>. <b>Export to Excel</b> takes the register out.',
-          'Upload each issued file against its revision; uploading issues that planned revision and completes its activity.',
+          'Upload each issued file with <b>Upload</b> (or <b>Files</b>) in the Register’s <b>File</b> column, or in <b>Status &amp; files</b>, choosing its revision. Uploading issues that planned revision and completes its activity; the file name links to a download.',
           'See <b>Status summary</b> and <b>Progress by discipline</b> for the overview.'])}`],
       ['mci', 'MCI (Material Control Index)', `${ol([
           'Click <b>Upload MTO</b> (use <b>MTO template</b>) or <b>Add material</b>.',
@@ -1794,6 +1794,7 @@ const App = window.NXApp = {
       <td><select class="cell" data-f="orig" aria-label="Originator of ${esc(lb)}">${opt(origs, nw ? dr.orig || App.dLastOrig || 'In-house engineering' : d.orig)}</select></td>
       <td class="c mono ${cur ? '' : 'mute'}" title="${cur ? 'Current revision' : 'First planned revision'}">${esc(rev)}</td>
       <td><select class="cell" data-f="status" ${!nw && !cur && !first ? 'disabled' : ''} aria-label="Status of ${esc(lb)}">${stOpt(st)}</select></td>
+      <td class="xf">${nw ? '' : `${cur && (cur.key || cur.sample) ? `<button type="button" class="lnk dl" data-dl="${esc(d.id)}" data-ri="${d.revs.indexOf(cur)}" title="Download ${esc(cur.name)}">${esc(cur.name)}</button>` : ''}<button type="button" class="btn sm${cur && (cur.key || cur.sample) ? '' : ' pri'}" data-nrev="${esc(d.id)}" title="Upload a file into a revision of ${esc(d.no)}">${cur && (cur.key || cur.sample) ? 'Files' : 'Upload'}</button>`}</td>
       <td><select class="cell" data-f="plan" aria-label="Revision plan of ${esc(lb)}">${nw ? NX.DCI_PLANS.map(([k, l]) => `<option value="${k}" ${k === key ? 'selected' : ''}>${esc(l)}</option>`).join('') : pOpt(key, key === 'custom' || key === '' ? NX.dciPlanText(d) || 'No plan' : '')}</select></td>
       <td class="r"><input class="cell num" type="number" min="1" data-f="prep" value="${esc(nw ? dr.prep || '' : d.prep)}" placeholder="${a}" aria-label="Prep days of ${esc(lb)}"></td>
       <td class="r"><input class="cell num" type="number" min="1" data-f="rv" value="${esc(nw ? dr.rv || '' : d.rv)}" placeholder="${b}" aria-label="Review days of ${esc(lb)}"></td>
@@ -1802,7 +1803,7 @@ const App = window.NXApp = {
       <td><input class="cell" data-f="remarks" value="${esc(g('remarks'))}" aria-label="Remarks for ${esc(lb)}"></td>
       <td class="c">${nw ? '' : `<button class="xdel" data-ddel="${esc(d.id)}" title="Delete ${esc(d.no)}" aria-label="Delete ${esc(d.no)}">×</button>`}</td></tr>`;
     };
-    const HD = ['Document no.', ...PK.map(k => NX.numName(cf, k)), 'Title', 'Discipline', 'Type', 'Originator', 'Rev', 'Status', 'Revision plan', 'Prep d', 'Review d', 'Planned first issue', 'Needed by', 'Remarks', ''];
+    const HD = ['Document no.', ...PK.map(k => NX.numName(cf, k)), 'Title', 'Discipline', 'Type', 'Originator', 'Rev', 'Status', 'File', 'Revision plan', 'Prep d', 'Review d', 'Planned first issue', 'Needed by', 'Remarks', ''];
     const colL = i => { let t = ''; i++; while (i) { const m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = (i - m - 1) / 26; } return t; };
     const isoBad = iso ? docs.filter(d => NX.isoCheck(p, d.no)).length : 0;
     const regHTML = () => `<div class="pc dci-tb"><button class="btn" id="dci-num" title="Document Numbering Philosophy, in Project setup">Numbering ${iso ? `<em class="tag mono">${esc(NX.isoExample(NX.isoCfg(p)))}</em>` : '<em class="tag">Not set up</em>'}</button><button class="btn" id="dci-tpl">Download template</button><button class="btn" id="dci-up">Import</button><button class="btn" id="dci-xl">Export to Excel</button><span class="hint" style="margin:0">${docs.length} documents${isoBad ? ` · <b class="bad">${isoBad} not to the numbering format</b>` : ''}</span></div>
