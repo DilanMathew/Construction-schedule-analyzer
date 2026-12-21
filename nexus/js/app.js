@@ -233,12 +233,13 @@ const App = window.NXApp = {
   uniqName(name, except) { let n = String(name || '').trim() || 'Project'; const b = n.replace(/ \(\d+\)$/, ''); for (let i = 2; App.nameTaken(n, except); i++) n = `${b} (${i})`; return n; },
   commit(fn, label) {
     if (!App.canEdit(App.p)) { App.toast('View only: this project is not assigned to you. Ask an admin for access.'); return false; }
-    if (App.p.locked && label !== 'progress' && label !== 'settings') { App.toast('The schedule is locked. Unlock it in the toolbar to change tasks.'); return false; }
+    if (App.p.locked && label !== 'progress' && label !== 'settings' && label !== 'dci') { App.toast('The schedule is locked. Unlock it in the toolbar to change tasks.'); return false; }
     const before = JSON.stringify(App.p);
     const r = fn(App.p);
     if (r === false) return false;
     App.undo.push(before); if (App.undo.length > 60) App.undo.shift(); App.redo = [];
-    if (App.p.example) { App.p.example = false; App.p.id = NX.uid(); App.p.no = ''; setTimeout(() => { const u = App.me(); if (u) App.grant(x => x.id === u.id, App.p.id); }, 0); App.p.name = App.uniqName(App.p.name.replace(/^Example: (.)/, (m, c) => c.toUpperCase()) + ' (my copy)', App.p.id); LS.set('nx.last', App.p.id); App.toast('Saved as your own copy of the example'); }
+    // DCI changes stay in the project they are made in, the example included
+    if (App.p.example && label !== 'dci') { App.p.example = false; App.p.id = NX.uid(); App.p.no = ''; setTimeout(() => { const u = App.me(); if (u) App.grant(x => x.id === u.id, App.p.id); }, 0); App.p.name = App.uniqName(App.p.name.replace(/^Example: (.)/, (m, c) => c.toUpperCase()) + ' (my copy)', App.p.id); LS.set('nx.last', App.p.id); App.toast('Saved as your own copy of the example'); }
     Store.put(App.p); App.recalc(); App.render(); return true;
   },
   doUndo(redo) {
@@ -1475,18 +1476,18 @@ const App = window.NXApp = {
     };
     const onCell = inp => {
       const id = inp.closest('tr').dataset.id, f = inp.dataset.f, v = inp.value.trim();
-      if (f === 'pd') { const iso = App.dmyToIso(v); if (iso === null) { App.toast('Enter the date as dd/mm/yy'); return App.renderDci(); } return App.commit(pp => { const d = pp.docs.find(o => o.id === id); if (!d) return false; if (!d.plan.length) d.plan.push({ rev: 'A', status: 'IFR', pd: '' }); d.plan[0].pd = iso; }, 'settings'); }
+      if (f === 'pd') { const iso = App.dmyToIso(v); if (iso === null) { App.toast('Enter the date as dd/mm/yy'); return App.renderDci(); } return App.commit(pp => { const d = pp.docs.find(o => o.id === id); if (!d) return false; if (!d.plan.length) d.plan.push({ rev: 'A', status: 'IFR', pd: '' }); d.plan[0].pd = iso; }, 'dci'); }
       if ((f === 'no' || f === 'title') && !v) { App.toast('This cannot be empty'); return App.renderDci(); }
       if (f === 'no' && dupNo(v, id)) { App.toast(`${v} is already in the register`); return App.renderDci(); }
       if (f === 'no' && NX.isoOn(p) && NX.isoCheck(p, v)) App.toast(`${v}: ${NX.isoCheck(p, v)}`);
       if (f === 'plan') {
         if (v === 'edit') return App.dciRevs(id, true);
         const tpl = NX.DCI_PLANS.find(x => x[0] === v); if (!tpl) return App.renderDci();
-        App.commit(pp => { NX.dciSetPlan(pp.docs.find(o => o.id === id), tpl[2].map(([rev, status]) => ({ rev, status }))); }, 'settings');
+        App.commit(pp => { NX.dciSetPlan(pp.docs.find(o => o.id === id), tpl[2].map(([rev, status]) => ({ rev, status }))); }, 'dci');
         if (inSched) App.toast('Plan changed. Use Update scheduler to bring the activities in line.');
         return;
       }
-      App.commit(pp => { const d = pp.docs.find(o => o.id === id); if (!d) return false; if (f === 'status') { const r = L(d); r.status = v; const e2 = d.plan.find(x => String(x.rev).toUpperCase() === String(r.rev).toUpperCase()); if (e2) e2.status = v; } else if (f === 'prep' || f === 'rv') d[f] = Math.max(1, Math.round(+v || 1)); else d[f] = v; }, 'settings');
+      App.commit(pp => { const d = pp.docs.find(o => o.id === id); if (!d) return false; if (f === 'status') { const r = L(d); r.status = v; const e2 = d.plan.find(x => String(x.rev).toUpperCase() === String(r.rev).toUpperCase()); if (e2) e2.status = v; } else if (f === 'prep' || f === 'rv') d[f] = Math.max(1, Math.round(+v || 1)); else d[f] = v; }, 'dci');
     };
     if (!reg) {
     const live = (sel, key) => $(sel, el).addEventListener('input', e => { App[key] = e.target.value; const pos = e.target.selectionStart; App.renderDci(); const n = $(sel, el); n.focus(); n.setSelectionRange(pos, pos); });
@@ -1506,7 +1507,7 @@ const App = window.NXApp = {
         const tpl = NX.DCI_PLANS.find(x => x[0] === (dr.plan || App.dLastPlan || 'ab0')) || NX.DCI_PLANS[0];
         const o = { no, title, disc: dr.disc || App.dLastDisc || 'Piping', type, act: dr.act || '', remarks: String(dr.remarks || '').trim() }, orig = dr.orig || App.dLastOrig || 'In-house engineering';
         Object.assign(App, { dLastDisc: o.disc, dLastType: type, dLastOrig: orig, dLastPlan: tpl[0], dciDraft: {} });
-        App.commit(pp => { const d = NX.addDoc(pp, o); Object.assign(d, { orig, prep: Math.max(1, +dr.prep || a), rv: Math.max(1, +dr.rv || b), plan: tpl[2].map(([rev, status], k) => ({ rev, status, pd: k === 0 ? pd || '' : '' })) }); }, 'settings');
+        App.commit(pp => { const d = NX.addDoc(pp, o); Object.assign(d, { orig, prep: Math.max(1, +dr.prep || a), rv: Math.max(1, +dr.rv || b), plan: tpl[2].map(([rev, status], k) => ({ rev, status, pd: k === 0 ? pd || '' : '' })) }); }, 'dci');
         setTimeout(() => { const n = $('table.dcig tr.new [data-f=no]', App.root); if (n) n.focus(); }, 0);
       };
       tb.addEventListener('click', e => {
@@ -1516,7 +1517,7 @@ const App = window.NXApp = {
         App.isoBuild(src, no => {
           if (!d) { dr.no = no; const n = $('table.dcig tr.new [data-f=no]', App.root); if (n) n.value = no; return addNew(); }
           if (dupNo(no, d.id)) return App.toast(`${no} is already in the register`);
-          const old = d.no; App.commit(pp => { pp.docs.find(o => o.id === d.id).no = no; }, 'settings'); App.toast(`${old} is now ${no}`);
+          const old = d.no; App.commit(pp => { pp.docs.find(o => o.id === d.id).no = no; }, 'dci'); App.toast(`${old} is now ${no}`);
         });
       });
       tb.addEventListener('change', e => {
@@ -1571,7 +1572,7 @@ const App = window.NXApp = {
       const b = e.target.closest('[data-ddel]'); if (!b) return;
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm'; return; }
       const d = docs.find(o => o.id === b.dataset.ddel);
-      App.commit(pp => { pp.docs = pp.docs.filter(o => o.id !== d.id); }, 'settings');
+      App.commit(pp => { pp.docs = pp.docs.filter(o => o.id !== d.id); }, 'dci');
       App.toast(`Deleted ${d.no}. Undo brings it back with its files until you leave the page.${inSched ? ' Use Update scheduler to remove its activities.' : ''}`);
     };
   },
@@ -1611,7 +1612,7 @@ const App = window.NXApp = {
       const x = Ls.find(l => l.rev === rev); let fm = {};
       if (f) { try { fm = await App.dciRead(f, d.id, rev); } catch (err) { return App.toast('The file could not be saved: browser storage is full'); } }
       let msg = '';
-      App.commit(pp => { const dd = pp.docs.find(o => o.id === id); msg = NX.dciIssue(pp, dd, { rev, status: x ? x.status : 'IFR', date: g('#rv-date').value || NX.today(), note: g('#rv-note').value.trim(), file: fm }); if (msg) return false; }, 'settings');
+      App.commit(pp => { const dd = pp.docs.find(o => o.id === id); msg = NX.dciIssue(pp, dd, { rev, status: x ? x.status : 'IFR', date: g('#rv-date').value || NX.today(), note: g('#rv-note').value.trim(), file: fm }); if (msg) return false; }, 'dci');
       if (msg) return App.toast(msg);
       App.toast(`${d.no} is now at revision ${rev}${f ? ' with ' + f.name : ' (no file attached)'}`); reopen();
     };
@@ -1620,25 +1621,25 @@ const App = window.NXApp = {
       const a = e.target.closest('[data-hdl]'); if (a) return App.dciDownload(d, +a.dataset.hdl);
       const s = e.target.closest('[data-hiss]'); if (s) return issue(s.dataset.hiss, null);
       const pr = e.target.closest('[data-prm]');
-      if (pr) { App.commit(pp => { pp.docs.find(o => o.id === id).plan.splice(+pr.dataset.prm, 1); }, 'settings'); return reopen(); }
+      if (pr) { App.commit(pp => { pp.docs.find(o => o.id === id).plan.splice(+pr.dataset.prm, 1); }, 'dci'); return reopen(); }
       const x = e.target.closest('[data-hrm]'); if (!x) return;
       if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'Confirm'; return; }
       const i = +x.dataset.hrm, rv = d.revs[i].rev;
-      App.commit(pp => { NX.dciUnissue(pp, pp.docs.find(o => o.id === id), i); }, 'settings');
+      App.commit(pp => { NX.dciUnissue(pp, pp.docs.find(o => o.id === id), i); }, 'dci');
       App.toast(`Revision ${rv} of ${d.no} is no longer issued; it stays in the plan`); reopen();
     });
     tb.addEventListener('change', async e => {
       const up = e.target.closest('[data-hup]'); if (up && up.files[0]) return issue(up.dataset.hup, up.files[0]);
       const at = e.target.closest('[data-hatt]');
-      if (at && at.files[0]) { const i = +at.dataset.hatt, f = at.files[0]; let fm; try { fm = await App.dciRead(f, d.id, d.revs[i].rev); } catch (err) { return App.toast('The file could not be saved: browser storage is full'); } App.commit(pp => { Object.assign(pp.docs.find(o => o.id === id).revs[i], fm); }, 'settings'); App.toast(`Attached ${f.name}`); return reopen(); }
-      const ps = e.target.closest('[data-pst]'); if (ps) { App.commit(pp => { pp.docs.find(o => o.id === id).plan[+ps.dataset.pst].status = ps.value; }, 'settings'); return reopen(); }
-      const pd = e.target.closest('[data-ppd]'); if (pd) { App.commit(pp => { pp.docs.find(o => o.id === id).plan[+pd.dataset.ppd].pd = pd.value; }, 'settings'); return reopen(); }
+      if (at && at.files[0]) { const i = +at.dataset.hatt, f = at.files[0]; let fm; try { fm = await App.dciRead(f, d.id, d.revs[i].rev); } catch (err) { return App.toast('The file could not be saved: browser storage is full'); } App.commit(pp => { Object.assign(pp.docs.find(o => o.id === id).revs[i], fm); }, 'dci'); App.toast(`Attached ${f.name}`); return reopen(); }
+      const ps = e.target.closest('[data-pst]'); if (ps) { App.commit(pp => { pp.docs.find(o => o.id === id).plan[+ps.dataset.pst].status = ps.value; }, 'dci'); return reopen(); }
+      const pd = e.target.closest('[data-ppd]'); if (pd) { App.commit(pp => { pp.docs.find(o => o.id === id).plan[+pd.dataset.ppd].pd = pd.value; }, 'dci'); return reopen(); }
     });
     g('#rv-add').addEventListener('click', () => {
       const rev = g('#rv-new').value.trim().toUpperCase(); if (!rev) return App.toast('Enter the revision');
       if (Ls.some(l => l.rev.toUpperCase() === rev)) return App.toast(`Revision ${rev} is already listed`);
       if (cur && NX.revCmp(rev, cur.rev) < 0) return App.toast(`Revision ${rev} comes before the current revision ${cur.rev}`);
-      App.commit(pp => { const dd = pp.docs.find(o => o.id === id); dd.plan.push({ rev, status: g('#rv-nst').value, pd: g('#rv-npd').value }); dd.plan.sort((a, b) => NX.revCmp(a.rev, b.rev)); }, 'settings');
+      App.commit(pp => { const dd = pp.docs.find(o => o.id === id); dd.plan.push({ rev, status: g('#rv-nst').value, pd: g('#rv-npd').value }); dd.plan.sort((a, b) => NX.revCmp(a.rev, b.rev)); }, 'dci');
       reopen();
     });
     if (editPlan) setTimeout(() => { const n = g('#rv-new'); if (n) n.focus(); App.toast('Add or remove revisions to make a custom plan'); }, 30);
@@ -1658,7 +1659,7 @@ const App = window.NXApp = {
       <div class="kpis dk"><div class="kpi"><span>Documents</span><b>${st.docs}</b></div><div class="kpi"><span>New activities</span><b>${st.added}</b></div><div class="kpi"><span>Kept and updated</span><b>${st.kept}</b></div><div class="kpi"><span>Removed</span><b>${st.removed}</b></div></div>
       <p class="hint">Activities you have progressed or linked keep their progress and your links. Dates in the DCI then come from the Scheduler: Planned is the baseline (or the date you set), Forecast is the current schedule.</p>`,
     [[had ? 'Update scheduler' : 'Add to scheduler', () => {
-      let r; App.commit(pp => { r = NX.dciPlanSchedule(pp); });
+      let r; App.commit(pp => { r = NX.dciPlanSchedule(pp); }, 'dci');
       if (r) App.toast(`Scheduler: ${r.added} activities added, ${r.kept} updated${r.removed ? ', ' + r.removed + ' removed' : ''}. Open the Scheduler tab to see them.`);
     }], ['Open the Scheduler', () => { App.tab = 'schedule'; App.render(); }]]);
   },
@@ -1758,7 +1759,7 @@ const App = window.NXApp = {
         const dup = w[k].find((x, j) => w[k].findIndex(y => y[0] === x[0]) !== j); if (dup) { App.toast(`${n} code ${dup[0]} is listed twice`); return false; }
       }
       for (const k of Object.keys(w.custom)) if (!w.seg.includes(k)) { delete w.custom[k]; delete w[k]; delete w.len[k]; }
-      App.commit(pp => { pp.dnum = JSON.parse(JSON.stringify(w)); }, 'settings');
+      App.commit(pp => { pp.dnum = JSON.parse(JSON.stringify(w)); }, 'dci');
       App.toast(w.on ? `Numbering saved: ${NX.isoExample(w)}` : 'Numbering saved; automatic numbering is off');
     };
     draw();
@@ -1782,7 +1783,7 @@ const App = window.NXApp = {
       ${res.add.map(o => `<tr><td class="mono">${esc(o.no)}</td><td><em class="tag">${o.auto ? 'New, numbered' : 'New'}</em></td><td>${esc(o.title)}</td><td>${esc(o.plan ? NX.dciPlanText({ plan: o.plan }) : NX.DCI_PLANS[0][1])}</td><td></td></tr>`).join('')}
       ${res.upd.map(u => `<tr><td class="mono">${esc(u.o.no)}</td><td><small class="mute">Update</small></td><td>${esc(u.o.title || u.d.title)}</td><td>${esc(u.o.plan ? NX.dciPlanText({ plan: u.o.plan }) : NX.dciPlanText(u.d))}</td><td>${esc(u.ch.map(c => F[c] || c).join(', '))}</td></tr>`).join('')}
       </tbody></table></div>`,
-    [['Apply', () => { App.commit(pp => { NX.dciApplyTable(pp, res); }, 'settings'); App.toast(`Register updated: ${res.add.length} added, ${res.upd.length} updated`); }]]);
+    [['Apply', () => { App.commit(pp => { NX.dciApplyTable(pp, res); }, 'dci'); App.toast(`Register updated: ${res.add.length} added, ${res.upd.length} updated`); }]]);
   },
 
   /* ---------- Org chart: the project team, top down ---------- */
