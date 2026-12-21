@@ -672,8 +672,8 @@ dialog:has(#po-b){max-width:min(1360px,97vw)}
 @media(max-width:900px){
   .charts{grid-template-columns:minmax(0,1fr)}
   .split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(0,1fr)}
-  .sbody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
-  .insp{border-left:0;border-top:2px solid var(--line)}
+  .sbody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:relative}
+  .insp{position:fixed;top:0;right:0;bottom:0;width:min(400px,94vw);z-index:60;box-shadow:-10px 0 30px rgba(0,0,0,.22)}
   .gridp{border-right:0;border-bottom:2px solid var(--line)}
   .dg{grid-template-columns:minmax(0,1fr)}
   .mpgrid{grid-template-columns:minmax(0,1fr)}

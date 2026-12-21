@@ -183,7 +183,7 @@ const App = window.NXApp = {
   mount(root) {
     App.root = root;
     { const th = LS.get('nx.theme', ''); if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; }
-    App.insp = LS.get('nx.insp', innerWidth > 900) !== false;
+    App.insp = innerWidth > 900 && LS.get('nx.insp', true) !== false;
     root.innerHTML = App.shell() + '<div id="nx-login" class="login" hidden></div>';
     setTimeout(() => App.paintTheme(), 0);
     App.bind();
@@ -358,14 +358,16 @@ const App = window.NXApp = {
       if (tw && tr) { const id = tr.dataset.id; App.collapsed.has(id) ? App.collapsed.delete(id) : App.collapsed.add(id); App.renderSchedule(); return; }
       if (!tr) return;
       const td = e.target.closest('td'); App.col = td ? +td.dataset.c : App.col;
-      App.select(tr.dataset.id, e.shiftKey, e.ctrlKey || e.metaKey);
+      App.openInsp(); App.select(tr.dataset.id, e.shiftKey, e.ctrlKey || e.metaKey);
     });
     grid.addEventListener('dblclick', e => { const td = e.target.closest('td[data-c]'); if (td) App.edit(td.parentNode.dataset.id, +td.dataset.c); });
-    $('#nx-gs', R).addEventListener('click', e => { const g = e.target.closest('[data-id]'); if (g) App.select(g.dataset.id, e.shiftKey, e.ctrlKey || e.metaKey); });
+    $('#nx-gs', R).addEventListener('click', e => { const g = e.target.closest('[data-id]'); if (g) { App.openInsp(); App.select(g.dataset.id, e.shiftKey, e.ctrlKey || e.metaKey); } });
     document.addEventListener('keydown', App.key);
     document.addEventListener('paste', App.paste);
   },
 
+  /* Clicking a row or bar brings the details panel up if it was hidden. */
+  openInsp() { if (App.insp) return; App.insp = true; if (innerWidth > 900) LS.set('nx.insp', true); },
   select(id, range, toggle) { App._ifk = null;
     if (range && App.cur) {
       const ids = App.visible().map(i => App.p.tasks[i].id);
