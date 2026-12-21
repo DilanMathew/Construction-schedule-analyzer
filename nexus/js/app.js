@@ -1008,141 +1008,150 @@ const App = window.NXApp = {
     }
     const t = p.tasks[i], x = S.r[i], leaf = !x.sum, ms = t.type === 'milestone';
     const nlab = n => `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}`;
-    const lib = []; (window.NX_NORMS || []).forEach((g, gi) => g.r.forEach((r, ri) => lib.push({ id: gi + '-' + ri, g: g.t || g.s, r })));
-    const own = (p.norms || []).map((r, k) => ({ id: 'c' + k, g: 'This project', r: [r.a, r.u, r.v] }));
+    const lib = []; (window.NX_NORMS || []).forEach((g, gi) => g.r.forEach((r, ri) => lib.push({ id: gi + '-' + ri, g: g.t || g.s, path: g.s && g.t ? `${g.s} › ${g.t}` : g.t || g.s, r })));
+    const own = (p.norms || []).map((r, k) => ({ id: 'c' + k, g: 'This project', path: 'This project › My norms', r: [r.a, r.u, r.v] }));
+    const allN = [...own, ...lib];
     const mode = t.nsrc || (+t.norm > 0 ? (t.nlib ? 'lib' : 'own') : 'direct');
     const calc = NX.calOf(p, t), hpd = NX.calHpd(calc);
-    const crewN = NX.taskCrew(p, t), crews = NX.crews(p), auto = NX.autoDur(t, p) || (t.autoDur !== false && !crewN);
-    const totMH = S.totMH || 0;
+    const crewN = NX.taskCrew(p, t), crews = NX.crews(p), auto = NX.autoDur(t, p);
+    const totMH = S.totMH || 0, pf = t.pf === '' || t.pf == null ? 1 : +t.pf;
     const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(v) === String(cur ?? '') ? 'selected' : ''}>${esc(l)}</option>`;
-    const cstrs = [['', 'As soon as possible'], ['SNET', 'Start on or after'], ['SNLT', 'Start on or before'], ['FNET', 'Finish on or after'], ['FNLT', 'Finish on or before'], ['MSO', 'Must start on'], ['MFO', 'Must finish on']];
-    const codeOf = id => (p.tasks.find(o => o.id === id) || {}).code;
+    const cstrs = [['', 'None'], ['SNLT', 'Start on or before'], ['FNET', 'Finish on or after'], ['FNLT', 'Finish on or before'], ['MSO', 'Must start on'], ['MFO', 'Must finish on']];
     const preds = p.links.filter(l => l.s === t.id), succs = p.links.filter(l => l.p === t.id);
-    const lnk = (l, side) => { const o = p.tasks.find(q => q.id === (side === 'p' ? l.p : l.s)); if (!o) return ''; return `<div class="lrow" data-l="${p.links.indexOf(l)}"><button class="lnk" data-act="goto" data-id="${esc(o.id)}" title="${esc(o.name)}"><b>${esc(o.code)}</b> ${esc(o.name)}</button>
-      <select data-lk="type" aria-label="Link type">${['FS', 'SS', 'FF', 'SF'].map(k => opt(k, k, l.type || 'FS')).join('')}</select><input data-lk="lag" type="number" step="1" value="${esc(l.lag || 0)}" aria-label="Lag in days" title="Lag (days)"><button class="btn ic sm danger" data-lk="rm" title="Remove link" aria-label="Remove link">×</button></div>`; };
+    const anc = new Set(); { let lv = t.lvl; for (let j = i - 1; j >= 0 && lv > 0; j--) if (p.tasks[j].lvl < lv) { anc.add(p.tasks[j].id); lv = p.tasks[j].lvl; } }
+    const others = p.tasks.map((o, j) => [o, j]).filter(([o, j]) => o.id !== t.id && !S.r[j].sum && !anc.has(o.id));
+    const linkRow = l => `<div class="lrow" data-l="${p.links.indexOf(l)}"><select data-lk="p" aria-label="Predecessor">${others.map(([o, j]) => opt(o.id, `${j + 1}. ${(o.code ? o.code + ' ' : '') + o.name}`.slice(0, 60), l.p)).join('')}</select>
+      <select data-lk="type" aria-label="Link type">${['FS', 'SS', 'FF', 'SF'].map(k => opt(k, k, l.type || 'FS')).join('')}</select><input data-lk="lag" type="number" step="1" value="${esc(l.lag || 0)}" aria-label="Lag in working days" title="Lag (working days, negative = lead)"><button type="button" class="btn ic sm danger" data-lk="rm" title="Remove link" aria-label="Remove link">×</button></div>`;
     const bl = p.baseline && p.baseline[t.id];
     const todate = (t.rec || []).reduce((s, r) => s + (+r.v || 0), 0), q = +t.qty || 0;
     const plan = leaf && S.statusIdx != null ? (x.ef <= x.es ? (S.statusIdx >= x.es ? 1 : 0) : Math.max(0, Math.min(1, (S.statusIdx - x.es + 1) / (x.ef - x.es)))) : 0;
     const pst = x.done ? ['Finished', 'ok'] : x.pct <= 0 ? (plan > 0 ? ['Should have started', 'bad'] : ['Not started', '']) : x.pct + 0.05 < plan ? ['Behind plan', 'bad'] : x.pct > plan + 0.05 ? ['Ahead of plan', 'ok'] : ['On plan', 'ok'];
-    el.innerHTML = head(`Row ${i + 1} · WBS ${esc(S.st.wbs[i])}${t.code ? ' · ' + esc(t.code) : ''}`, '') + `
-    <div class="isec">
-      <label class="f">Name<input data-k="name" value="${esc(t.name)}"></label>
-      <div class="f2"><label class="f">Activity code<input data-k="code" value="${esc(t.code)}"></label>
-      ${leaf ? `<label class="f">Type<select data-k="type">${opt('task', 'Activity', t.type || 'task')}${opt('milestone', 'Milestone', t.type)}</select></label>` : `<div class="f"><span class="fl">Type</span><span class="ro">Summary (WBS)</span></div>`}</div>
-      ${leaf ? `<label class="f">Calendar<select data-k="cal">${p.cals.map(c => opt(c.id === p.defCal ? '' : c.id, c.name + (c.id === p.defCal ? ' (default)' : '') + ' · ' + num(NX.calHpd(c), 2) + ' h/day', t.cal && t.cal !== p.defCal && p.cals.some(c2 => c2.id === t.cal) ? t.cal : '')).join('')}</select></label>` : ''}
-    </div>
-    ${leaf && !ms ? `<fieldset class="isec"><legend>Quantity and man-hours</legend>
-      <div class="f2"><label class="f">Unit of measure<input data-k="unit" value="${esc(t.unit || '')}" placeholder="m, m³, t, each…" list="nx-units"></label>
+    const curN = mode === 'lib' ? allN.find(n => n.id === t.nlib) : null;
+    const unit = t.unit || (curN && curN.r[1]) || 'unit';
+    const nkids = leaf ? 0 : (() => { let c = 0; for (let j = i + 1; j < p.tasks.length && p.tasks[j].lvl > t.lvl; j++) if (!S.r[j].sum) c++; return c; })();
+    const statusBox = `<div class="wbox">Planned by status date: <b>${pct(plan)}</b> · Status: <b class="pst ${pst[1]}">${pst[0]}</b>${x.mh ? ` · Earned <b>${num(x.emh, 0)}</b> MH` : ''}</div>`;
+    const effort = !leaf ? `<div class="wbox">Rolled up from ${nkids} activities: <b>${num(x.mh, 0)}</b> man-hours (<b>${(x.weight * 100).toFixed(2)}%</b> of the project), <b>${x.dur}</b> working days, <b>${pct(x.pct)}</b> complete.</div>`
+      : ms ? '' : `<fieldset class="isec"><legend>Quantity &amp; man-hours</legend>
+      <div class="f2"><label class="f">Unit of measure<input data-k="unit" value="${esc(t.unit || '')}" placeholder="m, m³, MT, each…" list="nx-units"></label>
       <label class="f">Scope quantity<input data-k="qty" type="number" min="0" step="any" value="${esc(t.qty || '')}"></label></div>
       <span class="fl">Man-hours from</span>
-      <div class="pills" role="radiogroup" aria-label="Man-hours from">${[['direct', 'Manual'], ['lib', 'Library norm'], ['own', 'Own norm']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${mode === k}" class="pill${mode === k ? ' on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
-      ${mode === 'lib' ? (() => { const all = [...own, ...lib], cur = all.find(n => n.id === t.nlib); return `<div class="f"><span class="fl">Norm (from the Norms tab)</span><button type="button" class="ddsel" data-act="pick-norm">${cur ? esc(cur.r[0]) : '<i>Choose a norm…</i>'}<span>▾</span></button></div>
-        ${cur ? `<p class="hint" style="margin:0">${esc(cur.g)} · ${esc(num(t.norm, 3))} MH per ${esc(t.unit || 'unit')}</p>` : ''}`; })() : ''}
-      ${mode === 'own' ? `<div class="f2" style="align-items:end"><label class="f">Norm (MH per ${esc(t.unit || 'unit')})<input data-k="norm" type="number" min="0" step="any" value="${esc(t.norm || '')}"></label><button type="button" class="btn sm" data-act="savenorm"${+t.norm > 0 ? '' : ' disabled'}>Save to project norms</button></div>` : ''}
-      ${mode !== 'direct' ? `<label class="f">Productivity factor<input data-k="pf" type="number" min="0" step="0.05" value="${esc(t.pf === '' || t.pf == null ? 1 : t.pf)}" title="1 = norm as is; above 1 = harder conditions"></label>` : ''}
-      <div class="f2"><label class="f">Man-hours<input data-k="mh" type="number" min="0" step="any" value="${esc(x.mh ? Math.round(x.mh * 10) / 10 : '')}" ${mode !== 'direct' ? 'title="Typing here switches to Manual"' : ''}></label>
-</div>
-      <label class="f">Crew<select data-k="crewName"><option value="">Crew size typed in</option>${crews.map(c => opt(c.name, `${c.name} · ${c.size} ${c.size === 1 ? 'person' : 'people'}`, t.crewName)).join('')}</select></label>
-      ${!crews.length ? '<p class="hint" style="margin:0">Put people into crews on the Resources tab to choose a crew here.</p>' : ''}
-      <div class="f2">${t.crewName ? `<label class="f">Number of crews<input data-k="crewQty" type="number" min="1" step="1" value="${esc(t.crewQty || 1)}"></label><div class="f"><span class="fl">Crew size (units)</span><span class="ro">${crewN} people</span></div>` : `<label class="f">Crew size (units)<input data-k="crew" type="number" min="0" step="1" value="${esc(t.crew || '')}"></label>`}
-      <label class="f">Duration type<select data-k="durType">${opt('units', 'Fixed crew: calculate duration', auto ? 'units' : 'dur')}${opt('dur', 'Fixed duration: crew needed', auto ? 'units' : 'dur')}</select></label></div>
-      <div class="wbox">Weightage: <b>${(x.weight * 100).toFixed(2)}%</b> of the project (${num(x.mh, 1)} of ${num(totMH)} MH)${mode !== 'direct' && +t.qty > 0 && +t.norm > 0 ? `<br>${num(t.qty, 2)} ${esc(t.unit)} × ${num(t.norm, 3)} × ${t.pf === '' || t.pf == null ? 1 : t.pf} = ${num(x.mh, 1)} MH` : ''}</div>
-      ${auto ? `<p class="hint" style="margin:0">${crewN > 0 && x.mh > 0 ? `${num(x.mh, 1)} MH ÷ (${crewN} people × ${num(hpd, 2)} productive h/day on ${esc(calc.name)}) = <b>${x.dur} days</b>` : 'Enter man-hours and choose a crew to calculate the duration.'}</p>`
-        : `<p class="hint" style="margin:0">${x.mh > 0 && x.dur > 0 ? `${num(x.mh, 1)} MH ÷ (${x.dur} days × ${num(hpd, 2)} h/day) = <b>${num(x.mh / (x.dur * hpd), 1)} people needed</b>${crewN ? ` (crew has ${crewN})` : ''}` : 'Enter man-hours and a duration to see the crew needed.'}</p>`}
-    </fieldset>` : ''}
-    <fieldset class="isec"><legend>Dates</legend>
-      <div class="f2">${leaf ? `<label class="f">Duration (days)<input data-k="dur" type="number" min="0" step="1" value="${esc(x.dur)}" ${ms || (auto && +t.crew > 0 && x.mh > 0) ? 'readonly' : ''}></label>` : `<div class="f"><span class="fl">Duration</span><span class="ro">${x.dur} days</span></div>`}
-      ${leaf ? `<label class="f">Start no earlier than<input data-k="snet" type="date" value="${esc(t.cstr === 'SNET' ? t.cdate : '')}"></label>` : ''}</div>
-      <div class="f2"><div class="f"><span class="fl">Start</span><span class="ro">${esc(D(S.es(i)))}${x.as ? ' (actual)' : ''}</span></div><div class="f"><span class="fl">Finish</span><span class="ro">${esc(D(S.ef(i)))}${x.af ? ' (actual)' : ''}</span></div></div>
-      <div class="f2"><div class="f"><span class="fl">Total float</span><span class="ro${!x.done && x.tf < 0 ? ' neg' : ''}">${x.done ? 'Finished' : x.tf + ' days'}${x.crit ? ' · critical' : ''}</span></div>${leaf ? `<div class="f"><span class="fl">Free float</span><span class="ro">${x.done ? '–' : x.ff + ' days'}</span></div>` : ''}</div>
-      ${leaf ? `<div class="f2"><label class="f">Other constraint<select data-k="cstr">${cstrs.map(([k, l]) => opt(k, l, t.cstr === 'SNET' ? '' : t.cstr)).join('')}</select></label>
-      <label class="f">Constraint date<input data-k="cdate" type="date" value="${esc(t.cstr && t.cstr !== 'SNET' ? t.cdate : '')}" ${!t.cstr || t.cstr === 'SNET' ? 'disabled' : ''}></label></div>` : ''}
-      ${bl ? `<p class="hint" style="margin:0">Baseline ${esc(D(bl.s))} – ${esc(D(bl.f))}</p>` : ''}
-    </fieldset>
-    ${leaf ? `<fieldset class="isec iprog"><legend>Progress</legend>
+      <div class="pills" role="radiogroup" aria-label="Man-hours from">${[['direct', 'Entered directly'], ['lib', 'Library norm'], ['own', 'Own norm']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${mode === k}" class="pill${mode === k ? ' on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
+      ${mode === 'lib' ? `<label class="f">Library norm (type to search ${allN.length} norms)<input data-k="nsearch" type="search" list="nx-nl" value="${curN ? esc(nlab(curN)) : ''}" placeholder="e.g. butt weld, cable, concrete" autocomplete="off"></label>
+        <datalist id="nx-nl">${allN.map(n => `<option value="${esc(nlab(n))}">${esc(n.path)}</option>`).join('')}</datalist>
+        ${curN ? `<p class="hint" style="margin:0">${esc(curN.path)}</p>` : ''}` : ''}
+      ${mode === 'own' ? `<div class="f2" style="align-items:end"><label class="f">Own norm (MH per ${esc(unit)})<input data-k="norm" type="number" min="0" step="any" value="${esc(t.norm || '')}"></label><button type="button" class="btn" data-act="savenorm" title="Add this rate to the project's norms on the Norms tab"${+t.norm > 0 ? '' : ' disabled'}>Save to library</button></div>` : ''}
+      ${mode !== 'direct' ? `<label class="f">Activity productivity factor<input data-k="pf" type="number" min="0.1" max="5" step="0.05" value="${esc(pf)}"></label>
+        <div class="wbox">${num(q, 2)} ${esc(unit)} × ${+t.norm > 0 ? num(t.norm, 3) : '?'} MH/${esc(unit)}${pf !== 1 ? ` × ${pf} factor` : ''} = <b>${num(x.mh, 1)} MH</b></div>` : ''}
+      <div class="f2"><label class="f">Man-hours<input data-k="mh" type="number" min="0" step="any" value="${esc(x.mh ? Math.round(x.mh * 10) / 10 : '')}"${mode !== 'direct' ? ' title="Typing here switches to Entered directly"' : ''}></label>
+        <label class="f">Crew size<input data-k="crew" type="number" min="0" step="1" value="${esc(crewN || '')}"${t.crewName ? ` title="${esc(t.crewName)} from Resources; typing a size replaces it"` : ''}></label></div>
+      <div class="wbox">Weightage: <b>${(x.weight * 100).toFixed(2)}%</b> of the project (${num(x.mh, 1)} of ${num(totMH)} MH)</div>
+      <label class="chk"><input type="checkbox" data-k="effort"${auto ? ' checked' : ''}> Calculate duration from man-hours</label>
+      ${auto ? `<div class="wbox">${num(x.mh, 1)} MH ÷ (${crewN} crew × ${num(hpd, 2)} h/day) = <b>${x.dur} working days</b></div>` : ''}
+    </fieldset>`;
+    const progress = !leaf ? '' : q > 0 && !ms ? `<fieldset class="isec iprog"><legend>Progress by quantity</legend>
       <div class="pbar big"><i style="width:${Math.round(x.pct * 100)}%"></i></div>
-      <div class="f2"><div class="f"><span class="fl">Complete</span><span class="ro"><b>${pct(x.pct)}</b></span></div><div class="f"><span class="fl">Planned by status date</span><span class="ro">${pct(plan)}</span></div></div>
-      <p class="kv2"><span>Status</span><b class="pst ${pst[1]}">${pst[0]}</b></p>
-      ${q > 0 ? `<p class="kv2"><span>Installed</span><b>${num(todate, 2)} of ${num(q, 2)} ${esc(t.unit || '')} · ${num(Math.max(0, q - todate), 2)} left</b></p>` : ''}
-      <p class="kv2"><span>Earned man-hours</span><b>${num(x.emh, 1)} of ${num(x.mh, 1)}</b></p>
-      ${ms ? '' : `<label class="f">% complete<input id="ip-r" type="range" min="0" max="100" step="5" value="${Math.round(x.pct * 100)}" aria-label="Percent complete"></label>
-      <div class="f3"><label class="f">Date<input id="ip-d" type="date" value="${esc(p.status || NX.today())}"></label>
-        <label class="f">${q > 0 ? 'Qty done' : '% complete'}<input id="ip-v" type="number" step="any" min="0" placeholder="${q > 0 ? esc(t.unit || '') : 'to date'}"></label>
-        <label class="f">Actual MH<input id="ip-ah" type="number" step="any" min="0"></label></div>
-      <div class="pc"><button type="button" class="btn sm pri" data-act="ip-rec">Record</button>${x.pct < 0.9999 ? '<button type="button" class="btn sm" data-act="ip-done">Mark complete</button>' : ''}</div>
-      ${(t.rec || []).length ? `<div class="ilog">${(t.rec || []).map((r, k) => [r, k]).slice(-6).reverse().map(([r, k]) => `<div><span>${esc(D(r.d))}</span><b>${num(r.v, 2)}${q > 0 ? ' ' + esc(t.unit || '') : ' %'}</b><span>${r.ah === '' || r.ah == null ? '' : num(r.ah, 1) + ' MH'}</span><button type="button" class="btn ic sm danger" data-rk="${k}" aria-label="Remove entry" title="Remove entry">×</button></div>`).join('')}${t.rec.length > 6 ? `<p class="hint" style="margin:0">${t.rec.length - 6} older entries</p>` : ''}</div>` : ''}`}
-      <div class="f2"><label class="f">Actual start<input data-k="as" type="date" value="${esc(t.as || '')}"></label><label class="f">Actual finish<input data-k="af" type="date" value="${esc(t.af || '')}"></label></div>
-      <button type="button" class="btn sm" data-act="go-progress">Open progress sheet</button>
+      <div class="wbox"><b>${num(todate, 2)}</b> of ${num(q, 2)} ${esc(t.unit || '')} done · <b>${pct(x.pct)}</b> · ${num(Math.max(0, q - todate), 2)} remaining</div>
+      <div class="f3 frec"><label class="f">Date<input id="ip-d" type="date" value="${esc(p.status || NX.today())}"></label>
+        <label class="f">Quantity done<input id="ip-v" type="number" step="any" placeholder="${esc(t.unit || '')}"></label>
+        <button type="button" class="btn pri" data-act="ip-rec">+ Record</button></div>
+      ${(t.rec || []).length ? `<div class="ilog">${(t.rec || []).map((r, k) => [r, k]).slice(-8).reverse().map(([r, k]) => `<div><span>${esc(D(r.d))}</span><b>${num(r.v, 2)}</b><span></span><button type="button" class="btn ic sm danger" data-rk="${k}" aria-label="Delete entry" title="Delete entry">×</button></div>`).join('')}${t.rec.length > 8 ? `<p class="hint" style="margin:0">${t.rec.length - 8} older entries</p>` : ''}</div>` : ''}
+      <button type="button" class="btn ghost" data-act="go-progress">Open the Progress entry sheet</button>
+      <div class="f2"><label class="f">Actual start<input data-k="as" type="date" value="${esc(t.as || x.as || '')}"${(t.rec || []).length ? ' disabled title="Set by the first recorded quantity"' : ''}></label><label class="f">Actual finish<input data-k="af" type="date" value="${esc(t.af || x.af || '')}"${(t.rec || []).length ? ' disabled title="Set when the scope quantity is reached"' : ''}></label></div>
+      ${statusBox}
+    </fieldset>` : `<fieldset class="isec iprog"><legend>Progress</legend>
+      <div class="f2" style="align-items:end"><label class="f">% complete<input id="ip-r" type="range" min="0" max="100" step="5" value="${Math.round(x.pct * 100)}" aria-label="Percent complete"></label>
+        <label class="f"><span class="sr">% complete</span><input id="ip-p" type="number" min="0" max="100" step="any" value="${Math.round(x.pct * 1000) / 10}"></label></div>
+      <div class="f2"><label class="f">Actual start<input data-k="as" type="date" value="${esc(t.as || x.as || '')}"></label><label class="f">Actual finish<input data-k="af" type="date" value="${esc(t.af || x.af || '')}"></label></div>
+      ${ms ? '' : '<p class="hint" style="margin:0">Enter a unit and scope quantity above to measure progress by installed quantity instead.</p>'}
+      ${statusBox}
+    </fieldset>`;
+    el.innerHTML = head(`Row ${i + 1} · WBS ${esc(S.st.wbs[i])}${!leaf ? ' · Summary' : ms ? ' · Milestone' : ''}`, '') + `
+    <div class="isec">
+      <label class="f">Name<input data-k="name" value="${esc(t.name)}"></label>
+      ${leaf ? `<div class="f3 fid"><label class="f">Code<input data-k="code" value="${esc(t.code)}"></label>
+        <label class="f">Type<select data-k="type">${opt('task', 'Activity', t.type || 'task')}${opt('milestone', 'Milestone', t.type)}</select></label>
+        <label class="f">Calendar<select data-k="cal">${p.cals.map(c => opt(c.id === p.defCal ? '' : c.id, c.name + ' · ' + num(NX.calHpd(c), 2) + ' h', t.cal && t.cal !== p.defCal && p.cals.some(c2 => c2.id === t.cal) ? t.cal : '')).join('')}</select></label></div>` : ''}
+    </div>
+    ${effort}
+    <fieldset class="isec"><legend>Dates</legend>
+      ${leaf ? `<div class="f2"><label class="f">Duration (days)<input data-k="dur" type="number" min="0" step="1" value="${esc(x.dur)}"${ms || auto ? ' disabled' : ''}${auto ? ' title="Calculated from man-hours and crew"' : ''}></label>
+      <label class="f">Start no earlier than<input data-k="snet" type="date" value="${esc(t.cstr === 'SNET' ? t.cdate : '')}"></label></div>` : ''}
+      <div class="wbox">Scheduled <b>${esc(D(S.es(i)))}</b> → <b>${esc(D(S.ef(i)))}</b> · ${x.done ? 'Finished' : x.crit ? '<span class="cpill">Critical path</span>' : `Total float <b>${x.tf} d</b>`}${bl ? `<br>Baseline ${esc(D(bl.s))} → ${esc(D(bl.f))}${NX.dn(bl.f) !== NX.dn(NX.ds(S.ef(i))) ? ` (${(() => { const dd = NX.dn(NX.ds(S.ef(i))) - NX.dn(bl.f); return (dd > 0 ? '+' : '') + dd; })()} d)` : ''}` : ''}</div>
+      ${leaf ? `<details class="imore"${t.cstr && t.cstr !== 'SNET' ? ' open' : ''}><summary>Other constraint</summary><div class="f2"><label class="f">Constraint<select data-k="cstr">${cstrs.map(([k, l]) => opt(k, l, t.cstr === 'SNET' ? '' : t.cstr)).join('')}</select></label>
+      <label class="f">Date<input data-k="cdate" type="date" value="${esc(t.cstr && t.cstr !== 'SNET' ? t.cdate : '')}" ${!t.cstr || t.cstr === 'SNET' ? 'disabled' : ''}></label></div></details>` : ''}
     </fieldset>
-    <fieldset class="isec"><legend>Predecessors</legend>
-      ${preds.map(l => lnk(l, 'p')).join('') || '<p class="hint" style="margin:0">None.</p>'}
-      <div class="ladd"><select id="nx-ipred" aria-label="Add predecessor"><option value="">Add a predecessor…</option>${p.tasks.map((o, j) => o.id === t.id || S.r[j].sum || preds.some(l => l.p === o.id) ? '' : `<option value="${esc(o.id)}">${esc(o.code)} · ${esc(o.name)}</option>`).join('')}</select></div>
-    </fieldset>
-    <fieldset class="isec"><legend>Successors</legend>${succs.map(l => lnk(l, 's')).join('') || '<p class="hint" style="margin:0">None.</p>'}</fieldset>` : ''}
-    <fieldset class="isec"><legend>Notes</legend><textarea data-k="notes" rows="3" placeholder="Scope, assumptions, constraints">${esc(t.notes || '')}</textarea></fieldset>
-    <datalist id="nx-units">${['m', 'm²', 'm³', 't', 'kg', 'each', 'nos', 'set', 'lot', 'inch-dia', 'joint', 'lm', 'day'].map(u => `<option value="${u}">`).join('')}</datalist>`;
+    ${leaf ? `<fieldset class="isec"><legend>Predecessors</legend>
+      <div class="links">${preds.map(linkRow).join('') || '<p class="hint" style="margin:0">No predecessors. This activity starts at the project start or its own date.</p>'}</div>
+      <button type="button" class="btn" data-act="addlink"${others.length ? '' : ' disabled'}>+ Add predecessor</button>
+      <p class="hint" style="margin:0">FS finish→start · SS start→start · FF finish→finish · SF start→finish. Lag in working days.${succs.length ? '<br>Successors: ' + succs.map(l => { const j = p.tasks.findIndex(o => o.id === l.s); return j < 0 ? '' : `<button type="button" class="lnk il" data-act="goto" data-id="${esc(l.s)}">${j + 1}</button>`; }).join(', ') : ''}</p>
+    </fieldset>` : ''}
+    ${progress}
+    ${leaf && !ms ? `<label class="f isec">Resource / crew name<input data-k="res" list="nx-crl" value="${esc(t.crewName || t.resource || '')}" placeholder="${crews.length ? 'Choose a crew from Resources or type a name' : 'Crew or subcontractor'}"></label>
+      <datalist id="nx-crl">${crews.map(c => `<option value="${esc(c.name)}">${c.size} ${c.size === 1 ? 'person' : 'people'}</option>`).join('')}</datalist>` : ''}
+    <label class="f isec">Notes<textarea data-k="notes" rows="3">${esc(t.notes || '')}</textarea></label>
+    <datalist id="nx-units">${['m', 'm²', 'm³', 'MT', 't', 'kg', 'each', 'nos', 'set', 'lot', 'inch-dia', 'joint', 'lm', 'loop', 'sheet', 'day'].map(u => `<option value="${u}">`).join('')}</datalist>`;
     const id = t.id;
     const upd = (fn, label) => setTimeout(() => App.commit(pp => { const tt = pp.tasks.find(o => o.id === id); if (!tt) return false; return fn(tt, pp); }, label), 0);
     if (!el._fi) el._fi = el.addEventListener('focusin', e => { const k = e.target.dataset && (e.target.dataset.k || e.target.dataset.lk); if (k) App._ifk = { k: e.target.dataset.k ? 'k:' + k : 'lk:' + k, l: e.target.closest('[data-l]')?.dataset.l, t: Date.now(), id: App.cur }; }) || 1;
+    const PROG = new Set(['as', 'af', 'notes']);
     el.onchange = e => {
       const f = e.target, k = f.dataset.k;
-      if (f.id === 'nx-ipred') { const pid = f.value; if (!pid) return; return upd((tt, pp) => { pp.links.push({ p: pid, s: tt.id, type: 'FS', lag: 0 }); }); }
-      if (f.dataset.lk) { const li = +f.closest('[data-l]').dataset.l; return upd((tt, pp) => { const l = pp.links[li]; if (!l) return false; if (f.dataset.lk === 'type') l.type = f.value; else l.lag = Math.round(+f.value || 0); }); }
+      if (f.dataset.lk) { const li = +f.closest('[data-l]').dataset.l; return upd((tt, pp) => { const l = pp.links[li]; if (!l) return false; if (f.dataset.lk === 'type') l.type = f.value; else if (f.dataset.lk === 'p') { if (pp.links.some(o => o !== l && o.p === f.value && o.s === l.s)) { App.toast('That link is already there'); setTimeout(() => App.renderDetail(), 0); return false; } l.p = f.value; } else l.lag = Math.round(+f.value || 0); }); }
       if (!k) return;
       const v = f.type === 'checkbox' ? f.checked : f.value;
       if (k === 'nsearch' && !String(v).trim()) return;
       upd((tt, pp) => {
         switch (k) {
-          case 'mh': if (tt.nsrc !== 'direct' && (+tt.norm > 0)) { tt.nsrc = 'direct'; tt.norm = 0; tt.nlib = ''; } App.setCell(pp, tt, k, String(v).trim()); break;
-          case 'nsearch': { const n = [...own, ...lib].find(o => nlab(o) === String(v).trim()) || [...own, ...lib].find(o => o.r[0].toLowerCase() === String(v).trim().toLowerCase()); if (!n) { App.toast('Pick a norm from the list'); return false; } App.applyNorm(tt, { id: n.id, r: n.r }); break; }
-          case 'name': case 'code': case 'dur': case 'qty': case 'unit': case 'crew': App.setCell(pp, tt, k, String(v).trim()); if (k === 'dur') tt.autoDur = false; break;
-          case 'crewName': { const c = NX.crews(pp).find(o => o.name === v); if (c) { tt.crewName = c.name; tt.crewQty = tt.crewQty || 1; tt.crew = c.size * tt.crewQty; } else { tt.crewName = ''; } break; }
-          case 'crewQty': tt.crewQty = Math.max(1, Math.round(+v || 1)); { const c = NX.crews(pp).find(o => o.name === tt.crewName); if (c) tt.crew = c.size * tt.crewQty; } break;
-          case 'durType': tt.autoDur = v === 'units'; if (v === 'units' && !NX.taskCrew(pp, tt)) App.toast('Choose a crew to calculate the duration'); if (v === 'dur') tt.dur = S.r[i].dur; break;
+          case 'mh': if (+tt.norm > 0 || tt.nsrc !== 'direct') { tt.nsrc = 'direct'; tt.norm = 0; tt.nlib = ''; } App.setCell(pp, tt, k, String(v).trim()); break;
+          case 'nsearch': { const n = allN.find(o => nlab(o) === String(v).trim()) || allN.find(o => o.r[0].toLowerCase() === String(v).trim().toLowerCase()); if (!n) { App.toast('Pick a norm from the list'); return false; } App.applyNorm(tt, { id: n.id, r: n.r }); App._ifk = { k: 'k:qty', t: Date.now(), id }; break; }
+          case 'name': case 'code': case 'dur': case 'qty': case 'unit': App.setCell(pp, tt, k, String(v).trim()); if (k === 'dur') tt.autoDur = false; break;
+          case 'crew': tt.crewName = ''; tt.crewQty = ''; App.setCell(pp, tt, 'crew', String(v).trim()); break;
+          case 'res': { const nm = String(v).trim(), c = NX.crews(pp).find(o => o.name === nm); if (c) { tt.crewName = c.name; tt.crewQty = 1; tt.crew = c.size; tt.resource = ''; App.toast(`Crew size set to ${c.size} from Resources`); } else { if (tt.crewName) { tt.crew = NX.taskCrew(pp, tt); tt.crewName = ''; } tt.resource = nm; } break; }
+          case 'effort': if (v) { tt.autoDur = true; if (!NX.taskCrew(pp, tt)) { tt.crew = 1; App.toast('Crew set to 1. Change it to match your gang size.'); } } else { tt.autoDur = false; tt.dur = S.r[i].dur; } break;
           case 'norm': tt.norm = Math.max(0, +v || 0); tt.nsrc = 'own'; tt.nlib = ''; if (!tt.pf) tt.pf = 1; break;
-          case 'pf': tt.pf = v === '' ? 1 : Math.max(0, +v || 0); break;
-          case 'nlib': { const n = [...own, ...lib].find(o => o.id === v); if (!n) return false; App.applyNorm(tt, { id: v, r: n.r }); break; }
-          case 'autoDur': tt.autoDur = !!v; if (v && !+tt.crew) App.toast('Enter a crew size to calculate the duration'); break;
+          case 'pf': tt.pf = v === '' ? 1 : Math.min(5, Math.max(0.1, +v || 1)); break;
           case 'type': tt.type = v; if (v === 'milestone') tt.dur = 0; else if (!tt.dur) tt.dur = 1; break;
           case 'cal': tt.cal = v; break;
           case 'snet': if (v) { tt.cstr = 'SNET'; tt.cdate = v; } else if (tt.cstr === 'SNET') { tt.cstr = ''; tt.cdate = ''; } break;
           case 'cstr': tt.cstr = v; if (!v) tt.cdate = ''; else if (!tt.cdate) tt.cdate = NX.ds(S.es(i)); break;
           case 'cdate': tt.cdate = v; break;
           case 'notes': tt.notes = v; break;
+          case 'as': tt.as = v; if (!v) tt.af = ''; break;
+          case 'af': tt.af = v; if (v && !tt.as) tt.as = NX.ds(S.es(i)); break;
         }
-      }, k === 'notes' ? 'settings' : undefined);
+      }, PROG.has(k) ? 'progress' : undefined);
     };
     el.onclick = e => {
       const m = e.target.closest('[data-mode]');
-      if (m) return upd(tt => { tt.nsrc = m.dataset.mode; if (m.dataset.mode === 'direct') { tt.mh = Math.round(x.mh * 10) / 10; tt.norm = 0; tt.nlib = ''; } else if (m.dataset.mode === 'own') tt.nlib = ''; });
+      if (m) return upd(tt => { const md = m.dataset.mode; if (md === 'direct') { tt.mh = Math.round(x.mh * 10) / 10; tt.norm = 0; tt.nlib = ''; } else if (md === 'own') { tt.nlib = ''; if (!(+tt.norm > 0) && +tt.qty > 0 && x.mh > 0) tt.norm = Math.round(x.mh / tt.qty * 10000) / 10000; if (!tt.pf) tt.pf = 1; } else { App._ifk = { k: 'k:nsearch', t: Date.now(), id }; } tt.nsrc = md; });
       const r = e.target.closest('[data-lk=rm]');
       if (r) { const li = +r.closest('[data-l]').dataset.l; return upd((tt, pp) => { pp.links.splice(li, 1); }); }
-      if (e.target.closest('[data-act=go-progress]')) { App.tab = 'progress'; App.render(); }
-      const pn = e.target.closest('[data-act=pick-norm]'); if (pn) return App.pick(pn, 'norm', id);
-      if (e.target.closest('[data-act=savenorm]')) return upd((tt, pp) => { const nm = +tt.norm; if (!(nm > 0)) return false; pp.norms = pp.norms || []; const ex = pp.norms.findIndex(o => o.a === tt.name && o.u === (tt.unit || 'unit')); if (ex >= 0) pp.norms[ex].v = nm; else pp.norms.push({ a: tt.name, u: tt.unit || 'unit', v: nm }); tt.nsrc = 'lib'; tt.nlib = 'c' + (ex >= 0 ? ex : pp.norms.length - 1); App.toast('Saved to this project\'s norms'); });
+      if (e.target.closest('[data-act=addlink]')) return upd((tt, pp) => {
+        const cand = others.map(([o]) => o).filter(o => !pp.links.some(l => l.p === o.id && l.s === tt.id)); if (!cand.length) { App.toast('No other activity is available to link'); return false; }
+        const prev = [...others].reverse().find(([o, j]) => j < i && cand.includes(o)); const pick = prev ? prev[0] : cand[cand.length - 1];
+        pp.links.push({ p: pick.id, s: tt.id, type: 'FS', lag: 0 });
+      });
+      if (e.target.closest('[data-act=go-progress]')) { App.tab = 'progress'; App.render(); return; }
+      if (e.target.closest('[data-act=savenorm]')) return upd((tt, pp) => { const nm = +tt.norm; if (!(nm > 0)) return false; pp.norms = pp.norms || []; const ex = pp.norms.findIndex(o => o.a === tt.name && o.u === (tt.unit || 'unit')); if (ex >= 0) pp.norms[ex].v = nm; else pp.norms.push({ a: tt.name, u: tt.unit || 'unit', v: nm }); tt.nsrc = 'lib'; tt.nlib = 'c' + (ex >= 0 ? ex : pp.norms.length - 1); App.toast('Saved to the Norms tab under This project'); });
       const rk = e.target.closest('[data-rk]');
       if (rk) return upd(tt => { (tt.rec || []).splice(+rk.dataset.rk, 1); }, 'progress');
-      const rec = e.target.closest('[data-act=ip-rec],[data-act=ip-done]');
-      if (rec) {
-        const d = $('#ip-d', el).value, vs = $('#ip-v', el).value.trim(), ah = $('#ip-ah', el).value.trim();
-        if (!d) return App.toast('Pick the date the work was done');
-        const done = rec.dataset.act === 'ip-done';
-        if (!done && vs === '' && ah === '') return App.toast(q > 0 ? 'Enter the quantity done' : 'Enter the % complete');
-        if (!done && vs !== '' && (!(+vs >= 0) || (q <= 0 && +vs > 100))) return App.toast(q > 0 ? 'Enter a quantity of 0 or more' : 'Enter a percentage from 0 to 100');
+      if (e.target.closest('[data-act=ip-rec]')) {
+        const d = $('#ip-d', el).value, vs = $('#ip-v', el).value.trim();
+        if (!d) return App.toast('Choose the date the work was done');
+        if (vs === '' || !+vs) return App.toast('Enter the quantity done');
         return App.commit(pp => {
           const tt = pp.tasks.find(o => o.id === id); if (!tt) return false;
-          const a = ah === '' ? '' : Math.max(0, +ah || 0);
-          if (done) App.setPct(tt, 1, d, a);
-          else if (q > 0) { tt.rec = tt.rec || []; tt.rec.push({ d, v: vs === '' ? 0 : +vs, ah: a }); }
-          else App.setPct(tt, vs === '' ? NX.pctAt(tt, NX.dn(d)) : +vs / 100, d, a);
-          if (NX.dn(d) > NX.dn(pp.status)) pp.status = d;
+          tt.rec = tt.rec || []; tt.rec.push({ d, v: +vs, ah: '' });
+          if (NX.dn(d) > NX.dn(pp.status)) { pp.status = d; App.toast('Recorded. Status date moved to ' + D(d) + '.'); } else App.toast('Recorded');
+          App._ifk = null;
         }, 'progress');
       }
     };
-    const rg = $('#ip-r', el);
-    if (rg) rg.onchange = ev => { ev.stopPropagation(); const d = $('#ip-d', el).value || p.status || NX.today(), v = +rg.value / 100; App.commit(pp => { const tt = pp.tasks.find(o => o.id === id); if (!tt) return false; App.setPct(tt, v, d, ''); if (NX.dn(d) > NX.dn(pp.status)) pp.status = d; }, 'progress'); };
-    for (const k of ['ip-d', 'ip-v', 'ip-ah']) { const f = $('#' + k, el); if (f) f.onchange = ev => ev.stopPropagation(); }
-    for (const k of ['as', 'af']) { const f = $(`[data-k=${k}]`, el); if (f) f.onchange = ev => { ev.stopPropagation(); const v = f.value; upd(tt => { tt[k] = v; }, 'progress'); }; }
+    const setP = v => { const d = p.status || NX.today(); App.commit(pp => { const tt = pp.tasks.find(o => o.id === id); if (!tt) return false; App.setPct(tt, Math.max(0, Math.min(100, v)) / 100, d, ''); }, 'progress'); };
+    const rg = $('#ip-r', el); if (rg) rg.onchange = ev => { ev.stopPropagation(); setP(+rg.value); };
+    const pn = $('#ip-p', el); if (pn) pn.onchange = ev => { ev.stopPropagation(); if (pn.value === '' || !(+pn.value >= 0 && +pn.value <= 100)) return App.toast('Enter a percentage from 0 to 100'); setP(+pn.value); };
+    for (const k of ['ip-d', 'ip-v']) { const f = $('#' + k, el); if (f) f.onchange = ev => ev.stopPropagation(); }
+    const iv = $('#ip-v', el); if (iv) iv.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); el.querySelector('[data-act=ip-rec]').click(); } };
     if (fk && !el.contains(document.activeElement)) { const sel = fk.k.startsWith('k:') ? `[data-k="${fk.k.slice(2)}"]` : `[data-l="${fk.l}"] [data-lk="${fk.k.slice(3)}"]`; const n = $(sel, el); if (n) n.focus(); }
   },
 
