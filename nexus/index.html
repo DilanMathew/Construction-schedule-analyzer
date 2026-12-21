@@ -475,21 +475,51 @@ b.bad{color:var(--red)}
 .tbl.dci [data-f=title]{min-width:200px}
 .tbl.dci select.cell[data-f=act]{min-width:160px;max-width:190px}
 .dci-tb{margin:0 0 10px}
-.tbl.dcig td{padding:2px 3px}
-.tbl.dcig th.rn,.tbl.dcig td.rn{width:34px;text-align:center;font-size:12px}
-.tbl.dcig [data-f=no]{min-width:160px}
-.tbl.dcig [data-f=title]{min-width:220px}
-.tbl.dcig [data-f=remarks]{min-width:140px}
-.tbl.dcig input.num{width:64px;text-align:right}
-.tbl.dcig select.cell[data-f=act]{min-width:150px;max-width:180px}
-.tbl.dcig select.cell[data-f=plan]{min-width:170px}
-.tbl.dcig .dmy{min-width:130px}
-.tbl.dcig .dmy-t{border-color:transparent;background:transparent}
-.tbl.dcig tr.new td{background:var(--panel)}
-.dno{display:block}.dno.wb{display:flex;align-items:center;gap:2px}
+.xlw{--xg:light-dark(#d5d9dd,#323d45);--xh:light-dark(#f2f3f5,#1d262c);--xa:light-dark(#217346,#4cc38a);overflow:auto;max-height:calc(100vh - 250px);min-height:240px;border:1px solid var(--xg);background:var(--surf)}
+table.xl{border-collapse:separate;border-spacing:0;font:13px/1.2 "Segoe UI",Calibri,Inter,system-ui,sans-serif;min-width:100%}
+table.xl th,table.xl td{border-right:1px solid var(--xg);border-bottom:1px solid var(--xg);padding:0;height:28px;white-space:nowrap;vertical-align:middle;background:var(--surf)}
+table.xl thead th{position:sticky;background:var(--xh);color:var(--ink2);z-index:3;font-weight:600;font-size:12px;text-align:left;padding:0 8px}
+table.xl thead tr.xlc th{top:0;height:20px;text-align:center;font-weight:500;color:var(--mute);font-size:11.5px}
+table.xl thead tr.xlh th{top:21px;height:30px}
+table.xl .rn{position:sticky;left:0;z-index:2;background:var(--xh);color:var(--mute);text-align:center;font-size:11.5px;width:38px;min-width:38px;padding:0}
+table.xl thead .rn{z-index:5}
+table.xl .xno{position:sticky;left:38px;z-index:2;box-shadow:1px 0 0 var(--xg)}
+table.xl thead .xno{z-index:5}
+table.xl .cell{display:block;width:100%;height:28px;min-height:28px;border:0;border-radius:0;padding:0 8px;background:transparent;color:var(--ink);font:inherit;box-shadow:none;outline:0}
+table.xl select.cell{padding-right:20px;cursor:pointer;text-overflow:ellipsis}
+table.xl td.c{text-align:center}
+table.xl td.mono,table.xl .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+table.xl td:focus-within{box-shadow:inset 0 0 0 2px var(--xa);z-index:1}table.xl td.xs:focus-within{position:relative}
+table.xl td.xno:focus-within{z-index:3}
+table.xl tbody tr.act td.rn{background:color-mix(in srgb,var(--xa) 20%,var(--xh));color:var(--xa);font-weight:700}
+table.xl tbody tr:hover td:not(.rn):not(:focus-within){background:color-mix(in srgb,var(--xa) 4%,var(--surf))}
+table.xl tr.new td{background:color-mix(in srgb,var(--xa) 6%,var(--surf))}
+table.xl tr.new td.rn{color:var(--xa);font-weight:700}
+table.xl .cell::placeholder{color:var(--mute)}
+table.xl .cell.ro{color:var(--ink);cursor:default;font-weight:600}
+table.xl tr.new .cell.ro{font-weight:400}
+table.xl .cell.bad{box-shadow:inset 0 -2px var(--red);background:transparent;color:var(--ink)}
+table.xl td.xs{position:relative;min-width:84px}table.xl .xv{display:block;line-height:28px;padding:0 22px 0 8px;font-weight:600}
+table.xl td.xs::after{content:"";position:absolute;right:8px;top:12px;border:4px solid transparent;border-top-color:var(--mute);pointer-events:none}
+table.xl td.xs select{position:absolute;inset:0;opacity:0;height:100%}
+table.xl [data-f=no]{min-width:230px}
+table.xl [data-p]{min-width:92px;max-width:130px}
+table.xl [data-f=title]{min-width:240px}
+table.xl [data-f=remarks]{min-width:150px}
+table.xl [data-f=status]{min-width:96px;max-width:150px}
+table.xl input.num{width:62px;text-align:right}
+table.xl select[data-f=act]{min-width:150px;max-width:190px}
+table.xl select[data-f=plan]{min-width:170px;max-width:220px}
+table.xl select[data-f=disc],table.xl select[data-f=type],table.xl select[data-f=orig]{min-width:120px;max-width:160px}
+table.xl .dmy{min-width:120px}
+table.xl .dmy .dmy-t{border:0;background:transparent;height:28px;border-radius:0;font:inherit;color:var(--ink)}
+table.xl .dno{display:flex;align-items:center}table.xl .dno .dnb{margin-right:4px;padding:3px 6px}
+table.xl .xdel{border:0;background:none;color:var(--mute);cursor:pointer;font-size:16px;width:28px;height:26px}table.xl .xdel:hover{color:var(--red)}
+.ncard.nst{grid-column:span 2}.ncard.nst select{padding:3px 5px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--ink);width:100%}
+@media (max-width:760px){.ncard.nst{grid-column:auto}}
+.dno{display:block}.dno.dwb{display:flex;align-items:center;gap:2px}
 .dnb{border:1px solid var(--line);background:var(--surf);color:var(--hv);border-radius:6px;font:600 12px/1 Inter,sans-serif;padding:5px 7px;cursor:pointer;flex:none}.dnb:hover{border-color:var(--hv);background:var(--soft)}
 .tbl .cell.bad{border-color:transparent;background:transparent;color:var(--ink);box-shadow:inset 0 -2px var(--red)}
-.tbl.dcig [data-f=no]{min-width:220px}
 .isoon{display:flex;align-items:center;gap:8px;font-weight:600;margin:0 0 4px}
 .isofmt{margin:4px 0 12px;padding:8px 10px;background:var(--panel);border-radius:7px;font-size:13px}
 #nx-dlg h4{margin:14px 0 6px;font-size:13px}
@@ -516,8 +546,6 @@ b.bad{color:var(--red)}
 .ncard .lnk{margin-top:4px;font-size:12.5px}
 .nmap{margin-top:8px;font-size:12.5px}.nmap summary{cursor:pointer;color:var(--ink2)}.nmap div{display:grid;gap:4px;margin-top:6px}.nmap label{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:6px}.nmap select{padding:3px 5px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--ink)}
 @media (max-width:760px){.isob{grid-template-columns:1fr 1fr}}
-.tbl.dcig tr.new .cell::placeholder{color:var(--mute)}
-.tbl.dcig .cell:focus,.tbl.dcig .dmy-t:focus{border-color:var(--hv);background:var(--surf)}
 .tbl.dci select.cell[data-f=disc],.tbl.dci select.cell[data-f=type]{min-width:130px}
 .tbl.dci select.cell.st{min-width:84px;width:84px;font-weight:700;border-radius:999px;text-align:center}
 .nowrap{white-space:nowrap}

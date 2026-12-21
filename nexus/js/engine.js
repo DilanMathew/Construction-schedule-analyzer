@@ -172,10 +172,16 @@ NX.equipRows = (p) => [['ID', 'Description', 'Category', 'Supplier', 'Qty', 'Rat
   ...(p.equip || []).map(x => { const c = NX.equipCost(p, x); return [x.id, x.desc, x.cat, x.supplier || '', x.qty, x.rate, (NX.EQ_BASIS.find(b => b[0] === x.basis) || ['', ''])[1], x.mob || '', x.demob || '', c.cd ?? '', x.mobCost || 0, x.demobCost || 0, Math.round(c.total * 100) / 100]; })];
 
 /* Document control index (DCI). Files live in the browser, the register lives in the project. */
-NX.DCI_STATUS = [['IFR', 'Issued for review', 'rev'], ['IFA', 'Issued for approval', 'rev'], ['IFI', 'Issued for information', 'inf'], ['AFD', 'Approved for design', 'inf'], ['IFC', 'Issued for construction', 'ok'], ['AFC', 'Approved for construction', 'ok'], ['ASB', 'As-built', 'ok'], ['S1', 'Suitable for coordination', 'inf'], ['S2', 'Suitable for information', 'inf'], ['S3', 'Suitable for review and comment', 'rev'], ['S4', 'Suitable for stage approval', 'rev'], ['A1', 'Accepted, stage 1', 'ok'], ['A2', 'Accepted, stage 2', 'ok'], ['A3', 'Accepted, stage 3', 'ok'], ['B1', 'Partially accepted, with comments', 'rev'], ['CR', 'As constructed record', 'ok'], ['HOLD', 'On hold', 'hold'], ['VOID', 'Cancelled', 'void']];
+NX.DCI_STATUS = [['IFR', 'Issued for review', 'rev'], ['IFA', 'Issued for approval', 'rev'], ['IFI', 'Issued for information', 'inf'], ['IFD', 'Issued for design', 'inf'], ['AFD', 'Approved for design', 'inf'], ['IFC', 'Issued for construction', 'ok'], ['AFC', 'Approved for construction', 'ok'], ['ASB', 'As-built', 'ok'], ['S1', 'Suitable for coordination', 'inf'], ['S2', 'Suitable for information', 'inf'], ['S3', 'Suitable for review and comment', 'rev'], ['S4', 'Suitable for stage approval', 'rev'], ['A1', 'Accepted, stage 1', 'ok'], ['A2', 'Accepted, stage 2', 'ok'], ['A3', 'Accepted, stage 3', 'ok'], ['B1', 'Partially accepted, with comments', 'rev'], ['CR', 'As constructed record', 'ok'], ['HOLD', 'On hold', 'hold'], ['VOID', 'Cancelled', 'void']];
 NX.DCI_DISC = ['Process', 'Mechanical', 'Piping', 'Civil', 'Structural', 'Electrical', 'Instrumentation', 'HSE', 'QA/QC', 'Project management', 'Vendor', 'Other'];
 NX.DCI_TYPES = ['Drawing', 'Document', 'Datasheet', 'Specification', 'Procedure', 'Calculation', 'Report', 'Vendor document', 'Other'];
-NX.dciStatus = k => NX.DCI_STATUS.find(x => x[0] === k) || [k || '', k || '', 'inf'];
+/* Document statuses: the project's approved list (numbering philosophy) or the standard one. */
+NX.STATUS_GROUPS = [['rev', 'Review / approval'], ['inf', 'Information / design'], ['ok', 'Construction / final'], ['hold', 'On hold'], ['void', 'Cancelled']];
+NX.STATUS_STD = ['IFR', 'IFA', 'IFI', 'IFD', 'AFD', 'IFC', 'AFC', 'ASB', 'HOLD', 'VOID'];
+NX._stl = null;
+NX.useStatuses = p => { const L = p && p.dnum && p.dnum.status; NX._stl = Array.isArray(L) && L.length ? L : null; };
+NX.statuses = () => NX._stl || NX.DCI_STATUS;
+NX.dciStatus = k => (NX._stl || []).find(x => x[0] === k) || NX.DCI_STATUS.find(x => x[0] === k) || [k || '', k || '', 'inf'];
 NX.nextRev = r => {
   r = String(r ?? '').trim(); if (!r) return 'A';
   let m = r.match(/^(.*?)(\d+)$/); if (m) return m[1] + String(+m[2] + 1).padStart(m[2].length, '0');
@@ -203,6 +209,7 @@ NX.isoCfg = p => {
   if (!c.lvl) c.lvl = [['ZZ', 'Multiple levels'], ['XX', 'No level'], ['00', 'Ground level']];
   if (!c.type) c.type = NX.ISO_TYPES.map(x => x.slice());
   if (!c.role) c.role = NX.ISO_ROLES.map(x => x.slice());
+  if (!Array.isArray(c.status) || !c.status.length) c.status = NX.STATUS_STD.map(k => NX.DCI_STATUS.find(x => x[0] === k).slice());
   for (const k of c.seg) if (k !== 'project' && k !== 'num' && !Array.isArray(c[k])) c[k] = [['XX', 'None']];
   c.tmap = Object.assign({}, NX.ISO_TYPE_MAP, c.tmap); c.rmap = Object.assign({}, NX.ISO_ROLE_MAP, c.rmap); c.omap = Object.assign({}, NX.ISO_ORIG_MAP, c.omap);
   return c;
@@ -224,6 +231,10 @@ NX.isoNext = (p, f, extra) => {
     .filter(x => x.length === c.seg.length && c.seg.every((k, i) => k === 'num' ? /^\d+$/.test(x[i]) : up(x[i]) === up(f[k]))).map(x => +x[ni]);
   return c.seg.map(k => k === 'num' ? String(Math.max(0, ...used) + 1).padStart(c.digits, '0') : f[k]).join('-');
 };
+/* The parts of a number that follows the format, or null. */
+NX.numParse = (p, no) => { if (NX.isoCheck(p, no)) return null; const c = NX.isoCfg(p), f = {}, x = String(no).trim().split('-'); c.seg.forEach((k, i) => { if (k !== 'num') f[k] = x[i].toUpperCase(); }); return f; };
+/* A document's number parts: read from its number, or the defaults for its originator, type and discipline. */
+NX.docParts = (p, d) => NX.numParse(p, d.no) || NX.isoFields(p, d);
 NX.isoExample = c => c.seg.map(k => k === 'project' ? c.project : k === 'num' ? '0'.repeat(c.digits - 1) + '1' : ((c[k] || [])[0] || ['?'])[0] || '?').join('-');
 /* '' when the number follows the project's format and codes, otherwise the reason. */
 NX.isoCheck = (p, no) => {
@@ -298,7 +309,7 @@ NX.dciParsePlan = txt => {
   for (const part of s.split(/\s*(?:,|;|→|->|>|\|)\s*/)) {
     const m = part.trim().match(/^(?:rev\.?\s*)?([A-Za-z]{1,2}\d*|\d+)\s+([A-Za-z][A-Za-z0-9]{1,3})$/i);
     if (!m) return null;
-    const st = m[2].toUpperCase(); if (!NX.DCI_STATUS.some(x => x[0] === st)) return null;
+    const st = m[2].toUpperCase(); if (!NX.statuses().some(x => x[0] === st) && !NX.DCI_STATUS.some(x => x[0] === st)) return null;
     out.push({ rev: m[1].toUpperCase(), status: st, pd: '' });
   }
   return out.length ? out : null;
