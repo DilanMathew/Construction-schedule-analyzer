@@ -514,6 +514,13 @@ const App = window.NXApp = {
     const own = (App.p.norms || []).map((r, k) => ({ id: 'c' + k, g: 'This project', r: [r.a, r.u, r.v] }));
     return [...own, ...App._nlib].map(n => ({ ...n, label: `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}` }));
   },
+  /* Bring an activity to a cumulative fraction complete on a date by recording the difference. */
+  setPct(t, f, d, ah) {
+    const full = +t.qty > 0 ? +t.qty : 100, cur = NX.pctAt(t, NX.dn(d));
+    const v = Math.round((Math.max(0, Math.min(1, f)) - cur) * full * 1000) / 1000;
+    if (!v && (ah === '' || ah == null)) return;
+    t.rec = t.rec || []; t.rec.push({ d, v, ah: ah ?? '' });
+  },
   applyNorm(t, n) { t.nlib = n.id; t.nsrc = 'lib'; t.norm = +n.r[2]; t.unit = n.r[1]; if (!t.pf) t.pf = 1; if (/^New activity$/.test(t.name)) t.name = n.r[0]; },
   insertTask(p, t) {
     let at = App.cur ? p.tasks.findIndex(o => o.id === App.cur) : p.tasks.length - 1;
@@ -716,7 +723,7 @@ const App = window.NXApp = {
         break;
       }
       case 'goto': { const id = el.dataset.id; App.tab = 'schedule'; App.critOnly = false; App.q = ''; App.render(); App.select(id); App.scrollTo(id); break; }
-      case 'apply-norm': App.applyNorm(el.dataset.n); break;
+      case 'apply-norm': App.applyNormTab(el.dataset.n); break;
     }
   },
   fname(ext) { return (App.p.name || 'schedule').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.' + ext; },
@@ -893,7 +900,24 @@ const App = window.NXApp = {
         <p class="kv2"><span>Activities</span><b>${S.r.filter(x => !x.sum).length}</b></p><p class="kv2"><span>Total man-hours</span><b>${num(S.totMH)}</b></p><p class="kv2"><span>Progress</span><b>${pct(S.overall)}</b></p><p class="kv2"><span>Finish</span><b>${esc(D(S.finishDate))}</b></p></div>`;
       return;
     }
+    const many = p.tasks.map((o, j) => App.sel.has(o.id) && !S.r[j].sum && o.type !== 'milestone' ? j : -1).filter(j => j >= 0);
+    if (App.sel.size > 1) {
+      const mh = many.reduce((a, j) => a + S.r[j].mh, 0), em = many.reduce((a, j) => a + S.r[j].emh, 0);
+      el.innerHTML = head('Details', `${App.sel.size} rows selected`) + `<div class="isec">
+        <p class="kv2"><span>Activities</span><b>${many.length}</b></p><p class="kv2"><span>Man-hours</span><b>${num(mh, 1)}</b></p><p class="kv2"><span>Complete</span><b>${pct(mh ? em / mh : 0)}</b></p>
+        <div class="f2"><label class="f">Date<input id="ib-d" type="date" value="${esc(p.status || NX.today())}"></label><label class="f">Set % complete for all<input id="ib-p" type="number" min="0" max="100" step="5"></label></div>
+        <button class="btn sm pri" id="ib-go"${many.length ? '' : ' disabled'}>Apply</button></div>`;
+      $('#ib-go', el).onclick = () => {
+        const d = $('#ib-d', el).value, v = $('#ib-p', el).value;
+        if (!d) return App.toast('Pick a date'); if (v === '' || +v < 0 || +v > 100) return App.toast('Enter a percentage from 0 to 100');
+        const ids = many.map(j => p.tasks[j].id);
+        App.commit(pp => { for (const id of ids) App.setPct(pp.tasks.find(o => o.id === id), +v / 100, d); if (NX.dn(d) > NX.dn(pp.status)) pp.status = d; }, 'progress');
+        App.toast(`Set ${many.length} activit${many.length > 1 ? 'ies' : 'y'} to ${+v}%`);
+      };
+      return;
+    }
     const t = p.tasks[i], x = S.r[i], leaf = !x.sum, ms = t.type === 'milestone';
+    const nlab = n => `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}`;
     const lib = []; (window.NX_NORMS || []).forEach((g, gi) => g.r.forEach((r, ri) => lib.push({ id: gi + '-' + ri, g: g.t || g.s, r })));
     const own = (p.norms || []).map((r, k) => ({ id: 'c' + k, g: 'This project', r: [r.a, r.u, r.v] }));
     const mode = t.nsrc || (+t.norm > 0 ? (t.nlib ? 'lib' : 'own') : 'direct');
@@ -907,7 +931,9 @@ const App = window.NXApp = {
     const lnk = (l, side) => { const o = p.tasks.find(q => q.id === (side === 'p' ? l.p : l.s)); if (!o) return ''; return `<div class="lrow" data-l="${p.links.indexOf(l)}"><button class="lnk" data-act="goto" data-id="${esc(o.id)}" title="${esc(o.name)}"><b>${esc(o.code)}</b> ${esc(o.name)}</button>
       <select data-lk="type" aria-label="Link type">${['FS', 'SS', 'FF', 'SF'].map(k => opt(k, k, l.type || 'FS')).join('')}</select><input data-lk="lag" type="number" step="1" value="${esc(l.lag || 0)}" aria-label="Lag in days" title="Lag (days)"><button class="btn ic sm danger" data-lk="rm" title="Remove link" aria-label="Remove link">×</button></div>`; };
     const bl = p.baseline && p.baseline[t.id];
-    const todate = (t.rec || []).reduce((s, r) => s + (+r.v || 0), 0);
+    const todate = (t.rec || []).reduce((s, r) => s + (+r.v || 0), 0), q = +t.qty || 0;
+    const plan = leaf && S.statusIdx != null ? (x.ef <= x.es ? (S.statusIdx >= x.es ? 1 : 0) : Math.max(0, Math.min(1, (S.statusIdx - x.es + 1) / (x.ef - x.es)))) : 0;
+    const pst = x.done ? ['Finished', 'ok'] : x.pct <= 0 ? (plan > 0 ? ['Should have started', 'bad'] : ['Not started', '']) : x.pct + 0.05 < plan ? ['Behind plan', 'bad'] : x.pct > plan + 0.05 ? ['Ahead of plan', 'ok'] : ['On plan', 'ok'];
     el.innerHTML = head(`Row ${i + 1} · WBS ${esc(S.st.wbs[i])}${t.code ? ' · ' + esc(t.code) : ''}`, '') + `
     <div class="isec">
       <label class="f">Name<input data-k="name" value="${esc(t.name)}"></label>
@@ -919,12 +945,13 @@ const App = window.NXApp = {
       <div class="f2"><label class="f">Unit of measure<input data-k="unit" value="${esc(t.unit || '')}" placeholder="m, m³, t, each…" list="nx-units"></label>
       <label class="f">Scope quantity<input data-k="qty" type="number" min="0" step="any" value="${esc(t.qty || '')}"></label></div>
       <span class="fl">Man-hours from</span>
-      <div class="pills" role="radiogroup" aria-label="Man-hours from">${[['direct', 'Entered directly'], ['lib', 'Library norm'], ['own', 'Own norm']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${mode === k}" class="pill${mode === k ? ' on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
-      ${mode === 'lib' ? `<label class="f">Norm<select data-k="nlib"><option value="">Choose a norm…</option>${own.length ? `<optgroup label="This project">${own.map(n => opt(n.id, `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}`, t.nlib)).join('')}</optgroup>` : ''}${[...new Set(lib.map(n => n.g))].map(g => `<optgroup label="${esc(g)}">${lib.filter(n => n.g === g).map(n => opt(n.id, `${n.r[0]} · ${n.r[2]} MH/${n.r[1]}`, t.nlib)).join('')}</optgroup>`).join('')}</select></label>
-        ${+t.norm > 0 ? `<p class="hint" style="margin:0">Norm ${esc(num(t.norm, 3))} MH per ${esc(t.unit || 'unit')}. Browse all norms on the Norms tab.</p>` : ''}` : ''}
-      ${mode === 'own' ? `<div class="f2"><label class="f">Norm (MH per ${esc(t.unit || 'unit')})<input data-k="norm" type="number" min="0" step="any" value="${esc(t.norm || '')}"></label></div>` : ''}
+      <div class="pills" role="radiogroup" aria-label="Man-hours from">${[['direct', 'Manual'], ['lib', 'Library norm'], ['own', 'Own norm']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${mode === k}" class="pill${mode === k ? ' on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
+      ${mode === 'lib' ? (() => { const all = [...own, ...lib], cur = all.find(n => n.id === t.nlib); return `<label class="f">Norm (search ${all.length})<input data-k="nsearch" type="search" list="nx-nl" value="${cur ? esc(nlab(cur)) : ''}" placeholder="e.g. butt weld, cable, rebar"></label>
+        <datalist id="nx-nl">${all.map(n => `<option value="${esc(nlab(n))}">${esc(n.g)}</option>`).join('')}</datalist>
+        ${cur ? `<p class="hint" style="margin:0">${esc(cur.g)} · ${esc(num(t.norm, 3))} MH per ${esc(t.unit || 'unit')}</p>` : ''}`; })() : ''}
+      ${mode === 'own' ? `<div class="f2" style="align-items:end"><label class="f">Norm (MH per ${esc(t.unit || 'unit')})<input data-k="norm" type="number" min="0" step="any" value="${esc(t.norm || '')}"></label><button type="button" class="btn sm" data-act="savenorm"${+t.norm > 0 ? '' : ' disabled'}>Save to project norms</button></div>` : ''}
       ${mode !== 'direct' ? `<label class="f">Productivity factor<input data-k="pf" type="number" min="0" step="0.05" value="${esc(t.pf === '' || t.pf == null ? 1 : t.pf)}" title="1 = norm as is; above 1 = harder conditions"></label>` : ''}
-      <div class="f2"><label class="f">Man-hours<input data-k="mh" type="number" min="0" step="any" value="${esc(x.mh ? Math.round(x.mh * 10) / 10 : '')}" ${mode !== 'direct' ? 'readonly title="Quantity × norm × factor"' : ''}></label>
+      <div class="f2"><label class="f">Man-hours<input data-k="mh" type="number" min="0" step="any" value="${esc(x.mh ? Math.round(x.mh * 10) / 10 : '')}" ${mode !== 'direct' ? 'title="Typing here switches to Manual"' : ''}></label>
 </div>
       <label class="f">Crew<select data-k="crewName"><option value="">Crew size typed in</option>${crews.map(c => opt(c.name, `${c.name} · ${c.size} ${c.size === 1 ? 'person' : 'people'}`, t.crewName)).join('')}</select></label>
       ${!crews.length ? '<p class="hint" style="margin:0">Put people into crews on the Resources tab to choose a crew here.</p>' : ''}
@@ -943,13 +970,20 @@ const App = window.NXApp = {
       <label class="f">Constraint date<input data-k="cdate" type="date" value="${esc(t.cstr && t.cstr !== 'SNET' ? t.cdate : '')}" ${!t.cstr || t.cstr === 'SNET' ? 'disabled' : ''}></label></div>` : ''}
       ${bl ? `<p class="hint" style="margin:0">Baseline ${esc(D(bl.s))} – ${esc(D(bl.f))}</p>` : ''}
     </fieldset>
-    ${leaf ? `<fieldset class="isec"><legend>Progress</legend>
+    ${leaf ? `<fieldset class="isec iprog"><legend>Progress</legend>
       <div class="pbar big"><i style="width:${Math.round(x.pct * 100)}%"></i></div>
-      <p class="kv2"><span>Complete</span><b>${pct(x.pct)}</b></p>
-      <p class="kv2"><span>${+t.qty > 0 ? 'Installed to date' : 'Percent points recorded'}</span><b>${num(todate, 2)}${+t.qty > 0 ? ' of ' + num(t.qty, 2) + ' ' + esc(t.unit || '') : ''}</b></p>
-      <p class="kv2"><span>Earned man-hours</span><b>${num(x.emh, 1)}</b></p>
+      <div class="f2"><div class="f"><span class="fl">Complete</span><span class="ro"><b>${pct(x.pct)}</b></span></div><div class="f"><span class="fl">Planned by status date</span><span class="ro">${pct(plan)}</span></div></div>
+      <p class="kv2"><span>Status</span><b class="pst ${pst[1]}">${pst[0]}</b></p>
+      ${q > 0 ? `<p class="kv2"><span>Installed</span><b>${num(todate, 2)} of ${num(q, 2)} ${esc(t.unit || '')} · ${num(Math.max(0, q - todate), 2)} left</b></p>` : ''}
+      <p class="kv2"><span>Earned man-hours</span><b>${num(x.emh, 1)} of ${num(x.mh, 1)}</b></p>
+      ${ms ? '' : `<label class="f">% complete<input id="ip-r" type="range" min="0" max="100" step="5" value="${Math.round(x.pct * 100)}" aria-label="Percent complete"></label>
+      <div class="f3"><label class="f">Date<input id="ip-d" type="date" value="${esc(p.status || NX.today())}"></label>
+        <label class="f">${q > 0 ? 'Qty done' : '% complete'}<input id="ip-v" type="number" step="any" min="0" placeholder="${q > 0 ? esc(t.unit || '') : 'to date'}"></label>
+        <label class="f">Actual MH<input id="ip-ah" type="number" step="any" min="0"></label></div>
+      <div class="pc"><button type="button" class="btn sm pri" data-act="ip-rec">Record</button>${x.pct < 0.9999 ? '<button type="button" class="btn sm" data-act="ip-done">Mark complete</button>' : ''}</div>
+      ${(t.rec || []).length ? `<div class="ilog">${(t.rec || []).map((r, k) => [r, k]).slice(-6).reverse().map(([r, k]) => `<div><span>${esc(D(r.d))}</span><b>${num(r.v, 2)}${q > 0 ? ' ' + esc(t.unit || '') : ' %'}</b><span>${r.ah === '' || r.ah == null ? '' : num(r.ah, 1) + ' MH'}</span><button type="button" class="btn ic sm danger" data-rk="${k}" aria-label="Remove entry" title="Remove entry">×</button></div>`).join('')}${t.rec.length > 6 ? `<p class="hint" style="margin:0">${t.rec.length - 6} older entries</p>` : ''}</div>` : ''}`}
       <div class="f2"><label class="f">Actual start<input data-k="as" type="date" value="${esc(t.as || '')}"></label><label class="f">Actual finish<input data-k="af" type="date" value="${esc(t.af || '')}"></label></div>
-      <button class="btn sm" data-act="go-progress">Record progress…</button>
+      <button type="button" class="btn sm" data-act="go-progress">Open progress sheet</button>
     </fieldset>
     <fieldset class="isec"><legend>Predecessors</legend>
       ${preds.map(l => lnk(l, 'p')).join('') || '<p class="hint" style="margin:0">None.</p>'}
@@ -967,9 +1001,12 @@ const App = window.NXApp = {
       if (f.dataset.lk) { const li = +f.closest('[data-l]').dataset.l; return upd((tt, pp) => { const l = pp.links[li]; if (!l) return false; if (f.dataset.lk === 'type') l.type = f.value; else l.lag = Math.round(+f.value || 0); }); }
       if (!k) return;
       const v = f.type === 'checkbox' ? f.checked : f.value;
+      if (k === 'nsearch' && !String(v).trim()) return;
       upd((tt, pp) => {
         switch (k) {
-          case 'name': case 'code': case 'dur': case 'qty': case 'unit': case 'mh': case 'crew': App.setCell(pp, tt, k, String(v).trim()); if (k === 'dur') tt.autoDur = false; break;
+          case 'mh': if (tt.nsrc !== 'direct' && (+tt.norm > 0)) { tt.nsrc = 'direct'; tt.norm = 0; tt.nlib = ''; } App.setCell(pp, tt, k, String(v).trim()); break;
+          case 'nsearch': { const n = [...own, ...lib].find(o => nlab(o) === String(v).trim()) || [...own, ...lib].find(o => o.r[0].toLowerCase() === String(v).trim().toLowerCase()); if (!n) { App.toast('Pick a norm from the list'); return false; } App.applyNorm(tt, { id: n.id, r: n.r }); break; }
+          case 'name': case 'code': case 'dur': case 'qty': case 'unit': case 'crew': App.setCell(pp, tt, k, String(v).trim()); if (k === 'dur') tt.autoDur = false; break;
           case 'crewName': { const c = NX.crews(pp).find(o => o.name === v); if (c) { tt.crewName = c.name; tt.crewQty = tt.crewQty || 1; tt.crew = c.size * tt.crewQty; } else { tt.crewName = ''; } break; }
           case 'crewQty': tt.crewQty = Math.max(1, Math.round(+v || 1)); { const c = NX.crews(pp).find(o => o.name === tt.crewName); if (c) tt.crew = c.size * tt.crewQty; } break;
           case 'durType': tt.autoDur = v === 'units'; if (v === 'units' && !NX.taskCrew(pp, tt)) App.toast('Choose a crew to calculate the duration'); if (v === 'dur') tt.dur = S.r[i].dur; break;
@@ -992,7 +1029,29 @@ const App = window.NXApp = {
       const r = e.target.closest('[data-lk=rm]');
       if (r) { const li = +r.closest('[data-l]').dataset.l; return upd((tt, pp) => { pp.links.splice(li, 1); }); }
       if (e.target.closest('[data-act=go-progress]')) { App.tab = 'progress'; App.render(); }
+      if (e.target.closest('[data-act=savenorm]')) return upd((tt, pp) => { const nm = +tt.norm; if (!(nm > 0)) return false; pp.norms = pp.norms || []; const ex = pp.norms.findIndex(o => o.a === tt.name && o.u === (tt.unit || 'unit')); if (ex >= 0) pp.norms[ex].v = nm; else pp.norms.push({ a: tt.name, u: tt.unit || 'unit', v: nm }); tt.nsrc = 'lib'; tt.nlib = 'c' + (ex >= 0 ? ex : pp.norms.length - 1); App.toast('Saved to this project\'s norms'); });
+      const rk = e.target.closest('[data-rk]');
+      if (rk) return upd(tt => { (tt.rec || []).splice(+rk.dataset.rk, 1); }, 'progress');
+      const rec = e.target.closest('[data-act=ip-rec],[data-act=ip-done]');
+      if (rec) {
+        const d = $('#ip-d', el).value, vs = $('#ip-v', el).value.trim(), ah = $('#ip-ah', el).value.trim();
+        if (!d) return App.toast('Pick the date the work was done');
+        const done = rec.dataset.act === 'ip-done';
+        if (!done && vs === '' && ah === '') return App.toast(q > 0 ? 'Enter the quantity done' : 'Enter the % complete');
+        if (!done && vs !== '' && (!(+vs >= 0) || (q <= 0 && +vs > 100))) return App.toast(q > 0 ? 'Enter a quantity of 0 or more' : 'Enter a percentage from 0 to 100');
+        return App.commit(pp => {
+          const tt = pp.tasks.find(o => o.id === id); if (!tt) return false;
+          const a = ah === '' ? '' : Math.max(0, +ah || 0);
+          if (done) App.setPct(tt, 1, d, a);
+          else if (q > 0) { tt.rec = tt.rec || []; tt.rec.push({ d, v: vs === '' ? 0 : +vs, ah: a }); }
+          else App.setPct(tt, vs === '' ? NX.pctAt(tt, NX.dn(d)) : +vs / 100, d, a);
+          if (NX.dn(d) > NX.dn(pp.status)) pp.status = d;
+        }, 'progress');
+      }
     };
+    const rg = $('#ip-r', el);
+    if (rg) rg.onchange = ev => { ev.stopPropagation(); const d = $('#ip-d', el).value || p.status || NX.today(), v = +rg.value / 100; App.commit(pp => { const tt = pp.tasks.find(o => o.id === id); if (!tt) return false; App.setPct(tt, v, d, ''); if (NX.dn(d) > NX.dn(pp.status)) pp.status = d; }, 'progress'); };
+    for (const k of ['ip-d', 'ip-v', 'ip-ah']) { const f = $('#' + k, el); if (f) f.onchange = ev => ev.stopPropagation(); }
     for (const k of ['as', 'af']) { const f = $(`[data-k=${k}]`, el); if (f) f.onchange = ev => { ev.stopPropagation(); const v = f.value; upd(tt => { tt[k] = v; }, 'progress'); }; }
     if (fk && !el.contains(document.activeElement)) { const sel = fk.k.startsWith('k:') ? `[data-k="${fk.k.slice(2)}"]` : `[data-l="${fk.l}"] [data-lk="${fk.k.slice(3)}"]`; const n = $(sel, el); if (n) n.focus(); }
   },
@@ -2851,7 +2910,7 @@ const App = window.NXApp = {
     });
     App._normAll = all;
   },
-  applyNorm(id) {
+  applyNormTab(id) {
     const n = (App._normAll || []).find(x => x.id === id); if (!n) return;
     const t = App.p.tasks.find(o => o.id === App.cur);
     if (!t || App.S.r[App.p.tasks.indexOf(t)].sum) return App.toast('Select an activity on the Scheduler tab first');
